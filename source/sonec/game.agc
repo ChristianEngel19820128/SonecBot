@@ -191,7 +191,6 @@ function GameInput(Game ref as TGame,Keys ref as TKeys,Options ref as TGameOptio
 
 	if Now < Game.TouchdownUntilMs then exitfunction
     GameTouchdownStart(Game,Now)
-    ExplosionUpdateSerial = ExplosionUpdateSerial+1
 	if Game.Sonec.SpawnEntering = TRUE or Game.Sonec.IsLost = TRUE then exitfunction
 	SonecInput(Game.Sonec,Game.JetfireList,Game.ProtoJetfire,Game.World,Keys,Options,Game.JoystickIndex,Now)
 	// Back/Select is handled only while paused in main.agc.
@@ -326,6 +325,7 @@ function GameDo(Game ref as TGame,Now as integer)
         exitfunction
     endif
     GameTouchdownStart(Game,Now)
+    ExplosionUpdateSerial = ExplosionUpdateSerial+1
 	
 	BackgroundDo(Game.Background,Game.World,Now)
 	if CloudCountAll(Game.CloudList) < 50
@@ -528,7 +528,6 @@ function GameAnimate(Game ref as TGame,Now as integer)
 	InenergieAnimate(Game.Inenergie,Now)
 	SonecAnimate(Game.Sonec,Game.ProtoSonec,Now)
 	ShieldAnimate(Game.Shield,Game.Sonec,Now)
-	ExplosionAnimateAll(Game.ExplosionList,Game.ProtoExplosion,Now)
 	
 endfunction
 

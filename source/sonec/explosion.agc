@@ -209,6 +209,9 @@ function ExplosionNew(Explosion ref as TExplosion,ProtoExplosion ref as TProtoEx
 	Explosion.MeasureStartMs = GetMilliseconds()
     Explosion.Hits.Length = -1
     Explosion.BornUpdate = ExplosionUpdateSerial
+    Explosion.StartMs = Now
+    Explosion.VisualActive = TRUE
+    Explosion.DamageActive = TRUE
     Explosion.ImpactPlateId = 0
 	Explosion.MeasureChecks = 0
 	Explosion.MeasureHits = 0
@@ -244,6 +247,7 @@ function ExplosionNew(Explosion ref as TExplosion,ProtoExplosion ref as TProtoEx
 	Explosion.SpriteData.Center = TRUE
 	// One random visual scale per blast; collision radius uses the same scale.
 	Explosion.SpriteData.Scale  = Random(85,115) * 0.01
+    Explosion.DefaultVisualScale = Explosion.SpriteData.Scale
     // All explosion types use the same damage eligibility limit; bomb platform protection is separate.
 	
 	// The blast starts at zero and reaches the design radius halfway through the animation.
@@ -271,6 +275,7 @@ function ExplosionNew(Explosion ref as TExplosion,ProtoExplosion ref as TProtoEx
 
 	Explosion.BulletData.BulletType = 1
     ExplosionApplyProfile(Explosion,ExplosionConfig.Area)
+    ExplosionResolveLifetime(Explosion,ProtoExplosion)
 
 	Explosion.CollisionData.Position1.x = Explosion.ObjectData.Position.x - Explosion.ObjectData.Size.Width  * 0.5
 	Explosion.CollisionData.Position1.y = Explosion.ObjectData.Position.y - Explosion.ObjectData.Size.Height * 0.5
@@ -303,6 +308,35 @@ function ExplosionApplyProfile(E ref as TExplosion,P as TExplosionProfile)
     E.BulletData.DamageOrigin.ArmorPenetration = P.ArmorPenetration
 endfunction
 
+// Resolve legacy-derived defaults once per instance. Animation and effect
+// subsequently use independent elapsed-time clocks, not render frame counts.
+function ExplosionResolveLifetime(E ref as TExplosion,Proto ref as TProtoExplosion)
+    local Frames as integer
+    local SpanMs as integer
+    local k as integer
+    local TotalMs as integer
+    Frames = Proto.AnimExplosion[E.ExplosionType].Length+1
+    SpanMs = E.AnimationData.AnimTimer.Span
+    for k = 1 to Frames
+        TotalMs = TotalMs+SpanMs
+        if E.ExplosionType <> 3 and SpanMs > 15 then SpanMs = floor(SpanMs*0.9)
+    next k
+    if TotalMs < 1 then TotalMs = 1
+    E.VisualDurationMs = TotalMs
+    if E.Profile.AnimationDurationMs > 0 then E.VisualDurationMs = E.Profile.AnimationDurationMs
+    E.DamageDurationMs = TotalMs
+    if E.Profile.EffectDurationMs > 0 then E.DamageDurationMs = E.Profile.EffectDurationMs
+    // Preserve the original random scale for the default damage radius,
+    // regardless of an explicit override of the visual scale.
+    E.DesignRadius = E.ObjectData.Size.Width*0.5*E.DefaultVisualScale
+    if E.ObjectData.Size.Height > E.ObjectData.Size.Width then E.DesignRadius = E.ObjectData.Size.Height*0.5*E.DefaultVisualScale
+    if E.Profile.MaxRadius > 0 then E.DesignRadius = E.Profile.MaxRadius
+    E.SpriteData.Scale = E.DefaultVisualScale
+    if E.Profile.VisualScale > 0 then E.SpriteData.Scale = E.Profile.VisualScale
+    E.DamageActive = TRUE
+    if E.Profile.DamageMode = EXPLOSION_MODE_NONE or E.Profile.Damage <= 0 then E.DamageActive = FALSE
+endfunction
+
 // A zero timestamp is valid; entry presence, not time, identifies a first hit.
 function ExplosionAcceptHit(E ref as TExplosion,Kind as integer,Id as integer,Zone as integer,Now as integer)
     local k as integer
@@ -324,7 +358,7 @@ endfunction TRUE
 
 function ExplosionActiveArea(E ref as TExplosion)
     if E.Enabled = FALSE or E.BornUpdate >= ExplosionUpdateSerial then exitfunction FALSE
-    if E.Profile.Damage <= 0 or E.ObjectData.Radius <= 0 then exitfunction FALSE
+    if E.DamageActive = FALSE or E.Profile.Damage <= 0 or E.ObjectData.Radius <= 0 then exitfunction FALSE
     if E.Profile.DamageMode = EXPLOSION_MODE_AREA or E.Profile.DamageMode = EXPLOSION_MODE_BOMB then exitfunction TRUE
 endfunction FALSE
 
@@ -372,6 +406,7 @@ function ExplosionAddAboveYAttributed(ExplosionList ref as TExplosionList,ProtoE
     local Explosion as TExplosion
     ExplosionNew(Explosion,ProtoExplosion,Game,ExplosionType,Position,Now)
     ExplosionApplyProfile(Explosion,ExplosionConfig.Bomb)
+    ExplosionResolveLifetime(Explosion,ProtoExplosion)
     Explosion.LimitDamageBelowY = TRUE
     Explosion.DamageMaxY = MaxY
     Explosion.CompositeUpperVisual = TRUE
@@ -412,37 +447,35 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function ExplosionAnimateAll(ExplosionList ref as TExplosionList,ProtoExplosion ref as TProtoExplosion,Now as integer)
-
-	local i as integer
-	local FrameCount as integer
-	local Progress as float
-	local RadiusFactor as float
-	local MaxRadius as float
-	
-	for i = 0 to ExplosionList.Explosion.Length
-		if TimeGet(ExplosionList.Explosion[i].AnimationData.AnimTimer,Now) > 0
-			ExplosionList.Explosion[i].AnimationData.Frame = ExplosionList.Explosion[i].AnimationData.Frame +1
-			FrameCount = ProtoExplosion.AnimExplosion[ExplosionList.Explosion[i].ExplosionType].Length + 1
-			if ExplosionList.Explosion[i].AnimationData.Frame >= FrameCount
-				ExplosionDelete(ExplosionList,i)
-			else
-				// One shared growth/shrink curve, with each type's own design radius.
-				Progress = ExplosionList.Explosion[i].AnimationData.Frame * 1.0 / (FrameCount - 1)
-				RadiusFactor = 1.0 - abs(2.0 * Progress - 1.0)
-				MaxRadius = ExplosionList.Explosion[i].ObjectData.Size.Width * 0.5
-				if ExplosionList.Explosion[i].ObjectData.Size.Height > ExplosionList.Explosion[i].ObjectData.Size.Width
-					MaxRadius = ExplosionList.Explosion[i].ObjectData.Size.Height * 0.5
-				endif
-				ExplosionList.Explosion[i].ObjectData.Radius = MaxRadius * ExplosionList.Explosion[i].SpriteData.Scale * RadiusFactor
-			endif
-			if ExplosionList.Explosion[i].ExplosionType <> 3 and ExplosionList.Explosion[i].AnimationData.AnimTimer.Span > 15
-				TimeSet(ExplosionList.Explosion[i].AnimationData.AnimTimer,floor(ExplosionList.Explosion[i].AnimationData.AnimTimer.Span*0.9),1)
-			endif
-			TimeReset(ExplosionList.Explosion[i].AnimationData.AnimTimer,Now)
-		endif
-	next i
-	
+function ExplosionAdvanceAll(ExplosionList ref as TExplosionList,ProtoExplosion ref as TProtoExplosion,Now as integer)
+    local i as integer
+    local Elapsed as integer
+    local FrameCount as integer
+    local Progress as float
+    for i = 0 to ExplosionList.Explosion.Length
+        if ExplosionList.Explosion[i].Enabled = TRUE
+            Elapsed = Now-ExplosionList.Explosion[i].StartMs
+            if Elapsed < 0 then Elapsed = 0
+            if Elapsed >= ExplosionList.Explosion[i].VisualDurationMs
+                ExplosionList.Explosion[i].VisualActive = FALSE
+            else
+                FrameCount = ProtoExplosion.AnimExplosion[ExplosionList.Explosion[i].ExplosionType].Length+1
+                ExplosionList.Explosion[i].AnimationData.Frame = floor(Elapsed*1.0*FrameCount/ExplosionList.Explosion[i].VisualDurationMs)
+            endif
+            if ExplosionList.Explosion[i].DamageActive = TRUE
+                if Elapsed >= ExplosionList.Explosion[i].DamageDurationMs
+                    ExplosionList.Explosion[i].DamageActive = FALSE
+                    ExplosionList.Explosion[i].ObjectData.Radius = 0
+                else
+                    Progress = Elapsed*1.0/ExplosionList.Explosion[i].DamageDurationMs
+                    ExplosionList.Explosion[i].ObjectData.Radius = ExplosionList.Explosion[i].DesignRadius*(1.0-abs(2.0*Progress-1.0))
+                endif
+            endif
+            if ExplosionList.Explosion[i].VisualActive = FALSE and ExplosionList.Explosion[i].DamageActive = FALSE
+                ExplosionDelete(ExplosionList,i)
+            endif
+        endif
+    next i
 endfunction
 
 //----------------------------------------------------------------------
@@ -685,6 +718,7 @@ function ExplosionCollideBomber(Game ref as TGame,Now as integer)
 endfunction
 
 function ExplosionProcessAll(Game ref as TGame,Now as integer)
+    ExplosionAdvanceAll(Game.ExplosionList,Game.ProtoExplosion,Now)
     ExplosionFollowPlates(Game.ExplosionList,Game.PlateList,Game.World)
     ExplosionMoveAll(Game.ExplosionList,Game.World,Now)
     ShieldShapeTest(Game.Shield,Game.ProtoShield,Game.ExplosionList,Game.ProtoExplosion,Game.DebugText[0])
@@ -770,16 +804,22 @@ endfunction Allowed
 //----------------------------------------------------------------------
 
 function ExplosionMoveAll(ExplosionList ref as TExplosionList,World ref as TWorld,Now as integer)
-	
-	local i as integer
-	
-	for i = 0 to ExplosionList.Explosion.Length
-		ExplosionMove(ExplosionList.Explosion[i],World,Now)
-		if ExplosionList.Explosion[i].ObjectData.Position.x + ExplosionList.Explosion[i].ObjectData.Size.Width < World.Position.x
-			ExplosionDelete(ExplosionList,i)
-		endif
-	next i
-	
+    local i as integer
+    local Reach as float
+    local VisualReach as float
+    for i = 0 to ExplosionList.Explosion.Length
+        if ExplosionList.Explosion[i].Enabled = TRUE
+            ExplosionMove(ExplosionList.Explosion[i],World,Now)
+            // Visual bound is conservative for rotated rectangular sprites.
+            Reach = 0
+            if ExplosionList.Explosion[i].VisualActive = TRUE
+                VisualReach = (ExplosionList.Explosion[i].ObjectData.Size.Width+ExplosionList.Explosion[i].ObjectData.Size.Height)*ExplosionList.Explosion[i].SpriteData.Scale
+                Reach = VisualReach
+            endif
+            if ExplosionList.Explosion[i].DamageActive = TRUE and ExplosionList.Explosion[i].DesignRadius > Reach then Reach = ExplosionList.Explosion[i].DesignRadius
+            if ExplosionList.Explosion[i].ObjectData.Position.x+Reach < World.Position.x then ExplosionDelete(ExplosionList,i)
+        endif
+    next i
 endfunction
 
 //----------------------------------------------------------------------
@@ -801,7 +841,7 @@ function ExplosionDraw(Explosion ref as TExplosion,ProtoExplosion ref as TProtoE
     local WhiteFrames as integer
     local RedFrames as integer
 
-    if Explosion.Enabled = TRUE
+    if Explosion.Enabled = TRUE and Explosion.VisualActive = TRUE
         if Explosion.CompositeUpperVisual = TRUE
             WhiteFrames = ProtoExplosion.AnimExplosion[2].Length+1
             RedFrames = ProtoExplosion.AnimExplosion[1].Length+1

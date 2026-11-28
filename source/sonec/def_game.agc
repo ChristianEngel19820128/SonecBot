@@ -795,6 +795,13 @@ endtype
 type TExplosion
     Hits as TExplosionHit[-1]
     BornUpdate as integer
+    StartMs as integer
+    VisualDurationMs as integer
+    DamageDurationMs as integer
+    DesignRadius as float
+    DefaultVisualScale as float
+    VisualActive as integer
+    DamageActive as integer
     ImpactPlateId as integer
     Profile as TExplosionProfile
     CompositeUpperVisual as integer
