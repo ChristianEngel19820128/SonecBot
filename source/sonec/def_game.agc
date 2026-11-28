@@ -806,6 +806,10 @@ type TExplosion
     VisualDurationMs as integer
     DamageDurationMs as integer
     DesignRadius as float
+    WavePreviousRadius as float
+    WaveInnerRadius as float
+    WaveFinalStep as integer
+    ContactDistance as float
     DefaultVisualScale as float
     VisualActive as integer
     DamageActive as integer

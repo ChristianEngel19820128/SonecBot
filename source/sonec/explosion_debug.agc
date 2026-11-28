@@ -18,7 +18,11 @@ function ExplosionDebugInput(Game ref as TGame,Now as integer)
     P.x = GetPointerX()
     P.y = GetPointerY()+Game.World.Position.y
     if GetRawKeyPressed(122) = 1
-        ExplosionAddProfile(Game,1,P,Now,Origin,ExplosionConfig.Area)
+        if GetRawKeyState(16) = 1
+            ExplosionAddProfile(Game,1,P,Now,Origin,ExplosionConfig.Wave)
+        else
+            ExplosionAddProfile(Game,1,P,Now,Origin,ExplosionConfig.Area)
+        endif
     endif
     if GetRawKeyPressed(123) = 1
         Best = -1
@@ -79,7 +83,7 @@ function ExplosionDebugDraw(Game ref as TGame)
         SetTextSize(ExplosionDebugText,12)
         SetTextPosition(ExplosionDebugText,8,120)
     endif
-    SetTextString(ExplosionDebugText,"B03 F10 geometry | F11 area | F12 bomb | JSON "+Str(ExplosionConfigLoaded)+" fallback "+Str(ExplosionConfigFallbacks))
+    SetTextString(ExplosionDebugText,"B03 F10 geometry | F11 area | Shift+F11 wave | F12 bomb | JSON "+Str(ExplosionConfigLoaded)+" fallback "+Str(ExplosionConfigFallbacks))
     DrawText(ExplosionDebugText)
     for i = 0 to Game.ExplosionList.Explosion.Length
         if Game.ExplosionList.Explosion[i].Enabled = TRUE
@@ -93,6 +97,16 @@ function ExplosionDebugDraw(Game ref as TGame)
                 Y2 = Y+sin((k+1)*10)*R
                 ExplosionDebugLine(X1,Y1,X2,Y2,0,255,255)
             next k
+            if Game.ExplosionList.Explosion[i].Profile.DamageMode = EXPLOSION_MODE_WAVE and Game.ExplosionList.Explosion[i].DamageActive = TRUE
+                R = Game.ExplosionList.Explosion[i].WaveInnerRadius
+                for k = 0 to 35
+                    X1 = X+cos(k*10)*R
+                    Y1 = Y+sin(k*10)*R
+                    X2 = X+cos((k+1)*10)*R
+                    Y2 = Y+sin((k+1)*10)*R
+                    ExplosionDebugLine(X1,Y1,X2,Y2,255,255,0)
+                next k
+            endif
             if Game.ExplosionList.Explosion[i].LimitDamageBelowY = TRUE
                 TopY = Game.ExplosionList.Explosion[i].DamageMaxY-Game.World.Position.y
                 H = ExplosionMaxFloat(1.0,TopY-Y)
