@@ -95,6 +95,7 @@ function ExplosionInit(ExplosionList ref as TExplosionList)
 	ExplosionList.FirstFree = 0
     ExplosionUpdateSerial = 0
     ExplosionPreviousPose.Length = -1
+    ExplosionPreviousFlarak.Length = -1
     ExplosionDebugVisible = FALSE
 	
 endfunction
@@ -115,6 +116,7 @@ global ExplosionConfigLoaded as integer
 global ExplosionConfigFallbacks as integer
 global ExplosionUpdateSerial as integer
 global ExplosionPreviousPose as TExplosionPose[-1]
+global ExplosionPreviousFlarak as TFlarak[-1]
 
 // Zero radius/duration/scale means use the legacy visual-derived default.
 function ExplosionProfileDefaults(P ref as TExplosionProfile,Mode as integer)
@@ -660,12 +662,16 @@ function ExplosionCapturePoses(Game ref as TGame)
     local A as TPosition
     local B as TPosition
     ExplosionPreviousPose.Length = -1
+    ExplosionPreviousFlarak.Length = -1
     // No snapshot overhead in rounds with no active pressure wave.
     local HasWave as integer
     for k = 0 to Game.ExplosionList.Explosion.Length
         if Game.ExplosionList.Explosion[k].Enabled = TRUE and Game.ExplosionList.Explosion[k].DamageActive = TRUE and Game.ExplosionList.Explosion[k].Profile.DamageMode = EXPLOSION_MODE_WAVE then HasWave = TRUE
     next k
     if HasWave = FALSE then exitfunction
+    for k = 0 to FlarakList.Length
+        if FlarakList[k].Enabled = TRUE and FlarakList[k].Destroyed = FALSE then ExplosionPreviousFlarak.Insert(FlarakList[k])
+    next k
     A.x = Game.Sonec.ObjectData.Position.x
     for k = 0 to 1
         A.y = SonecHitCircleY(Game.Sonec,k)
@@ -962,6 +968,138 @@ function ExplosionCircleHits(E ref as TExplosion,C as TPosition,R as float)
     until Y > BottomY
 endfunction FALSE
 
+// Use the existing deployed-component point predicate at interpolated poses.
+// Sample the radial distance of the actual exposed footprint, not its bounding box.
+function ExplosionFlarakRadial(E ref as TExplosion,F ref as TFlarak,World ref as TWorld,NearD ref as float,FarD ref as float)
+    local IX as integer
+    local IY as integer
+    local P as TPosition
+    local D as float
+    local Found as integer
+    NearD = 999999
+    FarD = 0
+    for IX = -23 to 23
+        P.x = F.WorldX+IX*2
+        for IY = -28 to 20
+            P.y = F.WorldY+IY*2
+            if FlarakPointHits(F,World,P.x,P.y)
+                D = CalcRadius(E.ObjectData.Position,P)
+                NearD = ExplosionMinFloat(NearD,D)
+                FarD = ExplosionMaxFloat(FarD,D)
+                Found = TRUE
+            endif
+        next IY
+    next IX
+endfunction Found
+
+function ExplosionWaveFlarak(E ref as TExplosion,F ref as TFlarak,World ref as TWorld)
+    local Old as TFlarak
+    local Pose as TFlarak
+    local k as integer
+    local Slot as integer
+    local n as integer
+    local T as float
+    local AngleDelta as float
+    local Travel as float
+    local Outer as float
+    local Inner as float
+    local NearD as float
+    local FarD as float
+    local PrevNearGap as float
+    local PrevFarGap as float
+    local NearGap as float
+    local FarGap as float
+    local PrevNear as float
+    local PrevInner as float
+    local PrevValid as integer
+    local Entry as float
+    local Leave as float
+    local Alpha as float
+    Slot = -1
+    Old = F
+    for k = 0 to ExplosionPreviousFlarak.Length
+        if ExplosionPreviousFlarak[k].FlameTargetId = F.FlameTargetId
+            Slot = k
+            Old = ExplosionPreviousFlarak[k]
+            exit
+        endif
+    next k
+    // Conservative broad phase for the entire translated footprint.
+    if E.ObjectData.Position.x+E.ObjectData.Radius < ExplosionMinFloat(Old.WorldX,F.WorldX)-46 then exitfunction FALSE
+    if E.ObjectData.Position.x-E.ObjectData.Radius > ExplosionMaxFloat(Old.WorldX,F.WorldX)+46 then exitfunction FALSE
+    if E.ObjectData.Position.y+E.ObjectData.Radius < ExplosionMinFloat(Old.WorldY,F.WorldY)-56 then exitfunction FALSE
+    if E.ObjectData.Position.y-E.ObjectData.Radius > ExplosionMaxFloat(Old.WorldY,F.WorldY)+40 then exitfunction FALSE
+    AngleDelta = F.CurrentLauncherAngle-Old.CurrentLauncherAngle
+    while AngleDelta > 180
+        AngleDelta = AngleDelta-360
+    endwhile
+    while AngleDelta < -180
+        AngleDelta = AngleDelta+360
+    endwhile
+    Travel = abs(F.WorldX-Old.WorldX)+abs(F.WorldY-Old.WorldY)+abs(AngleDelta)*0.8+abs(F.CurrentFrame-Old.CurrentFrame)*4
+    n = ceil((Travel+E.ObjectData.Radius-E.WavePreviousRadius)/2.0)
+    if n < 1 then n = 1
+    if Slot < 0 then n = 1
+    for k = 0 to n
+        T = k*1.0/n
+        if Slot < 0 then T = 1
+        Pose = F
+        Pose.WorldX = Old.WorldX+(F.WorldX-Old.WorldX)*T
+        Pose.WorldY = Old.WorldY+(F.WorldY-Old.WorldY)*T
+        Pose.CurrentLauncherAngle = Old.CurrentLauncherAngle+AngleDelta*T
+        Pose.CurrentFrame = floor(Old.CurrentFrame+(F.CurrentFrame-Old.CurrentFrame)*T+0.5)
+        Pose.NowMs = floor(Old.NowMs+(F.NowMs-Old.NowMs)*T+0.5)
+        Outer = E.WavePreviousRadius+(E.ObjectData.Radius-E.WavePreviousRadius)*T
+        Inner = ExplosionMaxFloat(0.0,Outer-E.Profile.WaveWidth)
+        if ExplosionFlarakRadial(E,Pose,World,NearD,FarD)
+            NearGap = NearD-Outer
+            FarGap = Inner-FarD
+            if PrevValid = TRUE
+                Entry = 0
+                Leave = 1
+                if PrevNearGap > 0
+                    if NearGap > 0
+                        Entry = 2
+                    else
+                        Entry = PrevNearGap/(PrevNearGap-NearGap)
+                    endif
+                else
+                    if NearGap > 0 then Leave = -PrevNearGap/(NearGap-PrevNearGap)
+                endif
+                if PrevFarGap > 0
+                    if FarGap > 0
+                        Entry = 2
+                    else
+                        Alpha = PrevFarGap/(PrevFarGap-FarGap)
+                        Entry = ExplosionMaxFloat(Entry,Alpha)
+                    endif
+                else
+                    if FarGap > 0 then Leave = ExplosionMinFloat(Leave,-PrevFarGap/(FarGap-PrevFarGap))
+                endif
+                if Entry <= Leave
+                    E.ContactDistance = ExplosionMaxFloat(PrevNear+(NearD-PrevNear)*Entry,PrevInner+(Inner-PrevInner)*Entry)
+                    E.ContactTime = (k-1+Entry)*1.0/n
+                    if Slot < 0 then E.ContactTime = 1
+                    exitfunction TRUE
+                endif
+            else
+                if NearGap <= 0 and FarGap <= 0
+                    E.ContactDistance = ExplosionMaxFloat(NearD,Inner)
+                    E.ContactTime = T
+                    exitfunction TRUE
+                endif
+            endif
+            PrevValid = TRUE
+            PrevNearGap = NearGap
+            PrevFarGap = FarGap
+            PrevNear = NearD
+            PrevInner = Inner
+        else
+            PrevValid = FALSE
+        endif
+    next k
+endfunction FALSE
+
 function ExplosionFlarakHits(E ref as TExplosion,F ref as TFlarak,World ref as TWorld)
     local IX as integer
     local IY as integer
@@ -971,22 +1109,7 @@ function ExplosionFlarakHits(E ref as TExplosion,F ref as TFlarak,World ref as T
     local Found as integer
     R = E.ObjectData.Radius
     if E.Profile.DamageMode = EXPLOSION_MODE_WAVE
-        if FlarakAreaHits(F,World,E.ObjectData.Position.x,E.ObjectData.Position.y,R,R,TRUE) = FALSE then exitfunction FALSE
-        Best = E.DesignRadius+1
-        Found = FALSE
-        for IX = -23 to 23
-            P.x = F.WorldX+IX*2
-            for IY = -28 to 20
-                P.y = F.WorldY+IY*2
-                if ExplosionPointHits(E,P)
-                    if FlarakPointHits(F,World,P.x,P.y)
-                        Best = ExplosionMinFloat(Best,E.ContactDistance)
-                        Found = TRUE
-                    endif
-                endif
-            next IY
-        next IX
-        E.ContactDistance = Best
+        Found = ExplosionWaveFlarak(E,F,World)
         exitfunction Found
     endif
     if FlarakAreaHits(F,World,E.ObjectData.Position.x,E.ObjectData.Position.y,R,R,TRUE) = FALSE then exitfunction FALSE
