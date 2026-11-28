@@ -505,6 +505,7 @@ function JumppodCollideExplosions(Game ref as TGame,Now as integer)
     local Target as TPosition
     local Hit as integer
     local BestDistance as float
+    local BestTime as float
     Last = Game.ExplosionList.Explosion.Length
     for i = 0 to Last
         if ExplosionActiveArea(Game.ExplosionList.Explosion[i])
@@ -515,16 +516,28 @@ function JumppodCollideExplosions(Game ref as TGame,Now as integer)
                     if JumppodList[k].Enabled = TRUE and JumppodList[k].Destroyed = FALSE
                         Hit = FALSE
                         BestDistance = Game.ExplosionList.Explosion[i].DesignRadius+1
+                        BestTime = 2
+                        Game.ExplosionList.Explosion[i].TargetKind = DAMAGE_OBJECT_JUMPPOD
+                        Game.ExplosionList.Explosion[i].TargetId = JumppodList[k].FlameTargetId
+                        Game.ExplosionList.Explosion[i].TargetZone = 0
                         if ExplosionBoxHits(Game.ExplosionList.Explosion[i],JumppodList[k].Lower.CollisionData.Position1,JumppodList[k].Lower.CollisionData.Position2)
                             Hit = TRUE
-                            BestDistance = ExplosionMinFloat(BestDistance,Game.ExplosionList.Explosion[i].ContactDistance)
+                            if Game.ExplosionList.Explosion[i].ContactTime < BestTime
+                                BestTime = Game.ExplosionList.Explosion[i].ContactTime
+                                BestDistance = Game.ExplosionList.Explosion[i].ContactDistance
+                            endif
                         endif
+                        Game.ExplosionList.Explosion[i].TargetZone = 1
                         if ExplosionBoxHits(Game.ExplosionList.Explosion[i],JumppodList[k].Upper.CollisionData.Position1,JumppodList[k].Upper.CollisionData.Position2)
                             Hit = TRUE
-                            BestDistance = ExplosionMinFloat(BestDistance,Game.ExplosionList.Explosion[i].ContactDistance)
+                            if Game.ExplosionList.Explosion[i].ContactTime < BestTime
+                                BestTime = Game.ExplosionList.Explosion[i].ContactTime
+                                BestDistance = Game.ExplosionList.Explosion[i].ContactDistance
+                            endif
                         endif
                         if Hit = TRUE
                             Game.ExplosionList.Explosion[i].ContactDistance = BestDistance
+                            Game.ExplosionList.Explosion[i].ContactTime = BestTime
                             if ExplosionAcceptHit(Game.ExplosionList.Explosion[i],DAMAGE_OBJECT_JUMPPOD,JumppodList[k].FlameTargetId,0,Now)
                                 JumppodApplyDamage(k,Game,ExplosionContactDamage(Game.ExplosionList.Explosion[i]),Now,Game.ExplosionList.Explosion[i].BulletData.DamageOrigin)
                             endif

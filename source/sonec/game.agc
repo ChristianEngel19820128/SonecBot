@@ -327,6 +327,7 @@ function GameDo(Game ref as TGame,Now as integer)
     GameTouchdownStart(Game,Now)
     ExplosionUpdateSerial = ExplosionUpdateSerial+1
     ExplosionDebugInput(Game,Now)
+    ExplosionCapturePoses(Game)
 	
 	BackgroundDo(Game.Background,Game.World,Now)
 	if CloudCountAll(Game.CloudList) < 50

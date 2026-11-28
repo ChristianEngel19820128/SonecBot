@@ -792,6 +792,15 @@ type TExplosionConfig
     Wave as TExplosionProfile
 endtype
 
+type TExplosionPose
+    Kind as integer
+    TargetId as integer
+    Zone as integer
+    MinPos as TPosition
+    MaxPos as TPosition
+    CircleRadius as float
+endtype
+
 type TExplosionHit
     TargetKind as integer
     TargetId as integer
@@ -810,6 +819,10 @@ type TExplosion
     WaveInnerRadius as float
     WaveFinalStep as integer
     ContactDistance as float
+    ContactTime as float
+    TargetKind as integer
+    TargetId as integer
+    TargetZone as integer
     DefaultVisualScale as float
     VisualActive as integer
     DamageActive as integer
