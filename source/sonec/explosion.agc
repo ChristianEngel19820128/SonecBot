@@ -484,9 +484,23 @@ endfunction
 
 // Common shape queries: exact nearest point for unrestricted blasts;
 // for clipped blasts also inspect the exposed part of the target footprint.
+function ExplosionMinFloat(A as float,B as float)
+    local Value as float
+    Value = A
+    if B < A then Value = B
+endfunction Value
+
+function ExplosionMaxFloat(A as float,B as float)
+    local Value as float
+    Value = A
+    if B > A then Value = B
+endfunction Value
+
 function ExplosionPointHits(E ref as TExplosion,P ref as TPosition)
+    local Allowed as integer
     if CalcRadius(E.ObjectData.Position,P) > E.ObjectData.Radius then exitfunction FALSE
-endfunction ExplosionDamageAllowed(E,P)
+    Allowed = ExplosionDamageAllowed(E,P)
+endfunction Allowed
 
 function ExplosionBoxHits(E ref as TExplosion,MinPos as TPosition,MaxPos as TPosition)
     local P as TPosition
@@ -503,10 +517,10 @@ function ExplosionBoxHits(E ref as TExplosion,MinPos as TPosition,MaxPos as TPos
     if P.y > MaxPos.y then P.y = MaxPos.y
     if CalcRadius(E.ObjectData.Position,P) > E.ObjectData.Radius then exitfunction FALSE
     if ExplosionDamageAllowed(E,P) then exitfunction TRUE
-    LeftX = max(MinPos.x,E.ObjectData.Position.x-E.ObjectData.Radius)
-    RightX = min(MaxPos.x,E.ObjectData.Position.x+E.ObjectData.Radius)
-    TopY = max(MinPos.y,E.ObjectData.Position.y-E.ObjectData.Radius)
-    BottomY = min(MaxPos.y,E.ObjectData.Position.y+E.ObjectData.Radius)
+    LeftX = ExplosionMaxFloat(MinPos.x,E.ObjectData.Position.x-E.ObjectData.Radius)
+    RightX = ExplosionMinFloat(MaxPos.x,E.ObjectData.Position.x+E.ObjectData.Radius)
+    TopY = ExplosionMaxFloat(MinPos.y,E.ObjectData.Position.y-E.ObjectData.Radius)
+    BottomY = ExplosionMinFloat(MaxPos.y,E.ObjectData.Position.y+E.ObjectData.Radius)
     Y = TopY
     repeat
         X = LeftX
@@ -515,10 +529,10 @@ function ExplosionBoxHits(E ref as TExplosion,MinPos as TPosition,MaxPos as TPos
             P.y = Y
             if ExplosionPointHits(E,P) then exitfunction TRUE
             if X >= RightX then exit
-            X = min(X+2,RightX)
+            X = ExplosionMinFloat(X+2,RightX)
         until X > RightX
         if Y >= BottomY then exit
-        Y = min(Y+2,BottomY)
+        Y = ExplosionMinFloat(Y+2,BottomY)
     until Y > BottomY
 endfunction FALSE
 
@@ -539,10 +553,10 @@ function ExplosionCircleHits(E ref as TExplosion,C as TPosition,R as float)
         P.y = C.y+(E.ObjectData.Position.y-C.y)*R/D
     endif
     if ExplosionPointHits(E,P) then exitfunction TRUE
-    LeftX = max(C.x-R,E.ObjectData.Position.x-E.ObjectData.Radius)
-    RightX = min(C.x+R,E.ObjectData.Position.x+E.ObjectData.Radius)
-    TopY = max(C.y-R,E.ObjectData.Position.y-E.ObjectData.Radius)
-    BottomY = min(C.y+R,E.ObjectData.Position.y+E.ObjectData.Radius)
+    LeftX = ExplosionMaxFloat(C.x-R,E.ObjectData.Position.x-E.ObjectData.Radius)
+    RightX = ExplosionMinFloat(C.x+R,E.ObjectData.Position.x+E.ObjectData.Radius)
+    TopY = ExplosionMaxFloat(C.y-R,E.ObjectData.Position.y-E.ObjectData.Radius)
+    BottomY = ExplosionMinFloat(C.y+R,E.ObjectData.Position.y+E.ObjectData.Radius)
     Y = TopY
     repeat
         X = LeftX
@@ -553,10 +567,10 @@ function ExplosionCircleHits(E ref as TExplosion,C as TPosition,R as float)
                 if ExplosionPointHits(E,P) then exitfunction TRUE
             endif
             if X >= RightX then exit
-            X = min(X+2,RightX)
+            X = ExplosionMinFloat(X+2,RightX)
         until X > RightX
         if Y >= BottomY then exit
-        Y = min(Y+2,BottomY)
+        Y = ExplosionMinFloat(Y+2,BottomY)
     until Y > BottomY
 endfunction FALSE
 
@@ -872,7 +886,7 @@ function ExplosionDamageAllowed(Explosion ref as TExplosion,Target ref as TPosit
     local Fraction as float
     local CrossX as float
     if Explosion.LimitDamageBelowY = FALSE or Target.y <= Explosion.DamageMaxY then exitfunction TRUE
-    Height = max(1.0,Explosion.DamageMaxY-Explosion.ObjectData.Position.y)
+    Height = ExplosionMaxFloat(1.0,Explosion.DamageMaxY-Explosion.ObjectData.Position.y)
     Fraction = Height/(Height+Target.y-Explosion.DamageMaxY)
     CrossX = Explosion.ObjectData.Position.x+(Target.x-Explosion.ObjectData.Position.x)*Fraction
     if CrossX < Explosion.ImpactPlateLeftX or CrossX > Explosion.ImpactPlateRightX then exitfunction TRUE
