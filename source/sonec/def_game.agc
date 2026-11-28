@@ -792,6 +792,11 @@ type TExplosionConfig
     Wave as TExplosionProfile
 endtype
 
+type TExplosionRadialBounds
+    NearDistance as float
+    FarDistance as float
+endtype
+
 type TExplosionPose
     Kind as integer
     TargetId as integer

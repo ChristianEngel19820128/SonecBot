@@ -970,22 +970,22 @@ endfunction FALSE
 
 // Use the existing deployed-component point predicate at interpolated poses.
 // Sample the radial distance of the actual exposed footprint, not its bounding box.
-function ExplosionFlarakRadial(E ref as TExplosion,F ref as TFlarak,World ref as TWorld,NearD ref as float,FarD ref as float)
+function ExplosionFlarakRadial(E ref as TExplosion,F ref as TFlarak,World ref as TWorld,Bounds ref as TExplosionRadialBounds)
     local IX as integer
     local IY as integer
     local P as TPosition
     local D as float
     local Found as integer
-    NearD = 999999
-    FarD = 0
+    Bounds.NearDistance = 999999
+    Bounds.FarDistance = 0
     for IX = -23 to 23
         P.x = F.WorldX+IX*2
         for IY = -28 to 20
             P.y = F.WorldY+IY*2
             if FlarakPointHits(F,World,P.x,P.y)
                 D = CalcRadius(E.ObjectData.Position,P)
-                NearD = ExplosionMinFloat(NearD,D)
-                FarD = ExplosionMaxFloat(FarD,D)
+                Bounds.NearDistance = ExplosionMinFloat(Bounds.NearDistance,D)
+                Bounds.FarDistance = ExplosionMaxFloat(Bounds.FarDistance,D)
                 Found = TRUE
             endif
         next IY
@@ -1003,8 +1003,7 @@ function ExplosionWaveFlarak(E ref as TExplosion,F ref as TFlarak,World ref as T
     local Travel as float
     local Outer as float
     local Inner as float
-    local NearD as float
-    local FarD as float
+    local Bounds as TExplosionRadialBounds
     local PrevNearGap as float
     local PrevFarGap as float
     local NearGap as float
@@ -1051,9 +1050,9 @@ function ExplosionWaveFlarak(E ref as TExplosion,F ref as TFlarak,World ref as T
         Pose.NowMs = floor(Old.NowMs+(F.NowMs-Old.NowMs)*T+0.5)
         Outer = E.WavePreviousRadius+(E.ObjectData.Radius-E.WavePreviousRadius)*T
         Inner = ExplosionMaxFloat(0.0,Outer-E.Profile.WaveWidth)
-        if ExplosionFlarakRadial(E,Pose,World,NearD,FarD)
-            NearGap = NearD-Outer
-            FarGap = Inner-FarD
+        if ExplosionFlarakRadial(E,Pose,World,Bounds)
+            NearGap = Bounds.NearDistance-Outer
+            FarGap = Inner-Bounds.FarDistance
             if PrevValid = TRUE
                 Entry = 0
                 Leave = 1
@@ -1077,14 +1076,14 @@ function ExplosionWaveFlarak(E ref as TExplosion,F ref as TFlarak,World ref as T
                     if FarGap > 0 then Leave = ExplosionMinFloat(Leave,-PrevFarGap/(FarGap-PrevFarGap))
                 endif
                 if Entry <= Leave
-                    E.ContactDistance = ExplosionMaxFloat(PrevNear+(NearD-PrevNear)*Entry,PrevInner+(Inner-PrevInner)*Entry)
+                    E.ContactDistance = ExplosionMaxFloat(PrevNear+(Bounds.NearDistance-PrevNear)*Entry,PrevInner+(Inner-PrevInner)*Entry)
                     E.ContactTime = (k-1+Entry)*1.0/n
                     if Slot < 0 then E.ContactTime = 1
                     exitfunction TRUE
                 endif
             else
                 if NearGap <= 0 and FarGap <= 0
-                    E.ContactDistance = ExplosionMaxFloat(NearD,Inner)
+                    E.ContactDistance = ExplosionMaxFloat(Bounds.NearDistance,Inner)
                     E.ContactTime = T
                     exitfunction TRUE
                 endif
@@ -1092,7 +1091,7 @@ function ExplosionWaveFlarak(E ref as TExplosion,F ref as TFlarak,World ref as T
             PrevValid = TRUE
             PrevNearGap = NearGap
             PrevFarGap = FarGap
-            PrevNear = NearD
+            PrevNear = Bounds.NearDistance
             PrevInner = Inner
         else
             PrevValid = FALSE
