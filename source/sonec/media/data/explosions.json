@@ -42,7 +42,7 @@
     "VisualScale": 0,
     "WaveWidth": 20,
     "EdgePercent": 25,
-    "Graphic": -1,
+    "Graphic": 5,
     "SoundKind": -1
   },
   "Grenade": {

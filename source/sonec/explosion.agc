@@ -15,12 +15,12 @@ function ProtoExplosionLoad(ProtoExplosion ref as TProtoExplosion)
 	local min as integer
 	local max as integer
 	
-	ProtoExplosion.AnimExplosion.length = 4
+	ProtoExplosion.AnimExplosion.length = 5
     if ExplosionBombShader = 0
         ExplosionBombShader = LoadSpriteShader("/media/shaders/explosion_bomb.ps")
     endif
 	
-	for k = 0 to ProtoExplosion.AnimExplosion.length
+	for k = 0 to 4
 		select k
 			case 0
 				File.Path = "/media/gfx/explosions/BlueFlash"
@@ -76,6 +76,19 @@ function ProtoExplosionLoad(ProtoExplosion ref as TProtoExplosion)
 		
 		next i
 	next k
+    // Discover contiguous 001-based wave frames; do not insert invalid sprites.
+    File.Path = "/media/gfx/explosions/wave"
+    for i = 1 to 999
+        ten = ""
+        if i < 100 then ten = "0"
+        if i < 10 then ten = "00"
+        Anim.Image.File.Path = File.Path
+        Anim.Image.File.Name = "wave"+ten+Str(i)+".png"
+        if FilePathSetAndCheck(Anim.Image.File) = FALSE then exit
+        if ImageLoad(Anim.Image) = FALSE then exit
+        if SpriteLoad(Anim) = FALSE then exit
+        ProtoExplosion.AnimExplosion[5].Insert(Anim)
+    next i
 
 endfunction
 
@@ -184,7 +197,7 @@ function ExplosionProfileMerge(P ref as TExplosionProfile,C ref as TExplosionPro
     else
         ExplosionConfigFallbacks = ExplosionConfigFallbacks+1
     endif
-    if C.Graphic >= -1 and C.Graphic <= 4
+    if C.Graphic >= -1 and C.Graphic <= 5
         P.Graphic = C.Graphic
     else
         ExplosionConfigFallbacks = ExplosionConfigFallbacks+1
@@ -283,6 +296,7 @@ function ExplosionNew(Explosion ref as TExplosion,ProtoExplosion ref as TProtoEx
         if ExplosionType <= 2 then SoundKind = ExplosionType+1
     endif
     if Profile.Graphic >= 0 then ExplosionType = Profile.Graphic
+    if ExplosionType = 5 and ProtoExplosion.AnimExplosion[5].Length < 0 then ExplosionType = 1
     DamageOriginStart(Explosion.BulletData.DamageOrigin,DAMAGE_OBJECT_UNKNOWN,0,DAMAGE_SOURCE_EXPLOSION)
     Explosion.CompositeUpperVisual = FALSE
     Explosion.ImpactPlateIndex = -1
@@ -359,6 +373,13 @@ function ExplosionNew(Explosion ref as TExplosion,ProtoExplosion ref as TProtoEx
         case 4
             ColorSet(Explosion.SpriteData.Color,0,255,0,255)
         endcase
+        case 5
+            // Preserve artist-supplied color and transparency, no random rotation.
+            ColorSet(Explosion.SpriteData.Color,255,255,255,255)
+            Explosion.SpriteData.Angle = 0
+            Explosion.SpriteData.Scale = 1.0
+            Explosion.DefaultVisualScale = 1.0
+        endcase
 	endselect
 	
 	SpritePositionCalc(Explosion.SpriteData.Position,Explosion.ObjectData.Position,Game.World.Position)
@@ -414,6 +435,7 @@ function ExplosionResolveLifetime(E ref as TExplosion,Proto ref as TProtoExplosi
     if TotalMs < 1 then TotalMs = 1
     E.VisualDurationMs = TotalMs
     if E.Profile.AnimationDurationMs > 0 then E.VisualDurationMs = E.Profile.AnimationDurationMs
+    if E.ExplosionType = 5 and E.Profile.AnimationDurationMs = 0 and E.Profile.EffectDurationMs > 0 then E.VisualDurationMs = E.Profile.EffectDurationMs
     E.DamageDurationMs = TotalMs
     if E.Profile.EffectDurationMs > 0 then E.DamageDurationMs = E.Profile.EffectDurationMs
     // Preserve the original random scale for the default damage radius,
@@ -423,6 +445,10 @@ function ExplosionResolveLifetime(E ref as TExplosion,Proto ref as TProtoExplosi
     if E.Profile.MaxRadius > 0 then E.DesignRadius = E.Profile.MaxRadius
     E.SpriteData.Scale = E.DefaultVisualScale
     if E.Profile.VisualScale > 0 then E.SpriteData.Scale = E.Profile.VisualScale
+    if E.ExplosionType = 5 and E.Profile.VisualScale = 0
+        // Fit the image canvas diameter to the configured maximum radius.
+        E.SpriteData.Scale = E.DesignRadius*2.0/ExplosionMaxFloat(E.ObjectData.Size.Width,E.ObjectData.Size.Height)
+    endif
     E.DamageActive = TRUE
     if E.Profile.DamageMode = EXPLOSION_MODE_NONE or E.Profile.Damage <= 0 then E.DamageActive = FALSE
 endfunction
