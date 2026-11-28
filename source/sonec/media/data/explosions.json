@@ -11,7 +11,9 @@
     "AnimationDurationMs": 0,
     "VisualScale": 0,
     "WaveWidth": 0,
-    "EdgePercent": 25
+    "EdgePercent": 25,
+    "Graphic": -1,
+    "SoundKind": -1
   },
   "Bomb": {
     "DamageMode": 3,
@@ -24,7 +26,9 @@
     "AnimationDurationMs": 0,
     "VisualScale": 0,
     "WaveWidth": 0,
-    "EdgePercent": 25
+    "EdgePercent": 25,
+    "Graphic": -1,
+    "SoundKind": -1
   },
   "Wave": {
     "DamageMode": 2,
@@ -37,6 +41,83 @@
     "AnimationDurationMs": 0,
     "VisualScale": 0,
     "WaveWidth": 20,
-    "EdgePercent": 25
+    "EdgePercent": 25,
+    "Graphic": -1,
+    "SoundKind": -1
+  },
+  "Grenade": {
+    "DamageMode": 1,
+    "Damage": 30,
+    "DamageType": 3,
+    "ArmorPenetration": 0,
+    "HitIntervalMs": 100,
+    "MaxRadius": 0,
+    "EffectDurationMs": 0,
+    "AnimationDurationMs": 0,
+    "VisualScale": 0,
+    "WaveWidth": 0,
+    "EdgePercent": 25,
+    "Graphic": -1,
+    "SoundKind": -1
+  },
+  "Flak": {
+    "DamageMode": 1,
+    "Damage": 30,
+    "DamageType": 3,
+    "ArmorPenetration": 0,
+    "HitIntervalMs": 100,
+    "MaxRadius": 0,
+    "EffectDurationMs": 0,
+    "AnimationDurationMs": 0,
+    "VisualScale": 0,
+    "WaveWidth": 0,
+    "EdgePercent": 25,
+    "Graphic": -1,
+    "SoundKind": -1
+  },
+  "Flarak": {
+    "DamageMode": 1,
+    "Damage": 30,
+    "DamageType": 3,
+    "ArmorPenetration": 0,
+    "HitIntervalMs": 100,
+    "MaxRadius": 0,
+    "EffectDurationMs": 0,
+    "AnimationDurationMs": 0,
+    "VisualScale": 0,
+    "WaveWidth": 0,
+    "EdgePercent": 25,
+    "Graphic": -1,
+    "SoundKind": -1
+  },
+  "Mine": {
+    "DamageMode": 1,
+    "Damage": 30,
+    "DamageType": 3,
+    "ArmorPenetration": 0,
+    "HitIntervalMs": 100,
+    "MaxRadius": 0,
+    "EffectDurationMs": 0,
+    "AnimationDurationMs": 0,
+    "VisualScale": 0,
+    "WaveWidth": 0,
+    "EdgePercent": 25,
+    "Graphic": -1,
+    "SoundKind": -1
+  },
+  "Destruction": {
+    "DamageMode": 1,
+    "Damage": 30,
+    "DamageType": 3,
+    "ArmorPenetration": 0,
+    "HitIntervalMs": 100,
+    "MaxRadius": 0,
+    "EffectDurationMs": 0,
+    "AnimationDurationMs": 0,
+    "VisualScale": 0,
+    "WaveWidth": 0,
+    "EdgePercent": 25,
+    "Graphic": -1,
+    "SoundKind": -1
   }
 }

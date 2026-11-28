@@ -704,7 +704,7 @@ endfunction
 
 function WalkerDestroy(WalkerList ref as TWalkerList,Index as integer,ExplosionList ref as TExplosionList,ProtoExplosion ref as TProtoExplosion,Game ref as TGame,Position ref as TPosition,Now as integer)
 
-	ExplosionAddAttributed(ExplosionList,ProtoExplosion,Game,0,Position,Now,WalkerList.Walker[Index].Health.PendingDamageOrigin)
+	ExplosionAddProfile(Game,0,Position,Now,WalkerList.Walker[Index].Health.PendingDamageOrigin,ExplosionConfig.Destruction)
 	WalkerDelete(WalkerList,Index)
 
 endfunction

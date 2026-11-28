@@ -173,7 +173,7 @@ endfunction
 
 function MineDestroy(MineList ref as TMineList,Index as integer,ExplosionList ref as TExplosionList,ProtoExplosion ref as TProtoExplosion,Game ref as TGame,Position ref as TPosition,Now as integer)
 
-	ExplosionAddAttributed(ExplosionList,ProtoExplosion,Game,1,Position,Now,MineList.Mine[Index].Health.PendingDamageOrigin)
+	ExplosionAddProfile(Game,1,Position,Now,MineList.Mine[Index].Health.PendingDamageOrigin,ExplosionConfig.Mine)
 	MineDelete(MineList,Index)
 
 endfunction

@@ -182,7 +182,7 @@ endfunction
 
 function OrbDestroy(OrbList ref as TOrbList,Index as integer,ExplosionList ref as TExplosionList,ProtoExplosion ref as TProtoExplosion,Game ref as TGame,Position ref as TPosition,Now as integer)
 
-	ExplosionAddAttributed(ExplosionList,ProtoExplosion,Game,2,Position,Now,OrbList.Orb[Index].Health.PendingDamageOrigin)
+	ExplosionAddProfile(Game,2,Position,Now,OrbList.Orb[Index].Health.PendingDamageOrigin,ExplosionConfig.Destruction)
 	OrbDelete(OrbList,Index)
 
 endfunction

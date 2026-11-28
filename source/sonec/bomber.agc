@@ -571,7 +571,7 @@ function BomberTakeDamage(Bomber ref as TBomber,Game ref as TGame,Damage as inte
         Bomber.Enabled = FALSE
         Bomber.Phase = 3
         // Already released bombs continue to fall; no further bombs are released.
-        ExplosionAddAttributed(Game.ExplosionList,Game.ProtoExplosion,Game,1,Position,Now,Origin)
+        ExplosionAddProfile(Game,1,Position,Now,Origin,ExplosionConfig.Destruction)
         RewardDrop(Game,REWARD_OBJECT_BOMBER,Position,Now)
     endif
 endfunction

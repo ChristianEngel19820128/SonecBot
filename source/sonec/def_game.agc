@@ -766,6 +766,8 @@ endtype
 
 type TExplosionProfile
     DamageMode as integer
+    Graphic as integer
+    SoundKind as integer
     Damage as integer
     DamageType as integer
     ArmorPenetration as integer
@@ -781,6 +783,11 @@ endtype
 type TExplosionConfig
     Version as integer
     Area as TExplosionProfile
+    Grenade as TExplosionProfile
+    Flak as TExplosionProfile
+    Flarak as TExplosionProfile
+    Mine as TExplosionProfile
+    Destruction as TExplosionProfile
     Bomb as TExplosionProfile
     Wave as TExplosionProfile
 endtype

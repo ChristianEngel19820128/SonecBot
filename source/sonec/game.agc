@@ -326,6 +326,7 @@ function GameDo(Game ref as TGame,Now as integer)
     endif
     GameTouchdownStart(Game,Now)
     ExplosionUpdateSerial = ExplosionUpdateSerial+1
+    ExplosionDebugInput(Game,Now)
 	
 	BackgroundDo(Game.Background,Game.World,Now)
 	if CloudCountAll(Game.CloudList) < 50
@@ -506,7 +507,7 @@ function GameDo(Game ref as TGame,Now as integer)
 	// D5c: consume one destruction event after all weapon collisions.
 	if DroneDeathEffectPending = TRUE
         DamageRecordDestruction(DroneDeathDamageOrigin,DAMAGE_OBJECT_DRONE,DroneDeathTargetId,Now)
-		ExplosionAddAttributed(Game.ExplosionList,Game.ProtoExplosion,Game,0,DroneDeathPosition,Now,DroneDeathDamageOrigin)
+		ExplosionAddProfile(Game,0,DroneDeathPosition,Now,DroneDeathDamageOrigin,ExplosionConfig.Destruction)
 		RewardDrop(Game,REWARD_OBJECT_DRONE,DroneDeathPosition,Now)
 		DroneDeathEffectPending = FALSE
 	endif
@@ -632,6 +633,7 @@ function GameDraw(Game ref as TGame)
 
 
 	ExplosionDrawAll(Game.ExplosionList,Game.ProtoExplosion)
+    ExplosionDebugDraw(Game)
 
 	CloudDrawAll(Game.CloudList,Game.ProtoCloud,1,1.75)
 	// Local feedback for successful upgrades, independent of the FIFO notice queue.

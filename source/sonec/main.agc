@@ -123,6 +123,7 @@ global SonecEdgeCsvStarted as integer
 #include "bomber.agc"
 #include "flarak.agc"
 #include "explosion.agc"
+#include "explosion_debug.agc"
 #include "world.agc"
 #include "gui.agc"
 #include "sound.agc"

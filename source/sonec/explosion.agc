@@ -88,6 +88,7 @@ function ExplosionInit(ExplosionList ref as TExplosionList)
 	ExplosionList.Explosion.Length = -1
 	ExplosionList.FirstFree = 0
     ExplosionUpdateSerial = 0
+    ExplosionDebugVisible = FALSE
 	
 endfunction
 
@@ -104,11 +105,14 @@ endfunction
 
 global ExplosionConfig as TExplosionConfig
 global ExplosionConfigLoaded as integer
+global ExplosionConfigFallbacks as integer
 global ExplosionUpdateSerial as integer
 
 // Zero radius/duration/scale means use the legacy visual-derived default.
 function ExplosionProfileDefaults(P ref as TExplosionProfile,Mode as integer)
     P.DamageMode = Mode
+    P.Graphic = -1
+    P.SoundKind = -1
     P.Damage = 30
     P.DamageType = DAMAGE_TYPE_EXPLOSION
     P.ArmorPenetration = 0
@@ -128,19 +132,71 @@ function ExplosionProfileDefaults(P ref as TExplosionProfile,Mode as integer)
 endfunction
 
 function ExplosionProfileMerge(P ref as TExplosionProfile,C ref as TExplosionProfile)
-    if C.Damage >= 0 then P.Damage = C.Damage
-    if C.DamageType >= 1 and C.DamageType <= 4 then P.DamageType = C.DamageType
-    if C.ArmorPenetration >= 0 and C.ArmorPenetration <= 100 then P.ArmorPenetration = C.ArmorPenetration
-    if C.HitIntervalMs > 0 then P.HitIntervalMs = C.HitIntervalMs
-    if C.MaxRadius >= 0 then P.MaxRadius = C.MaxRadius
-    if C.EffectDurationMs >= 0 then P.EffectDurationMs = C.EffectDurationMs
-    if C.AnimationDurationMs >= 0 then P.AnimationDurationMs = C.AnimationDurationMs
-    if C.VisualScale >= 0 then P.VisualScale = C.VisualScale
-    if C.WaveWidth >= 0 then P.WaveWidth = C.WaveWidth
-    if C.EdgePercent > 0 and C.EdgePercent <= 100 then P.EdgePercent = C.EdgePercent
+    if C.Damage >= 0
+        P.Damage = C.Damage
+    else
+        ExplosionConfigFallbacks = ExplosionConfigFallbacks+1
+    endif
+    if C.DamageType >= 1 and C.DamageType <= 4
+        P.DamageType = C.DamageType
+    else
+        ExplosionConfigFallbacks = ExplosionConfigFallbacks+1
+    endif
+    if C.ArmorPenetration >= 0 and C.ArmorPenetration <= 100
+        P.ArmorPenetration = C.ArmorPenetration
+    else
+        ExplosionConfigFallbacks = ExplosionConfigFallbacks+1
+    endif
+    if C.HitIntervalMs > 0
+        P.HitIntervalMs = C.HitIntervalMs
+    else
+        ExplosionConfigFallbacks = ExplosionConfigFallbacks+1
+    endif
+    if C.MaxRadius >= 0
+        P.MaxRadius = C.MaxRadius
+    else
+        ExplosionConfigFallbacks = ExplosionConfigFallbacks+1
+    endif
+    if C.EffectDurationMs >= 0
+        P.EffectDurationMs = C.EffectDurationMs
+    else
+        ExplosionConfigFallbacks = ExplosionConfigFallbacks+1
+    endif
+    if C.AnimationDurationMs >= 0
+        P.AnimationDurationMs = C.AnimationDurationMs
+    else
+        ExplosionConfigFallbacks = ExplosionConfigFallbacks+1
+    endif
+    if C.VisualScale >= 0
+        P.VisualScale = C.VisualScale
+    else
+        ExplosionConfigFallbacks = ExplosionConfigFallbacks+1
+    endif
+    if C.WaveWidth >= 0
+        P.WaveWidth = C.WaveWidth
+    else
+        ExplosionConfigFallbacks = ExplosionConfigFallbacks+1
+    endif
+    if C.EdgePercent > 0 and C.EdgePercent <= 100
+        P.EdgePercent = C.EdgePercent
+    else
+        ExplosionConfigFallbacks = ExplosionConfigFallbacks+1
+    endif
+    if C.Graphic >= -1 and C.Graphic <= 4
+        P.Graphic = C.Graphic
+    else
+        ExplosionConfigFallbacks = ExplosionConfigFallbacks+1
+    endif
+    if C.SoundKind >= -1 and C.SoundKind <= 3
+        P.SoundKind = C.SoundKind
+    else
+        ExplosionConfigFallbacks = ExplosionConfigFallbacks+1
+    endif
 endfunction
 
 function ExplosionProfileMissing(P ref as TExplosionProfile)
+    P.Graphic = -2
+    P.SoundKind = -2
     P.Damage = -1
     P.DamageType = -1
     P.ArmorPenetration = -1
@@ -158,19 +214,35 @@ function ExplosionConfigLoad()
     local C as TExplosionConfig
     ExplosionConfig.Version = 1
     ExplosionProfileDefaults(ExplosionConfig.Area,EXPLOSION_MODE_AREA)
+    ExplosionProfileDefaults(ExplosionConfig.Grenade,EXPLOSION_MODE_AREA)
+    ExplosionProfileDefaults(ExplosionConfig.Flak,EXPLOSION_MODE_AREA)
+    ExplosionProfileDefaults(ExplosionConfig.Flarak,EXPLOSION_MODE_AREA)
+    ExplosionProfileDefaults(ExplosionConfig.Mine,EXPLOSION_MODE_AREA)
+    ExplosionProfileDefaults(ExplosionConfig.Destruction,EXPLOSION_MODE_AREA)
     ExplosionProfileDefaults(ExplosionConfig.Bomb,EXPLOSION_MODE_BOMB)
     ExplosionProfileDefaults(ExplosionConfig.Wave,EXPLOSION_MODE_WAVE)
     ExplosionConfigLoaded = FALSE
+    ExplosionConfigFallbacks = 0
     File.Path = "/media/data"
     File.Name = "explosions.json"
     if FilePathSetAndCheck(File) = FALSE then exitfunction
     C.Version = -1
     ExplosionProfileMissing(C.Area)
+    ExplosionProfileMissing(C.Grenade)
+    ExplosionProfileMissing(C.Flak)
+    ExplosionProfileMissing(C.Flarak)
+    ExplosionProfileMissing(C.Mine)
+    ExplosionProfileMissing(C.Destruction)
     ExplosionProfileMissing(C.Bomb)
     ExplosionProfileMissing(C.Wave)
     C.FromJson(ReadFileString(File))
     if C.Version <> 1 then exitfunction
     ExplosionProfileMerge(ExplosionConfig.Area,C.Area)
+    ExplosionProfileMerge(ExplosionConfig.Grenade,C.Grenade)
+    ExplosionProfileMerge(ExplosionConfig.Flak,C.Flak)
+    ExplosionProfileMerge(ExplosionConfig.Flarak,C.Flarak)
+    ExplosionProfileMerge(ExplosionConfig.Mine,C.Mine)
+    ExplosionProfileMerge(ExplosionConfig.Destruction,C.Destruction)
     ExplosionProfileMerge(ExplosionConfig.Bomb,C.Bomb)
     ExplosionProfileMerge(ExplosionConfig.Wave,C.Wave)
     ExplosionConfigLoaded = TRUE
@@ -198,10 +270,17 @@ function ExplosionMeasureSave(Explosion ref as TExplosion)
 	endif
 endfunction
 
-function ExplosionNew(Explosion ref as TExplosion,ProtoExplosion ref as TProtoExplosion,Game ref as TGame,ExplosionType as integer,Position ref as TPosition,Now as integer)
+function ExplosionNew(Explosion ref as TExplosion,ProtoExplosion ref as TProtoExplosion,Game ref as TGame,ExplosionType as integer,Position ref as TPosition,Now as integer,Profile as TExplosionProfile)
 
 	Explosion.Enabled = TRUE
-    Explosion.Profile = ExplosionConfig.Area
+    Explosion.Profile = Profile
+    local SoundKind as integer
+    SoundKind = Profile.SoundKind
+    if SoundKind = -1
+        SoundKind = 0
+        if ExplosionType <= 2 then SoundKind = ExplosionType+1
+    endif
+    if Profile.Graphic >= 0 then ExplosionType = Profile.Graphic
     DamageOriginStart(Explosion.BulletData.DamageOrigin,DAMAGE_OBJECT_UNKNOWN,0,DAMAGE_SOURCE_EXPLOSION)
     Explosion.CompositeUpperVisual = FALSE
     Explosion.ImpactPlateIndex = -1
@@ -279,7 +358,7 @@ function ExplosionNew(Explosion ref as TExplosion,ProtoExplosion ref as TProtoEx
 	SpritePositionCalc(Explosion.SpriteData.Position,Explosion.ObjectData.Position,Game.World.Position)
 
 	Explosion.BulletData.BulletType = 1
-    ExplosionApplyProfile(Explosion,ExplosionConfig.Area)
+    ExplosionApplyProfile(Explosion,Profile)
     ExplosionResolveLifetime(Explosion,ProtoExplosion)
 
 	Explosion.CollisionData.Position1.x = Explosion.ObjectData.Position.x - Explosion.ObjectData.Size.Width  * 0.5
@@ -287,14 +366,14 @@ function ExplosionNew(Explosion ref as TExplosion,ProtoExplosion ref as TProtoEx
 	Explosion.CollisionData.Position2.x = Explosion.ObjectData.Position.x + Explosion.ObjectData.Size.Width  * 0.5
 	Explosion.CollisionData.Position2.y = Explosion.ObjectData.Position.y + Explosion.ObjectData.Size.Height * 0.5
 	
-	select Explosion.ExplosionType
-		case 0
+	select SoundKind
+		case 1
 			PlaySound(Game.Sound.ImpactSound)
 		endcase
-		case 1
+		case 2
 			PlaySound(Game.Sound.ExplodeSound)
 		endcase
-		case 2
+		case 3
 			PlaySound(Game.Sound.ExplosionSound)
 		endcase
 	endselect
@@ -395,10 +474,23 @@ endfunction
 
 function ExplosionAddAttributed(ExplosionList ref as TExplosionList,ProtoExplosion ref as TProtoExplosion,Game ref as TGame,ExplosionType as integer,Position ref as TPosition,Now as integer,Origin ref as TDamageOrigin)
     local Explosion as TExplosion
-    ExplosionNew(Explosion,ProtoExplosion,Game,ExplosionType,Position,Now)
+    local P as TExplosionProfile
+    P = ExplosionConfig.Area
+    if Origin.SourceKind = DAMAGE_SOURCE_GRENADE then P = ExplosionConfig.Grenade
+    if Origin.SourceKind = DAMAGE_SOURCE_ROCKET then P = ExplosionConfig.Flarak
+    if ExplosionType = 3 and Origin.SourceKind = DAMAGE_SOURCE_BULLET then P = ExplosionConfig.Flak
+    ExplosionNew(Explosion,ProtoExplosion,Game,ExplosionType,Position,Now,P)
     Explosion.BulletData.DamageOrigin.OwnerKind = Origin.OwnerKind
     Explosion.BulletData.DamageOrigin.OwnerId = Origin.OwnerId
     ExplosionInsert(ExplosionList,Explosion)
+endfunction
+
+function ExplosionAddProfile(Game ref as TGame,Graphic as integer,Position ref as TPosition,Now as integer,Origin ref as TDamageOrigin,P as TExplosionProfile)
+    local E as TExplosion
+    ExplosionNew(E,Game.ProtoExplosion,Game,Graphic,Position,Now,P)
+    E.BulletData.DamageOrigin.OwnerKind = Origin.OwnerKind
+    E.BulletData.DamageOrigin.OwnerId = Origin.OwnerId
+    ExplosionInsert(Game.ExplosionList,E)
 endfunction
 
 // Only bomb impacts opt into this world-space damage boundary.
@@ -409,9 +501,11 @@ endfunction
 
 function ExplosionAddAboveYAttributed(ExplosionList ref as TExplosionList,ProtoExplosion ref as TProtoExplosion,Game ref as TGame,ExplosionType as integer,Position ref as TPosition,MaxY as float,PlateLeftX as float,PlateRightX as float,PlateIndex as integer,Now as integer,Origin ref as TDamageOrigin)
     local Explosion as TExplosion
-    ExplosionNew(Explosion,ProtoExplosion,Game,ExplosionType,Position,Now)
-    ExplosionApplyProfile(Explosion,ExplosionConfig.Bomb)
-    ExplosionResolveLifetime(Explosion,ProtoExplosion)
+    local P as TExplosionProfile
+    P = ExplosionConfig.Bomb
+    // Composite red/white uses fixed source frames; keep its primary graphic valid.
+    P.Graphic = 1
+    ExplosionNew(Explosion,ProtoExplosion,Game,1,Position,Now,P)
     Explosion.LimitDamageBelowY = TRUE
     Explosion.DamageMaxY = MaxY
     Explosion.CompositeUpperVisual = TRUE
