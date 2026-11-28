@@ -361,23 +361,20 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
                 Impact.x = Game.GrenadeList.Grenade[i].PreviousPosition.x+(Game.GrenadeList.Grenade[i].ObjectData.Position.x-Game.GrenadeList.Grenade[i].PreviousPosition.x)*BestEntry
                 Impact.y = Game.GrenadeList.Grenade[i].PreviousPosition.y+(Game.GrenadeList.Grenade[i].ObjectData.Position.y-Game.GrenadeList.Grenade[i].PreviousPosition.y)*BestEntry
                 Damage = Game.GrenadeList.Grenade[i].BulletData.Damage
-                // Interception retains the existing single target explosion,
-                // not an additional grenade blast.
+                // Intercepted projectile and grenade each explode once.
+                // The common GrenadeDestroy call below uses the swept contact.
                 if BestType = 1
                     P = Game.Bomber.Bomb[BestIndex].Position
                     Game.Bomber.Bomb[BestIndex].Enabled = FALSE
-                    GrenadeDelete(Game.GrenadeList,i)
                     ExplosionAddAttributed(Game.ExplosionList,Game.ProtoExplosion,Game,1,P,Now,Game.GrenadeList.Grenade[i].BulletData.DamageOrigin)
                 endif
                 if BestType = 2
                     FlarakRocketIntercept(FlarakList[BestIndex].Rocket1,Game,Now,Game.GrenadeList.Grenade[i].BulletData.DamageOrigin)
                     FlarakMarkFree(BestIndex)
-                    GrenadeDelete(Game.GrenadeList,i)
                 endif
                 if BestType = 3
                     FlarakRocketIntercept(FlarakList[BestIndex].Rocket2,Game,Now,Game.GrenadeList.Grenade[i].BulletData.DamageOrigin)
                     FlarakMarkFree(BestIndex)
-                    GrenadeDelete(Game.GrenadeList,i)
                 endif
                 if BestType = 4
                     DamageApplyDelayedHealth(Game.OrbList.Orb[BestIndex].Health,Damage,Game.GrenadeList.Grenade[i].BulletData.DamageOrigin,DAMAGE_OBJECT_ORB,Game.OrbList.Orb[BestIndex].FlameTargetId)
@@ -404,9 +401,7 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
                 if BestType = 10 then FlarakApplyDamage(FlarakList[BestIndex],Game,Damage,Now,Game.GrenadeList.Grenade[i].BulletData.DamageOrigin)
                 if BestType = 11 then JumppodApplyDamage(BestIndex,Game,Damage,Now,Game.GrenadeList.Grenade[i].BulletData.DamageOrigin)
                 if BestType = 13 then BomberTakeDamage(Game.Bomber,Game,Damage,Now,Game.GrenadeList.Grenade[i].BulletData.DamageOrigin)
-                if BestType >= 4
-                    GrenadeDestroy(Game.GrenadeList,i,Game.ExplosionList,Game.ProtoExplosion,Game,Impact,Now)
-                endif
+                GrenadeDestroy(Game.GrenadeList,i,Game.ExplosionList,Game.ProtoExplosion,Game,Impact,Now)
             endif
         endif
     next i

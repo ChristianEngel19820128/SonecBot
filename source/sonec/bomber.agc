@@ -295,7 +295,8 @@ endfunction
 // B3c: a plasma discharge intercepts bombs inside its existing hit area.
 // Plasma persists, as it does against other targets; each bomb can explode once.
 // B3d: a player grenade directly intercepts a falling bomb.
-// Both projectiles are consumed and one normal red blast is created.
+// Both projectiles are consumed; the bomb and grenade each create a blast
+// via GrenadeCollideAll in grenade.agc.
 
 //----------------------------------------------------------------------
 // 
