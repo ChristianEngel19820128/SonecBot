@@ -349,6 +349,7 @@ endfunction
 // Damage acceptance is independent of the geometry; wrecks remain solid.
 function JumppodApplyDamage(Index as integer,Game ref as TGame,Damage as integer,Now as integer,Origin ref as TDamageOrigin)
     local Blast as TExplosion
+    local BlastProfile as TExplosionProfile
     local Impact as TPosition
     if JumppodList[Index].Enabled = FALSE or JumppodList[Index].Destroyed = TRUE or Damage <= 0 then exitfunction
     local DamageTargetKind as integer
@@ -366,14 +367,18 @@ function JumppodApplyDamage(Index as integer,Game ref as TGame,Damage as integer
         Impact.x = JumppodList[Index].WorldX
         Impact.y = JumppodList[Index].WorldY-JUMPPOD_BASE_H-JUMPPOD_TOP_H*0.5
         if JumppodList[Index].ObjectKind = LANDMINE_KIND
-            ExplosionNew(Blast,Game.ProtoExplosion,Game,LANDMINE_BLAST_TYPE,Impact,Now)
-            Blast.SpriteData.Scale = LANDMINE_BLAST_SCALE
-            Blast.BulletData.Damage = LANDMINE_BLAST_DAMAGE
+            BlastProfile = ExplosionConfig.Mine
+            BlastProfile.VisualScale = LANDMINE_BLAST_SCALE
+            BlastProfile.Damage = LANDMINE_BLAST_DAMAGE
+            ExplosionNew(Blast,Game.ProtoExplosion,Game,LANDMINE_BLAST_TYPE,Impact,Now,BlastProfile)
+            if BlastProfile.MaxRadius = 0 then Blast.DesignRadius = Blast.DesignRadius*LANDMINE_BLAST_SCALE/Blast.DefaultVisualScale
             PlaySound(Game.Sound.ExplosionSound)
         else
-            ExplosionNew(Blast,Game.ProtoExplosion,Game,JUMPPOD_BLAST_TYPE,Impact,Now)
-            Blast.SpriteData.Scale = JUMPPOD_BLAST_SCALE
-            Blast.BulletData.Damage = JUMPPOD_BLAST_DAMAGE
+            BlastProfile = ExplosionConfig.Destruction
+            BlastProfile.VisualScale = JUMPPOD_BLAST_SCALE
+            BlastProfile.Damage = JUMPPOD_BLAST_DAMAGE
+            ExplosionNew(Blast,Game.ProtoExplosion,Game,JUMPPOD_BLAST_TYPE,Impact,Now,BlastProfile)
+            if BlastProfile.MaxRadius = 0 then Blast.DesignRadius = Blast.DesignRadius*JUMPPOD_BLAST_SCALE/Blast.DefaultVisualScale
             PlaySound(Game.Sound.ImpactSound)
         endif
         Blast.BulletData.DamageOrigin.OwnerKind = Origin.OwnerKind
