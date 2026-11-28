@@ -97,6 +97,8 @@ function ExplosionInit(ExplosionList ref as TExplosionList)
     ExplosionPreviousPose.Length = -1
     ExplosionPreviousFlarak.Length = -1
     ExplosionDebugVisible = FALSE
+    ExplosionDebugTraceEnabled = FALSE
+    ExplosionDebugSummary = "not run"
 	
 endfunction
 
@@ -453,11 +455,14 @@ endfunction
 function ExplosionAcceptHit(E ref as TExplosion,Kind as integer,Id as integer,Zone as integer,Now as integer)
     local k as integer
     local H as TExplosionHit
+    local DeltaMs as integer
     for k = 0 to E.Hits.Length
         if E.Hits[k].TargetKind = Kind and E.Hits[k].TargetId = Id and E.Hits[k].Zone = Zone
             if E.Profile.DamageMode = EXPLOSION_MODE_WAVE then exitfunction FALSE
             if Now-E.Hits[k].LastMs < E.Profile.HitIntervalMs then exitfunction FALSE
+            DeltaMs = Now-E.Hits[k].LastMs
             E.Hits[k].LastMs = Now
+            ExplosionDebugTraceHit(E,Kind,Id,Zone,Now,DeltaMs)
             exitfunction TRUE
         endif
     next k
@@ -466,6 +471,7 @@ function ExplosionAcceptHit(E ref as TExplosion,Kind as integer,Id as integer,Zo
     H.Zone = Zone
     H.LastMs = Now
     E.Hits.Insert(H)
+    ExplosionDebugTraceHit(E,Kind,Id,Zone,Now,-1)
 endfunction TRUE
 
 function ExplosionActiveArea(E ref as TExplosion)

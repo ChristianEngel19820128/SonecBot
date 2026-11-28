@@ -506,6 +506,7 @@ function JumppodCollideExplosions(Game ref as TGame,Now as integer)
     local Hit as integer
     local BestDistance as float
     local BestTime as float
+    local DamageKind as integer
     Last = Game.ExplosionList.Explosion.Length
     for i = 0 to Last
         if ExplosionActiveArea(Game.ExplosionList.Explosion[i])
@@ -538,7 +539,9 @@ function JumppodCollideExplosions(Game ref as TGame,Now as integer)
                         if Hit = TRUE
                             Game.ExplosionList.Explosion[i].ContactDistance = BestDistance
                             Game.ExplosionList.Explosion[i].ContactTime = BestTime
-                            if ExplosionAcceptHit(Game.ExplosionList.Explosion[i],DAMAGE_OBJECT_JUMPPOD,JumppodList[k].FlameTargetId,0,Now)
+                            DamageKind = DAMAGE_OBJECT_JUMPPOD
+                            if JumppodList[k].ObjectKind = LANDMINE_KIND then DamageKind = DAMAGE_OBJECT_LANDMINE
+                            if ExplosionAcceptHit(Game.ExplosionList.Explosion[i],DamageKind,JumppodList[k].FlameTargetId,0,Now)
                                 JumppodApplyDamage(k,Game,ExplosionContactDamage(Game.ExplosionList.Explosion[i]),Now,Game.ExplosionList.Explosion[i].BulletData.DamageOrigin)
                             endif
                         endif
