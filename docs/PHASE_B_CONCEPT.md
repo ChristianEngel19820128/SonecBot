@@ -274,6 +274,10 @@ Gesamtschätzung: eine Woche nach Erfahrung des Entwicklers, keine künstliche A
 
 **Abnahme:** Bestehende Explosionen unverändert, beide Modi nutzbar, nur auswärts wandernde Front schädlich, kein Mehrfachtreffer, Distanzabnahme, bewegliche Ziele, Slot-Wiederverwendung, Kettenreaktion, Zwei-Kreis-Hitbox und Plattformschutz korrekt.
 
+### B03e – Kontinuierliche Projektilkollision und Explosionsursprung
+
+Nach B03-Abnahme vom Entwickler freigegebenes Korrekturpaket vor B04. Vorhandene Sweep-Prüfungen vereinheitlichen, bewegte Zielposen zeitlich synchron berücksichtigen, frühesten zulässigen Kontakt bestimmen und Geschoss-/Zielmittelpunkt sowie Oberflächenkontakt zentral bereitstellen. Explosionsposition entsprechend der jeweiligen Quelle festlegen; Granate am Oberflächenkontakt, abgefangenes Projektil am eigenen interpolierten Mittelpunkt. Bestehende Treffergeometrien, Schadensregeln und Lebensdauer grundsätzlich erhalten; keine Balanceänderung. Erster Schritt Minen und ausgewählte Abfangpfade, weitere bewegte Ziele und Abfangpfade separat prüfen und lokal abnehmen.
+
 ### B04 – Walker: Trefferzonen und Schadensmodell
 
 **Ziel:** Individuelle Körperteile und funktionale Zerstörungszustände.
