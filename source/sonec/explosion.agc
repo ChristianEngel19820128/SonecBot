@@ -482,30 +482,120 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
+// Common shape queries: exact nearest point for unrestricted blasts;
+// for clipped blasts also inspect the exposed part of the target footprint.
+function ExplosionPointHits(E ref as TExplosion,P ref as TPosition)
+    if CalcRadius(E.ObjectData.Position,P) > E.ObjectData.Radius then exitfunction FALSE
+endfunction ExplosionDamageAllowed(E,P)
+
+function ExplosionBoxHits(E ref as TExplosion,MinPos as TPosition,MaxPos as TPosition)
+    local P as TPosition
+    local X as float
+    local Y as float
+    local LeftX as float
+    local RightX as float
+    local TopY as float
+    local BottomY as float
+    P = E.ObjectData.Position
+    if P.x < MinPos.x then P.x = MinPos.x
+    if P.x > MaxPos.x then P.x = MaxPos.x
+    if P.y < MinPos.y then P.y = MinPos.y
+    if P.y > MaxPos.y then P.y = MaxPos.y
+    if CalcRadius(E.ObjectData.Position,P) > E.ObjectData.Radius then exitfunction FALSE
+    if ExplosionDamageAllowed(E,P) then exitfunction TRUE
+    LeftX = max(MinPos.x,E.ObjectData.Position.x-E.ObjectData.Radius)
+    RightX = min(MaxPos.x,E.ObjectData.Position.x+E.ObjectData.Radius)
+    TopY = max(MinPos.y,E.ObjectData.Position.y-E.ObjectData.Radius)
+    BottomY = min(MaxPos.y,E.ObjectData.Position.y+E.ObjectData.Radius)
+    Y = TopY
+    repeat
+        X = LeftX
+        repeat
+            P.x = X
+            P.y = Y
+            if ExplosionPointHits(E,P) then exitfunction TRUE
+            if X >= RightX then exit
+            X = min(X+2,RightX)
+        until X > RightX
+        if Y >= BottomY then exit
+        Y = min(Y+2,BottomY)
+    until Y > BottomY
+endfunction FALSE
+
+function ExplosionCircleHits(E ref as TExplosion,C as TPosition,R as float)
+    local D as float
+    local P as TPosition
+    local X as float
+    local Y as float
+    local LeftX as float
+    local RightX as float
+    local TopY as float
+    local BottomY as float
+    D = CalcRadius(E.ObjectData.Position,C)
+    if D > E.ObjectData.Radius+R then exitfunction FALSE
+    P = E.ObjectData.Position
+    if D > R and D > 0
+        P.x = C.x+(E.ObjectData.Position.x-C.x)*R/D
+        P.y = C.y+(E.ObjectData.Position.y-C.y)*R/D
+    endif
+    if ExplosionPointHits(E,P) then exitfunction TRUE
+    LeftX = max(C.x-R,E.ObjectData.Position.x-E.ObjectData.Radius)
+    RightX = min(C.x+R,E.ObjectData.Position.x+E.ObjectData.Radius)
+    TopY = max(C.y-R,E.ObjectData.Position.y-E.ObjectData.Radius)
+    BottomY = min(C.y+R,E.ObjectData.Position.y+E.ObjectData.Radius)
+    Y = TopY
+    repeat
+        X = LeftX
+        repeat
+            P.x = X
+            P.y = Y
+            if (X-C.x)*(X-C.x)+(Y-C.y)*(Y-C.y) <= R*R
+                if ExplosionPointHits(E,P) then exitfunction TRUE
+            endif
+            if X >= RightX then exit
+            X = min(X+2,RightX)
+        until X > RightX
+        if Y >= BottomY then exit
+        Y = min(Y+2,BottomY)
+    until Y > BottomY
+endfunction FALSE
+
+function ExplosionFlarakHits(E ref as TExplosion,F ref as TFlarak,World ref as TWorld)
+    local IX as integer
+    local IY as integer
+    local P as TPosition
+    local R as float
+    R = E.ObjectData.Radius
+    if FlarakAreaHits(F,World,E.ObjectData.Position.x,E.ObjectData.Position.y,R,R,TRUE) = FALSE then exitfunction FALSE
+    if E.LimitDamageBelowY = FALSE then exitfunction TRUE
+    for IX = -23 to 23
+        P.x = F.WorldX+IX*2
+        for IY = -28 to 20
+            P.y = F.WorldY+IY*2
+            if ExplosionPointHits(E,P)
+                if FlarakPointHits(F,World,P.x,P.y) then exitfunction TRUE
+            endif
+        next IY
+    next IX
+endfunction FALSE
+
 function ExplosionCollideSonec(ExplosionList ref as TExplosionList,Sonec ref as TSonec,Shield ref as TShield,Now as integer)
 
     local i as integer
     local CircleIndex as integer
-    local Radius as float
-    local DeltaX as float
-    local DeltaY as float
+    local C as TPosition
     local Hit as integer
 
     for i = 0 to ExplosionList.Explosion.Length
         if Sonec.Health.State > 0 and ExplosionActiveArea(ExplosionList.Explosion[i])
             ExplosionList.Explosion[i].MeasureChecks = ExplosionList.Explosion[i].MeasureChecks + 1
-            // S4: explosion radius reaches either shared Sonec body circle.
-            // Include the shared body-circle radii.
-            Radius = ExplosionList.Explosion[i].ObjectData.Radius+SonecHitCircleRadius(Sonec)
-            DeltaX = ExplosionList.Explosion[i].ObjectData.Position.x-Sonec.ObjectData.Position.x
             Hit = FALSE
+            C.x = Sonec.ObjectData.Position.x
             for CircleIndex = 0 to 1
-                DeltaY = ExplosionList.Explosion[i].ObjectData.Position.y-SonecHitCircleY(Sonec,CircleIndex)
-                if DeltaX*DeltaX+DeltaY*DeltaY < Radius*Radius then Hit = TRUE
+                C.y = SonecHitCircleY(Sonec,CircleIndex)
+                if ExplosionCircleHits(ExplosionList.Explosion[i],C,SonecHitCircleRadius(Sonec)) then Hit = TRUE
             next CircleIndex
-            // Preserve platform shielding against Sonec's original center position.
-            // Do not let the upper circle bypass the existing platform boundary.
-            if Hit = TRUE and ExplosionDamageAllowed(ExplosionList.Explosion[i],Sonec.ObjectData.Position)
+            if Hit = TRUE
                 if ExplosionAcceptHit(ExplosionList.Explosion[i],DAMAGE_OBJECT_SONEC,0,0,Now)
                     ExplosionList.Explosion[i].MeasureHits = ExplosionList.Explosion[i].MeasureHits + 1
                     ExplosionList.Explosion[i].MeasureDamage = ExplosionList.Explosion[i].MeasureDamage + ExplosionList.Explosion[i].BulletData.Damage
@@ -535,8 +625,7 @@ function ExplosionCollideChest(ExplosionList ref as TExplosionList,ChestList ref
 		if ExplosionActiveArea(ExplosionList.Explosion[i])
 			for k = 0 to ChestList.Chest.Length
 				if ChestList.Chest[k].Enabled = TRUE and ChestList.Chest[k].Health.State > 0
-					Radius = CalcRadius(ExplosionList.Explosion[i].ObjectData.Position,ChestList.Chest[k].ObjectData.Position)
-					if Radius < ExplosionList.Explosion[i].ObjectData.Radius and ExplosionDamageAllowed(ExplosionList.Explosion[i],ChestList.Chest[k].ObjectData.Position)
+					if ExplosionBoxHits(ExplosionList.Explosion[i],ChestList.Chest[k].CollisionData.Position1,ChestList.Chest[k].CollisionData.Position2)
 						if ExplosionAcceptHit(ExplosionList.Explosion[i],DAMAGE_OBJECT_CHEST,ChestList.Chest[k].FlameTargetId,0,Now)
 							ExplosionList.Explosion[i].MeasureChestHits = ExplosionList.Explosion[i].MeasureChestHits + 1
 							DamageApplyDelayedHealth(ChestList.Chest[k].Health,ExplosionList.Explosion[i].BulletData.Damage,ExplosionList.Explosion[i].BulletData.DamageOrigin,DAMAGE_OBJECT_CHEST,ChestList.Chest[k].FlameTargetId)
@@ -563,8 +652,7 @@ function ExplosionCollideOrb(ExplosionList ref as TExplosionList,OrbList ref as 
 		if ExplosionActiveArea(ExplosionList.Explosion[i])
 			for k = 0 to OrbList.Orb.Length
 				if OrbList.Orb[k].Enabled = TRUE and OrbList.Orb[k].Health.State > 0
-					Radius = CalcRadius(ExplosionList.Explosion[i].ObjectData.Position,OrbList.Orb[k].ObjectData.Position)
-					if Radius < ExplosionList.Explosion[i].ObjectData.Radius and ExplosionDamageAllowed(ExplosionList.Explosion[i],OrbList.Orb[k].ObjectData.Position)
+					if ExplosionBoxHits(ExplosionList.Explosion[i],OrbList.Orb[k].CollisionData.Position1,OrbList.Orb[k].CollisionData.Position2)
 						if ExplosionAcceptHit(ExplosionList.Explosion[i],DAMAGE_OBJECT_ORB,OrbList.Orb[k].FlameTargetId,0,Now)
 							ExplosionList.Explosion[i].MeasureOrbHits = ExplosionList.Explosion[i].MeasureOrbHits + 1
 							DamageApplyDelayedHealth(OrbList.Orb[k].Health,ExplosionList.Explosion[i].BulletData.Damage,ExplosionList.Explosion[i].BulletData.DamageOrigin,DAMAGE_OBJECT_ORB,OrbList.Orb[k].FlameTargetId)
@@ -598,8 +686,7 @@ function ExplosionCollideMine(ExplosionList ref as TExplosionList,MineList ref a
 		if ExplosionActiveArea(ExplosionList.Explosion[i])
 			for k = 0 to MineList.Mine.Length
 				if MineList.Mine[k].Enabled = TRUE and MineList.Mine[k].Health.State > 0
-					Radius = CalcRadius(ExplosionList.Explosion[i].ObjectData.Position,MineList.Mine[k].ObjectData.Position)
-					if Radius < ExplosionList.Explosion[i].ObjectData.Radius and ExplosionDamageAllowed(ExplosionList.Explosion[i],MineList.Mine[k].ObjectData.Position)
+					if ExplosionCircleHits(ExplosionList.Explosion[i],MineList.Mine[k].ObjectData.Position,MineList.Mine[k].ObjectData.Radius)
 						if ExplosionAcceptHit(ExplosionList.Explosion[i],DamageTargetKind,MineList.Mine[k].FlameTargetId,0,Now)
 							ExplosionList.Explosion[i].MeasureMineHits = ExplosionList.Explosion[i].MeasureMineHits + 1
 							DamageApplyDelayedHealth(MineList.Mine[k].Health,ExplosionList.Explosion[i].BulletData.Damage,ExplosionList.Explosion[i].BulletData.DamageOrigin,DamageTargetKind,MineList.Mine[k].FlameTargetId)
@@ -628,12 +715,7 @@ function ExplosionCollideWalkers(ExplosionList ref as TExplosionList,WalkerList 
 		if ExplosionActiveArea(ExplosionList.Explosion[i])
 			for k = 0 to WalkerList.Walker.Length
 				if WalkerList.Walker[k].Enabled = TRUE and WalkerList.Walker[k].Health.State > 0
-					NearestPoint = ExplosionList.Explosion[i].ObjectData.Position
-					if NearestPoint.x < WalkerList.Walker[k].WalkerCollisionData.Tower.Position1.x then NearestPoint.x = WalkerList.Walker[k].WalkerCollisionData.Tower.Position1.x
-					if NearestPoint.x > WalkerList.Walker[k].WalkerCollisionData.Tower.Position2.x then NearestPoint.x = WalkerList.Walker[k].WalkerCollisionData.Tower.Position2.x
-					if NearestPoint.y < WalkerList.Walker[k].WalkerCollisionData.Tower.Position1.y then NearestPoint.y = WalkerList.Walker[k].WalkerCollisionData.Tower.Position1.y
-					if NearestPoint.y > WalkerList.Walker[k].WalkerCollisionData.Tower.Position2.y then NearestPoint.y = WalkerList.Walker[k].WalkerCollisionData.Tower.Position2.y
-					if CalcRadius(ExplosionList.Explosion[i].ObjectData.Position,NearestPoint) < ExplosionList.Explosion[i].ObjectData.Radius and ExplosionDamageAllowed(ExplosionList.Explosion[i],NearestPoint)
+					if ExplosionBoxHits(ExplosionList.Explosion[i],WalkerList.Walker[k].WalkerCollisionData.Tower.Position1,WalkerList.Walker[k].WalkerCollisionData.Tower.Position2)
 						if ExplosionAcceptHit(ExplosionList.Explosion[i],DAMAGE_OBJECT_WALKER,WalkerList.Walker[k].FlameTargetId,0,Now)
 							DamageApplyDelayedHealth(WalkerList.Walker[k].Health,ExplosionList.Explosion[i].BulletData.Damage,ExplosionList.Explosion[i].BulletData.DamageOrigin,DAMAGE_OBJECT_WALKER,WalkerList.Walker[k].FlameTargetId)
 							WalkerList.Walker[k].HitFlashUntil = Now + 150
@@ -664,13 +746,10 @@ function ExplosionCollideFlaraks(ExplosionList ref as TExplosionList,Game ref as
             if R > 0
                 for k = 0 to FlarakList.Length
                     if FlarakList[k].Enabled = TRUE and FlarakList[k].Destroyed = FALSE
-                        Impact = ExplosionList.Explosion[i].ObjectData.Position
-                        if ExplosionDamageAllowed(ExplosionList.Explosion[i],Impact)
-                            if FlarakAreaHits(FlarakList[k],Game.World,Impact.x,Impact.y,R,R,TRUE)
+                        if ExplosionFlarakHits(ExplosionList.Explosion[i],FlarakList[k],Game.World)
                                 if ExplosionAcceptHit(ExplosionList.Explosion[i],DAMAGE_OBJECT_FLARAK,FlarakList[k].FlameTargetId,0,Now)
                                     FlarakApplyDamage(FlarakList[k],Game,ExplosionList.Explosion[i].BulletData.Damage,Now,ExplosionList.Explosion[i].BulletData.DamageOrigin)
                                 endif
-                            endif
                         endif
                     endif
                 next k
@@ -681,15 +760,15 @@ endfunction
 
 function ExplosionCollideDrone(ExplosionList ref as TExplosionList,Drone ref as TDrone,Now as integer)
     local i as integer
-    local NearestPoint as TPosition
+    local MinPos as TPosition
+    local MaxPos as TPosition
     for i = 0 to ExplosionList.Explosion.Length
         if Drone.Enabled = TRUE and ExplosionActiveArea(ExplosionList.Explosion[i])
-            NearestPoint = ExplosionList.Explosion[i].ObjectData.Position
-            if NearestPoint.x < Drone.Position.x-23 then NearestPoint.x = Drone.Position.x-23
-            if NearestPoint.x > Drone.Position.x+23 then NearestPoint.x = Drone.Position.x+23
-            if NearestPoint.y < Drone.Position.y-15 then NearestPoint.y = Drone.Position.y-15
-            if NearestPoint.y > Drone.Position.y+15 then NearestPoint.y = Drone.Position.y+15
-            if CalcRadius(ExplosionList.Explosion[i].ObjectData.Position,NearestPoint) < ExplosionList.Explosion[i].ObjectData.Radius and ExplosionDamageAllowed(ExplosionList.Explosion[i],NearestPoint)
+            MinPos.x = Drone.Position.x-23
+            MinPos.y = Drone.Position.y-15
+            MaxPos.x = Drone.Position.x+23
+            MaxPos.y = Drone.Position.y+15
+            if ExplosionBoxHits(ExplosionList.Explosion[i],MinPos,MaxPos)
                 if ExplosionAcceptHit(ExplosionList.Explosion[i],DAMAGE_OBJECT_DRONE,Drone.FlameTargetId,0,Now)
                     DroneTakeDamage(Drone,ExplosionList.Explosion[i].BulletData.Damage,ExplosionList.Explosion[i].BulletData.DamageOrigin)
                 endif
@@ -700,15 +779,15 @@ endfunction
 
 function ExplosionCollideBomber(Game ref as TGame,Now as integer)
     local i as integer
-    local P as TPosition
+    local MinPos as TPosition
+    local MaxPos as TPosition
     for i = 0 to Game.ExplosionList.Explosion.Length
         if Game.Bomber.Enabled = TRUE and ExplosionActiveArea(Game.ExplosionList.Explosion[i])
-            P = Game.ExplosionList.Explosion[i].ObjectData.Position
-            if P.x < Game.Bomber.Position.x-BOMBER_HIT_HALF_WIDTH then P.x = Game.Bomber.Position.x-BOMBER_HIT_HALF_WIDTH
-            if P.x > Game.Bomber.Position.x+BOMBER_HIT_HALF_WIDTH then P.x = Game.Bomber.Position.x+BOMBER_HIT_HALF_WIDTH
-            if P.y < Game.Bomber.Position.y-BOMBER_HIT_HALF_HEIGHT then P.y = Game.Bomber.Position.y-BOMBER_HIT_HALF_HEIGHT
-            if P.y > Game.Bomber.Position.y+BOMBER_HIT_HALF_HEIGHT then P.y = Game.Bomber.Position.y+BOMBER_HIT_HALF_HEIGHT
-            if CalcRadius(Game.ExplosionList.Explosion[i].ObjectData.Position,P) <= Game.ExplosionList.Explosion[i].ObjectData.Radius and ExplosionDamageAllowed(Game.ExplosionList.Explosion[i],P)
+            MinPos.x = Game.Bomber.Position.x-BOMBER_HIT_HALF_WIDTH
+            MinPos.y = Game.Bomber.Position.y-BOMBER_HIT_HALF_HEIGHT
+            MaxPos.x = Game.Bomber.Position.x+BOMBER_HIT_HALF_WIDTH
+            MaxPos.y = Game.Bomber.Position.y+BOMBER_HIT_HALF_HEIGHT
+            if ExplosionBoxHits(Game.ExplosionList.Explosion[i],MinPos,MaxPos)
                 if ExplosionAcceptHit(Game.ExplosionList.Explosion[i],DAMAGE_OBJECT_BOMBER,Game.Bomber.FlameTargetId,0,Now)
                     BomberTakeDamage(Game.Bomber,Game,Game.ExplosionList.Explosion[i].BulletData.Damage,Now,Game.ExplosionList.Explosion[i].BulletData.DamageOrigin)
                 endif
@@ -786,18 +865,18 @@ function ExplosionFollowPlates(ExplosionList ref as TExplosionList,PlateList ref
     next i
 endfunction
 
-// Platform-shaped shielding: below the top only targets beyond either side
-// can be hit. Other explosion types keep their original radius behavior.
+// Ray from the blast center to target crosses the platform top.
+// For a center on the top use a 1px limiting height to avoid division by zero.
 function ExplosionDamageAllowed(Explosion ref as TExplosion,Target ref as TPosition)
-    local Allowed as integer
-    Allowed = TRUE
-    if Explosion.LimitDamageBelowY = TRUE and Target.y > Explosion.DamageMaxY
-        Allowed = FALSE
-        if Target.x < Explosion.ImpactPlateLeftX or Target.x > Explosion.ImpactPlateRightX
-            Allowed = TRUE
-        endif
-    endif
-endfunction Allowed
+    local Height as float
+    local Fraction as float
+    local CrossX as float
+    if Explosion.LimitDamageBelowY = FALSE or Target.y <= Explosion.DamageMaxY then exitfunction TRUE
+    Height = max(1.0,Explosion.DamageMaxY-Explosion.ObjectData.Position.y)
+    Fraction = Height/(Height+Target.y-Explosion.DamageMaxY)
+    CrossX = Explosion.ObjectData.Position.x+(Target.x-Explosion.ObjectData.Position.x)*Fraction
+    if CrossX < Explosion.ImpactPlateLeftX or CrossX > Explosion.ImpactPlateRightX then exitfunction TRUE
+endfunction FALSE
 
 //----------------------------------------------------------------------
 // 

@@ -508,10 +508,8 @@ function JumppodCollideExplosions(Game ref as TGame,Now as integer)
                 for k = 0 to JumppodList.Length
                     if JumppodList[k].Enabled = TRUE and JumppodList[k].Destroyed = FALSE
                         Hit = FALSE
-                        Target = JumppodNearestPoint(JumppodList[k].Lower,Center)
-                        if CalcRadius(Center,Target) <= R and ExplosionDamageAllowed(Game.ExplosionList.Explosion[i],Target) then Hit = TRUE
-                        Target = JumppodNearestPoint(JumppodList[k].Upper,Center)
-                        if CalcRadius(Center,Target) <= R and ExplosionDamageAllowed(Game.ExplosionList.Explosion[i],Target) then Hit = TRUE
+                        if ExplosionBoxHits(Game.ExplosionList.Explosion[i],JumppodList[k].Lower.CollisionData.Position1,JumppodList[k].Lower.CollisionData.Position2) then Hit = TRUE
+                        if ExplosionBoxHits(Game.ExplosionList.Explosion[i],JumppodList[k].Upper.CollisionData.Position1,JumppodList[k].Upper.CollisionData.Position2) then Hit = TRUE
                         if Hit = TRUE
                             if ExplosionAcceptHit(Game.ExplosionList.Explosion[i],DAMAGE_OBJECT_JUMPPOD,JumppodList[k].FlameTargetId,0,Now)
                                 JumppodApplyDamage(k,Game,Game.ExplosionList.Explosion[i].BulletData.Damage,Now,Game.ExplosionList.Explosion[i].BulletData.DamageOrigin)
