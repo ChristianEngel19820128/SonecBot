@@ -12,6 +12,7 @@ function GameCreate(Game ref as TGame,vx as integer,vy as integer)
 	
 	GameProtoLoad(Game)
 	DamageArmorLoad()
+    ExplosionConfigLoad()
 	FlarakProtoLoad()
 	ProtoJumppodLoad()
 	ProtoSmokeLoad()

@@ -1,0 +1,42 @@
+{
+  "Version": 1,
+  "Area": {
+    "DamageMode": 1,
+    "Damage": 30,
+    "DamageType": 3,
+    "ArmorPenetration": 0,
+    "HitIntervalMs": 100,
+    "MaxRadius": 0,
+    "EffectDurationMs": 0,
+    "AnimationDurationMs": 0,
+    "VisualScale": 0,
+    "WaveWidth": 0,
+    "EdgePercent": 25
+  },
+  "Bomb": {
+    "DamageMode": 3,
+    "Damage": 30,
+    "DamageType": 3,
+    "ArmorPenetration": 0,
+    "HitIntervalMs": 100,
+    "MaxRadius": 0,
+    "EffectDurationMs": 0,
+    "AnimationDurationMs": 0,
+    "VisualScale": 0,
+    "WaveWidth": 0,
+    "EdgePercent": 25
+  },
+  "Wave": {
+    "DamageMode": 2,
+    "Damage": 100,
+    "DamageType": 3,
+    "ArmorPenetration": 0,
+    "HitIntervalMs": 100,
+    "MaxRadius": 200,
+    "EffectDurationMs": 400,
+    "AnimationDurationMs": 0,
+    "VisualScale": 0,
+    "WaveWidth": 20,
+    "EdgePercent": 25
+  }
+}

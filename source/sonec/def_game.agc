@@ -764,7 +764,29 @@ type TProtoExplosion
 	AnimExplosion as TProtoData[-1,-1]
 endtype
 
+type TExplosionProfile
+    DamageMode as integer
+    Damage as integer
+    DamageType as integer
+    ArmorPenetration as integer
+    HitIntervalMs as integer
+    MaxRadius as float
+    EffectDurationMs as integer
+    AnimationDurationMs as integer
+    VisualScale as float
+    WaveWidth as float
+    EdgePercent as float
+endtype
+
+type TExplosionConfig
+    Version as integer
+    Area as TExplosionProfile
+    Bomb as TExplosionProfile
+    Wave as TExplosionProfile
+endtype
+
 type TExplosion
+    Profile as TExplosionProfile
     CompositeUpperVisual as integer
     ImpactPlateIndex as integer
     ImpactPlateLastX as float

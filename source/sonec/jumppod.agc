@@ -507,7 +507,7 @@ function JumppodCollideExplosions(Game ref as TGame,Now as integer)
     local Hit as integer
     Last = Game.ExplosionList.Explosion.Length
     for i = 0 to Last
-        if Game.ExplosionList.Explosion[i].Enabled = TRUE and Game.ExplosionList.Explosion[i].ExplosionType <= EXPLOSION_DAMAGE_TYPE_MAX
+        if Game.ExplosionList.Explosion[i].Enabled = TRUE and Game.ExplosionList.Explosion[i].Profile.DamageMode <> EXPLOSION_MODE_NONE and Game.ExplosionList.Explosion[i].Profile.DamageMode <> EXPLOSION_MODE_WAVE
             R = Game.ExplosionList.Explosion[i].ObjectData.Radius
             Center = Game.ExplosionList.Explosion[i].ObjectData.Position
             if R > 0
@@ -520,7 +520,7 @@ function JumppodCollideExplosions(Game ref as TGame,Now as integer)
                         if CalcRadius(Center,Target) <= R and ExplosionDamageAllowed(Game.ExplosionList.Explosion[i],Target) then Hit = TRUE
                         if Hit = TRUE
                             if Game.ExplosionList.Explosion[i].LastJumppodHitMs.Length < k then Game.ExplosionList.Explosion[i].LastJumppodHitMs.Length = k
-                            if EXPLOSION_TIMED_DAMAGE = 0 or Game.ExplosionList.Explosion[i].LastJumppodHitMs[k] = 0 or Now+1-Game.ExplosionList.Explosion[i].LastJumppodHitMs[k] >= EXPLOSION_DAMAGE_INTERVAL_MS
+                            if EXPLOSION_TIMED_DAMAGE = 0 or Game.ExplosionList.Explosion[i].LastJumppodHitMs[k] = 0 or Now+1-Game.ExplosionList.Explosion[i].LastJumppodHitMs[k] >= Game.ExplosionList.Explosion[i].Profile.HitIntervalMs
                                 Game.ExplosionList.Explosion[i].LastJumppodHitMs[k] = Now+1
                                 JumppodApplyDamage(k,Game,Game.ExplosionList.Explosion[i].BulletData.Damage,Now,Game.ExplosionList.Explosion[i].BulletData.DamageOrigin)
                             endif

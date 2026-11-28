@@ -1,6 +1,6 @@
 # SonecBot – Ideen für vielleicht später
 
-**Stand:** 25. November 2026  
+**Stand:** 28. November 2026  
 **Status:** Unverbindliche Sammlung; ohne feste Reihenfolge, Termin oder Implementierungsfreigabe.
 
 Die beschlossenen Real-Alpha-Grundversionen stehen in [REAL_ALPHA_ROADMAP.md](REAL_ALPHA_ROADMAP.md), nächste Schritte in [TODO.md](TODO.md).
@@ -20,6 +20,8 @@ Bomber, Flarak, Jumppod einschließlich Landminen-Attrappe, Gefahren-/Erfahrungs
 - **Plattform-Flammenfalle / Flammenaustritte (konsolidiert, 25.11.2026):** Stationäre Flammenaustritte auf Plattformen mit berechenbarem Feuerraum; Flammenwerfer müssen nicht exklusiv Sonec gehören. Als mögliche Ausführung den vorhandenen gemeinsamen Sockel von Jumppod, Landmine und Flak/Flarak wiederverwenden (Plattformbindung, Platzierungsreserve, mechanische Basis und Darstellung); separate Flammendüsen-/Aktivierungsmechanik erst entwerfen. Austrittsrichtung, Takt, Schadenszone, Zerstörbarkeit und Balance offen. Keine zweite redundante Flammenfallen-Idee, keine Implementierungs- oder Releasefreigabe.
 - **Luftunterstützung als Aufgabe/Belohnung:** Flaraks zerstören, um Unterstützung zu ermöglichen; mögliche Hilfe gegen ein oder zwei Bomber. Konkrete Aufgabe und Unterstützungsfunktion offen, kein Pflichtumfang der ersten kleinen Ziele.
 - **Walker-Erweiterungen:** zusätzliche direkte Körperteil-Trefferzonen am 26.11.2026 als höher priorisierte Real-Alpha-Aufgabe in REAL_ALPHA_ROADMAP.md übernommen; konkrete Schadenswirkung dort abstimmen. Stationäre Variante im Fallenkonzept bleibt unverbindliche Idee.
+- **Trägerschiff:** etwa acht eigenständig agierende Jäger mit Schwarmverhalten; Rolle, Start/Rückkehr und Balance später entwerfen.
+- **Blob-Gegner:** bei Zerstörung wiederholte Teilung in kleinere eigenständige Gegner bis zur kleinsten Einheit; Spawn innerhalb der Welt, keine Releasezusage.
 - **Weitere Bots/Bosse:** nur bei eigener spielerischer Rolle konkretisieren; keine Mindestzahl an Varianten.
 
 ## Fortschritt, Wertung und Bedienung
