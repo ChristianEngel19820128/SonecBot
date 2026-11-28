@@ -510,6 +510,11 @@ function FlarakRocketIntercept(Rocket ref as TFlarakTestRocket,Game ref as TGame
     if Rocket.Active = FALSE then exitfunction
     Impact.x = Rocket.PosX
     Impact.y = Rocket.PosY
+    FlarakRocketInterceptAt(Rocket,Game,Now,Origin,Impact)
+endfunction
+
+function FlarakRocketInterceptAt(Rocket ref as TFlarakTestRocket,Game ref as TGame,Now as integer,Origin ref as TDamageOrigin,Impact as TPosition)
+    if Rocket.Active = FALSE then exitfunction
     Rocket.Active = FALSE
     Rocket.Attached = FALSE
     ExplosionAddAttributed(Game.ExplosionList,Game.ProtoExplosion,Game,3,Impact,Now,Origin)

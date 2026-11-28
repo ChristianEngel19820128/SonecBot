@@ -259,7 +259,12 @@ function SimpleMineMove(Mine ref as TMine,World ref as TWorld,Now as integer)
     local r as float
 
     if Mine.Enabled = TRUE
+        Mine.PreviousPosition = Mine.ObjectData.Position
+        Mine.SweepStartMs = SonecDamageFrameStartMs
+        if Mine.ObjectData.MoveTimer.Stamp > Mine.SweepStartMs then Mine.SweepStartMs = Mine.ObjectData.MoveTimer.Stamp
+        Mine.SweepEndMs = Now
         if TimeGet(Mine.ObjectData.MoveTimer,Now) > 0
+            Mine.SweepStartMs = Mine.ObjectData.MoveTimer.Stamp
             r = Mine.ObjectData.MoveTimer.CalcRange
             Mine.ObjectData.Position.x = Mine.ObjectData.Position.x - Mine.ObjectData.MoveSpeed.x*r
 

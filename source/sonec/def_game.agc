@@ -312,7 +312,18 @@ type TProtoMine
 	AnimMine as TProtoData
 endtype
 	
+type TProjectileContact
+    Fraction as float
+    TimeMs as float
+    ProjectilePosition as TPosition
+    TargetPosition as TPosition
+    ContactPosition as TPosition
+endtype
+
 type TMine
+    PreviousPosition as TPosition
+    SweepStartMs as integer
+    SweepEndMs as integer
 	FlameTargetId as integer
 	Enabled as integer
 	ObjectData as TObjectData

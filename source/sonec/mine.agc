@@ -287,7 +287,12 @@ function MineMove(Mine ref as TMine,Sonec ref as TSonec,Inenergie ref as TInener
 	local Angle as float
 	
 	if Mine.Enabled = TRUE
+		Mine.PreviousPosition = Mine.ObjectData.Position
+		Mine.SweepStartMs = SonecDamageFrameStartMs
+		if Mine.ObjectData.MoveTimer.Stamp > Mine.SweepStartMs then Mine.SweepStartMs = Mine.ObjectData.MoveTimer.Stamp
+		Mine.SweepEndMs = Now
 		if TimeGet(Mine.ObjectData.MoveTimer,Now) > 0
+		    Mine.SweepStartMs = Mine.ObjectData.MoveTimer.Stamp
 			
 			x = Mine.ObjectData.Position.x
 			y = Mine.ObjectData.Position.y

@@ -210,6 +210,7 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
     local MinPos as TPosition
     local MaxPos as TPosition
     local Impact as TPosition
+    local Contact as TProjectileContact
     for i = 0 to Game.GrenadeList.Grenade.Length
         if Game.GrenadeList.Grenade[i].Enabled = TRUE
             BestEntry = 2
@@ -259,7 +260,7 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
             next k
             for k = 0 to Game.MineList.Mine.Length
                 if Game.MineList.Mine[k].Enabled = TRUE
-                    Entry = GrenadeCircleEntry(Game.GrenadeList.Grenade[i],Game.MineList.Mine[k].ObjectData.Position,Game.MineList.Mine[k].ObjectData.Radius)
+                    Entry = CollisionMineEntry(Game.GrenadeList.Grenade[i].PreviousPosition,Game.GrenadeList.Grenade[i].ObjectData.Position,Game.GrenadeList.Grenade[i].SweepStartMs,Game.GrenadeList.Grenade[i].SweepEndMs,Game.GrenadeList.Grenade[i].ObjectData.Radius,Game.MineList.Mine[k])
                     if Entry >= 0 and Entry < BestEntry
                         BestEntry = Entry
                         BestType = 5
@@ -269,7 +270,7 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
             next k
             for k = 0 to Game.SimpleMineList.Mine.Length
                 if Game.SimpleMineList.Mine[k].Enabled = TRUE
-                    Entry = GrenadeCircleEntry(Game.GrenadeList.Grenade[i],Game.SimpleMineList.Mine[k].ObjectData.Position,Game.SimpleMineList.Mine[k].ObjectData.Radius)
+                    Entry = CollisionMineEntry(Game.GrenadeList.Grenade[i].PreviousPosition,Game.GrenadeList.Grenade[i].ObjectData.Position,Game.GrenadeList.Grenade[i].SweepStartMs,Game.GrenadeList.Grenade[i].SweepEndMs,Game.GrenadeList.Grenade[i].ObjectData.Radius,Game.SimpleMineList.Mine[k])
                     if Entry >= 0 and Entry < BestEntry
                         BestEntry = Entry
                         BestType = 6
@@ -358,22 +359,31 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
                 endif
             endif
             if BestType > 0
-                Impact.x = Game.GrenadeList.Grenade[i].PreviousPosition.x+(Game.GrenadeList.Grenade[i].ObjectData.Position.x-Game.GrenadeList.Grenade[i].PreviousPosition.x)*BestEntry
-                Impact.y = Game.GrenadeList.Grenade[i].PreviousPosition.y+(Game.GrenadeList.Grenade[i].ObjectData.Position.y-Game.GrenadeList.Grenade[i].PreviousPosition.y)*BestEntry
+                Impact = CollisionPositionAt(Game.GrenadeList.Grenade[i].PreviousPosition,Game.GrenadeList.Grenade[i].ObjectData.Position,BestEntry)
                 Damage = Game.GrenadeList.Grenade[i].BulletData.Damage
                 // Intercepted projectile and grenade each explode once.
                 // The common GrenadeDestroy call below uses the swept contact.
                 if BestType = 1
-                    P = Game.Bomber.Bomb[BestIndex].Position
+                    CollisionResolveCircleContact(Game.GrenadeList.Grenade[i].PreviousPosition,Game.GrenadeList.Grenade[i].ObjectData.Position,Game.GrenadeList.Grenade[i].SweepStartMs,Game.GrenadeList.Grenade[i].SweepEndMs,Game.Bomber.Bomb[BestIndex].PreviousPosition,Game.Bomber.Bomb[BestIndex].Position,Game.Bomber.Bomb[BestIndex].SweepStartMs,Game.Bomber.Bomb[BestIndex].LastMoveMs,BOMBER_BOMB_SHOT_RADIUS,BestEntry,Contact)
+                    Impact = Contact.ContactPosition
+                    P = Contact.TargetPosition
                     Game.Bomber.Bomb[BestIndex].Enabled = FALSE
                     ExplosionAddAttributed(Game.ExplosionList,Game.ProtoExplosion,Game,1,P,Now,Game.GrenadeList.Grenade[i].BulletData.DamageOrigin)
                 endif
                 if BestType = 2
-                    FlarakRocketIntercept(FlarakList[BestIndex].Rocket1,Game,Now,Game.GrenadeList.Grenade[i].BulletData.DamageOrigin)
+                    P.x = FlarakList[BestIndex].Rocket1.PosX
+                    P.y = FlarakList[BestIndex].Rocket1.PosY
+                    CollisionResolveCircleContact(Game.GrenadeList.Grenade[i].PreviousPosition,Game.GrenadeList.Grenade[i].ObjectData.Position,Game.GrenadeList.Grenade[i].SweepStartMs,Game.GrenadeList.Grenade[i].SweepEndMs,FlarakList[BestIndex].Rocket1.CenterSweepStart,P,FlarakList[BestIndex].Rocket1.SweepStartMs,FlarakList[BestIndex].Rocket1.LastMs,FLARAK_ROCKET_SHOT_RADIUS,BestEntry,Contact)
+                    Impact = Contact.ContactPosition
+                    FlarakRocketInterceptAt(FlarakList[BestIndex].Rocket1,Game,Now,Game.GrenadeList.Grenade[i].BulletData.DamageOrigin,Contact.TargetPosition)
                     FlarakMarkFree(BestIndex)
                 endif
                 if BestType = 3
-                    FlarakRocketIntercept(FlarakList[BestIndex].Rocket2,Game,Now,Game.GrenadeList.Grenade[i].BulletData.DamageOrigin)
+                    P.x = FlarakList[BestIndex].Rocket2.PosX
+                    P.y = FlarakList[BestIndex].Rocket2.PosY
+                    CollisionResolveCircleContact(Game.GrenadeList.Grenade[i].PreviousPosition,Game.GrenadeList.Grenade[i].ObjectData.Position,Game.GrenadeList.Grenade[i].SweepStartMs,Game.GrenadeList.Grenade[i].SweepEndMs,FlarakList[BestIndex].Rocket2.CenterSweepStart,P,FlarakList[BestIndex].Rocket2.SweepStartMs,FlarakList[BestIndex].Rocket2.LastMs,FLARAK_ROCKET_SHOT_RADIUS,BestEntry,Contact)
+                    Impact = Contact.ContactPosition
+                    FlarakRocketInterceptAt(FlarakList[BestIndex].Rocket2,Game,Now,Game.GrenadeList.Grenade[i].BulletData.DamageOrigin,Contact.TargetPosition)
                     FlarakMarkFree(BestIndex)
                 endif
                 if BestType = 4
@@ -381,10 +391,14 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
                     ColorSet(Game.OrbList.Orb[BestIndex].SpriteData.Color,255,0,0,255)
                 endif
                 if BestType = 5
+                    CollisionResolveCircleContact(Game.GrenadeList.Grenade[i].PreviousPosition,Game.GrenadeList.Grenade[i].ObjectData.Position,Game.GrenadeList.Grenade[i].SweepStartMs,Game.GrenadeList.Grenade[i].SweepEndMs,Game.MineList.Mine[BestIndex].PreviousPosition,Game.MineList.Mine[BestIndex].ObjectData.Position,Game.MineList.Mine[BestIndex].SweepStartMs,Game.MineList.Mine[BestIndex].SweepEndMs,Game.MineList.Mine[BestIndex].ObjectData.Radius,BestEntry,Contact)
+                    Impact = Contact.ContactPosition
                     DamageApplyDelayedHealth(Game.MineList.Mine[BestIndex].Health,Damage,Game.GrenadeList.Grenade[i].BulletData.DamageOrigin,DAMAGE_OBJECT_SMART_MINE,Game.MineList.Mine[BestIndex].FlameTargetId)
                     ColorSet(Game.MineList.Mine[BestIndex].SpriteData.Color,255,0,0,255)
                 endif
                 if BestType = 6
+                    CollisionResolveCircleContact(Game.GrenadeList.Grenade[i].PreviousPosition,Game.GrenadeList.Grenade[i].ObjectData.Position,Game.GrenadeList.Grenade[i].SweepStartMs,Game.GrenadeList.Grenade[i].SweepEndMs,Game.SimpleMineList.Mine[BestIndex].PreviousPosition,Game.SimpleMineList.Mine[BestIndex].ObjectData.Position,Game.SimpleMineList.Mine[BestIndex].SweepStartMs,Game.SimpleMineList.Mine[BestIndex].SweepEndMs,Game.SimpleMineList.Mine[BestIndex].ObjectData.Radius,BestEntry,Contact)
+                    Impact = Contact.ContactPosition
                     DamageApplyDelayedHealth(Game.SimpleMineList.Mine[BestIndex].Health,Damage,Game.GrenadeList.Grenade[i].BulletData.DamageOrigin,DAMAGE_OBJECT_SIMPLE_MINE,Game.SimpleMineList.Mine[BestIndex].FlameTargetId)
                     ColorSet(Game.SimpleMineList.Mine[BestIndex].SpriteData.Color,255,0,0,255)
                 endif

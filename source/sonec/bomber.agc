@@ -384,7 +384,7 @@ function BomberBombCollideBullets(Bomber ref as TBomber,BulletList ref as TBulle
                 endif
             next k
             if BestIndex >= 0
-                HitPosition = Bomber.Bomb[BestIndex].Position
+                HitPosition = CollisionPositionAtTime(Bomber.Bomb[BestIndex].PreviousPosition,Bomber.Bomb[BestIndex].Position,Bomber.Bomb[BestIndex].SweepStartMs,Bomber.Bomb[BestIndex].LastMoveMs,StartMs+(BulletList.Bullet[i].SonecSweepEndMs-StartMs)*BestEntry)
                 Bomber.Bomb[BestIndex].Enabled = FALSE
                 BulletDelete(BulletList,i)
                 ExplosionAddAttributed(ExplosionList,ProtoExplosion,Game,1,HitPosition,Now,BulletList.Bullet[i].BulletData.DamageOrigin)

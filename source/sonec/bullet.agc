@@ -326,52 +326,8 @@ endfunction
 // Returns -1 on miss, otherwise entry fraction [0,1] for nearest-hit ordering.
 // No hitbox enlargement: retain the existing bullet + mine radii.
 function BulletMineSweepEntry(Bullet ref as TBullet,Mine ref as TMine)
-    local Dx as float
-    local Dy as float
-    local StartX as float
-    local StartY as float
-    local Radius as float
-    local RadiusSq as float
-    local DistanceSq as float
-    local LengthSq as float
-    local Projection as float
-    local ClosestSq as float
-    local Chord as float
     local Entry as float
-
-    Entry = -1
-    Radius = Bullet.ObjectData.Radius + Mine.ObjectData.Radius
-    RadiusSq = Radius*Radius
-    StartX = Bullet.PreviousPosition.x - Mine.ObjectData.Position.x
-    StartY = Bullet.PreviousPosition.y - Mine.ObjectData.Position.y
-    DistanceSq = StartX*StartX + StartY*StartY
-
-    if DistanceSq <= RadiusSq
-        // Already overlapping at the start of this step.
-        Entry = 0
-    else
-        Dx = Bullet.ObjectData.Position.x - Bullet.PreviousPosition.x
-        Dy = Bullet.ObjectData.Position.y - Bullet.PreviousPosition.y
-        LengthSq = Dx*Dx + Dy*Dy
-        if LengthSq > 0
-            Projection = -(StartX*Dx + StartY*Dy)/LengthSq
-            if Projection >= 0 and Projection <= 1
-                ClosestSq = DistanceSq - Projection*Projection*LengthSq
-                if ClosestSq <= RadiusSq
-                    Chord = sqrt((RadiusSq-ClosestSq)/LengthSq)
-                    Entry = Projection - Chord
-                    if Entry < 0 then Entry = 0
-                endif
-            else
-                // Center of closest approach may lie past the endpoint.
-                if Projection > 1
-                    StartX = Bullet.ObjectData.Position.x - Mine.ObjectData.Position.x
-                    StartY = Bullet.ObjectData.Position.y - Mine.ObjectData.Position.y
-                    if StartX*StartX + StartY*StartY <= RadiusSq then Entry = 1
-                endif
-            endif
-        endif
-    endif
+    Entry = CollisionMineEntry(Bullet.PreviousPosition,Bullet.ObjectData.Position,Bullet.SonecSweepStartMs,Bullet.SonecSweepEndMs,Bullet.ObjectData.Radius,Mine)
 endfunction Entry
 
 // K1b: earliest intersection of a moving bullet center with an AABB.

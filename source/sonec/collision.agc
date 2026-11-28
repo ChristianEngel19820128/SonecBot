@@ -217,3 +217,45 @@ function CollisionTimedAreaEntry(StartPos as TPosition,EndPos as TPosition,Start
     Entry = CollisionBoxSweepEntry(P,EndPos,MinPos,MaxPos,Radius,Radius)
     if Entry < 0 then exitfunction -1.0
 endfunction T+(1.0-T)*Entry
+
+
+// Resolve the same normalized entry used by the sweep, in world space.
+function CollisionPositionAt(A as TPosition,B as TPosition,Fraction as float)
+    local P as TPosition
+    P.x = A.x+(B.x-A.x)*Fraction
+    P.y = A.y+(B.y-A.y)*Fraction
+endfunction P
+
+function CollisionPositionAtTime(A as TPosition,B as TPosition,StartMs as integer,EndMs as integer,ContactMs as float)
+    local Fraction as float
+    local P as TPosition
+    Fraction = 1
+    if EndMs > StartMs then Fraction = (ContactMs-StartMs)/(EndMs-StartMs)
+    if Fraction < 0 then Fraction = 0
+    if Fraction > 1 then Fraction = 1
+    P = CollisionPositionAt(A,B,Fraction)
+endfunction P
+
+// Circle contacts distinguish projectile center, target center, surface.
+function CollisionResolveCircleContact(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1 as integer,B0 as TPosition,B1 as TPosition,BT0 as integer,BT1 as integer,TargetRadius as float,Entry as float,Contact ref as TProjectileContact)
+    local DX as float
+    local DY as float
+    local D as float
+    Contact.Fraction = Entry
+    Contact.TimeMs = AT0+(AT1-AT0)*Entry
+    Contact.ProjectilePosition = CollisionPositionAt(A0,A1,Entry)
+    Contact.TargetPosition = CollisionPositionAtTime(B0,B1,BT0,BT1,Contact.TimeMs)
+    Contact.ContactPosition = Contact.TargetPosition
+    DX = Contact.ProjectilePosition.x-Contact.TargetPosition.x
+    DY = Contact.ProjectilePosition.y-Contact.TargetPosition.y
+    D = sqrt(DX*DX+DY*DY)
+    if D > 0
+        Contact.ContactPosition.x = Contact.TargetPosition.x+DX*TargetRadius/D
+        Contact.ContactPosition.y = Contact.TargetPosition.y+DY*TargetRadius/D
+    endif
+endfunction
+
+function CollisionMineEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1 as integer,Radius as float,Mine ref as TMine)
+    local Entry as float
+    Entry = CollisionTimedCircleEntry(A0,A1,AT0,AT1,Mine.PreviousPosition,Mine.ObjectData.Position,Mine.SweepStartMs,Mine.SweepEndMs,Radius+Mine.ObjectData.Radius)
+endfunction Entry
