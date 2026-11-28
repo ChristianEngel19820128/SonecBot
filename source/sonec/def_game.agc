@@ -785,7 +785,17 @@ type TExplosionConfig
     Wave as TExplosionProfile
 endtype
 
+type TExplosionHit
+    TargetKind as integer
+    TargetId as integer
+    Zone as integer
+    LastMs as integer
+endtype
+
 type TExplosion
+    Hits as TExplosionHit[-1]
+    BornUpdate as integer
+    ImpactPlateId as integer
     Profile as TExplosionProfile
     CompositeUpperVisual as integer
     ImpactPlateIndex as integer
@@ -795,17 +805,6 @@ type TExplosion
     ImpactPlateRightX as float
     LimitDamageBelowY as integer
     DamageMaxY as float
-	LastDroneHitMs as integer
-	LastSonecHitMs as integer
-	LastChestHitMs as integer[-1]
-	LastOrbHitMs as integer[-1]
-	LastMineHitMs as integer[-1]
-	// E1b: simple mine pool uses independent indices and a separate cooldown.
-	LastSimpleMineHitMs as integer[-1]
-	LastWalkerHitMs as integer[-1]
-    LastFlarakHitMs as integer[-1]
-    LastFlarakTargetId as integer[-1]
-    LastJumppodHitMs as integer[-1]
 	MeasureStartMs as integer
 	MeasureChecks as integer
 	MeasureHits as integer

@@ -82,6 +82,7 @@ function ExplosionInit(ExplosionList ref as TExplosionList)
 	
 	ExplosionList.Explosion.Length = -1
 	ExplosionList.FirstFree = 0
+    ExplosionUpdateSerial = 0
 	
 endfunction
 
@@ -98,6 +99,7 @@ endfunction
 
 global ExplosionConfig as TExplosionConfig
 global ExplosionConfigLoaded as integer
+global ExplosionUpdateSerial as integer
 
 // Zero radius/duration/scale means use the legacy visual-derived default.
 function ExplosionProfileDefaults(P ref as TExplosionProfile,Mode as integer)
@@ -205,16 +207,9 @@ function ExplosionNew(Explosion ref as TExplosion,ProtoExplosion ref as TProtoEx
     Explosion.LimitDamageBelowY = FALSE
     Explosion.DamageMaxY = 0
 	Explosion.MeasureStartMs = GetMilliseconds()
-	Explosion.LastSonecHitMs = 0
-	Explosion.LastDroneHitMs = 0
-	Explosion.LastChestHitMs.Length = -1
-	Explosion.LastOrbHitMs.Length = -1
-	Explosion.LastMineHitMs.Length = -1
-	Explosion.LastSimpleMineHitMs.Length = -1
-	Explosion.LastWalkerHitMs.Length = -1
-    Explosion.LastFlarakHitMs.Length = -1
-    Explosion.LastFlarakTargetId.Length = -1
-    Explosion.LastJumppodHitMs.Length = -1
+    Explosion.Hits.Length = -1
+    Explosion.BornUpdate = ExplosionUpdateSerial
+    Explosion.ImpactPlateId = 0
 	Explosion.MeasureChecks = 0
 	Explosion.MeasureHits = 0
 	Explosion.MeasureDamage = 0
@@ -308,6 +303,31 @@ function ExplosionApplyProfile(E ref as TExplosion,P as TExplosionProfile)
     E.BulletData.DamageOrigin.ArmorPenetration = P.ArmorPenetration
 endfunction
 
+// A zero timestamp is valid; entry presence, not time, identifies a first hit.
+function ExplosionAcceptHit(E ref as TExplosion,Kind as integer,Id as integer,Zone as integer,Now as integer)
+    local k as integer
+    local H as TExplosionHit
+    for k = 0 to E.Hits.Length
+        if E.Hits[k].TargetKind = Kind and E.Hits[k].TargetId = Id and E.Hits[k].Zone = Zone
+            if E.Profile.DamageMode = EXPLOSION_MODE_WAVE then exitfunction FALSE
+            if Now-E.Hits[k].LastMs < E.Profile.HitIntervalMs then exitfunction FALSE
+            E.Hits[k].LastMs = Now
+            exitfunction TRUE
+        endif
+    next k
+    H.TargetKind = Kind
+    H.TargetId = Id
+    H.Zone = Zone
+    H.LastMs = Now
+    E.Hits.Insert(H)
+endfunction TRUE
+
+function ExplosionActiveArea(E ref as TExplosion)
+    if E.Enabled = FALSE or E.BornUpdate >= ExplosionUpdateSerial then exitfunction FALSE
+    if E.Profile.Damage <= 0 or E.ObjectData.Radius <= 0 then exitfunction FALSE
+    if E.Profile.DamageMode = EXPLOSION_MODE_AREA or E.Profile.DamageMode = EXPLOSION_MODE_BOMB then exitfunction TRUE
+endfunction FALSE
+
 function ExplosionInsert(ExplosionList ref as TExplosionList,Explosion ref as TExplosion)
     local Found as integer
     local i as integer
@@ -358,6 +378,9 @@ function ExplosionAddAboveYAttributed(ExplosionList ref as TExplosionList,ProtoE
     Explosion.ImpactPlateLeftX = PlateLeftX
     Explosion.ImpactPlateRightX = PlateRightX
     Explosion.ImpactPlateIndex = PlateIndex
+    if PlateIndex >= 0 and PlateIndex <= Game.PlateList.Plate.Length
+        Explosion.ImpactPlateId = Game.PlateList.Plate[PlateIndex].WeaponDepthId
+    endif
     Explosion.ImpactPlateLastX = PlateLeftX
     Explosion.ImpactPlateLastY = MaxY
     Explosion.SpriteData.Angle = 0
@@ -378,6 +401,7 @@ function ExplosionDelete(ExplosionList ref as TExplosionList,Index as integer)
 		ExplosionMeasureSave(ExplosionList.Explosion[Index])
 	endif
 	ExplosionList.Explosion[Index].Enabled = FALSE
+    ExplosionList.Explosion[Index].Hits.Length = -1
 	if ExplosionList.FirstFree > Index
 		ExplosionList.FirstFree = Index
 	endif
@@ -435,11 +459,11 @@ function ExplosionCollideSonec(ExplosionList ref as TExplosionList,Sonec ref as 
     local Hit as integer
 
     for i = 0 to ExplosionList.Explosion.Length
-        if ExplosionList.Explosion[i].Enabled = TRUE and ExplosionList.Explosion[i].Profile.DamageMode <> EXPLOSION_MODE_NONE and ExplosionList.Explosion[i].Profile.DamageMode <> EXPLOSION_MODE_WAVE
+        if Sonec.Health.State > 0 and ExplosionActiveArea(ExplosionList.Explosion[i])
             ExplosionList.Explosion[i].MeasureChecks = ExplosionList.Explosion[i].MeasureChecks + 1
             // S4: explosion radius reaches either shared Sonec body circle.
-            // Keep the existing strict radius test (no extra Sonec-radius padding).
-            Radius = ExplosionList.Explosion[i].ObjectData.Radius
+            // Include the shared body-circle radii.
+            Radius = ExplosionList.Explosion[i].ObjectData.Radius+SonecHitCircleRadius(Sonec)
             DeltaX = ExplosionList.Explosion[i].ObjectData.Position.x-Sonec.ObjectData.Position.x
             Hit = FALSE
             for CircleIndex = 0 to 1
@@ -449,8 +473,7 @@ function ExplosionCollideSonec(ExplosionList ref as TExplosionList,Sonec ref as 
             // Preserve platform shielding against Sonec's original center position.
             // Do not let the upper circle bypass the existing platform boundary.
             if Hit = TRUE and ExplosionDamageAllowed(ExplosionList.Explosion[i],Sonec.ObjectData.Position)
-                if EXPLOSION_TIMED_DAMAGE = 0 or ExplosionList.Explosion[i].LastSonecHitMs = 0 or GetMilliseconds()-ExplosionList.Explosion[i].LastSonecHitMs >= ExplosionList.Explosion[i].Profile.HitIntervalMs
-                    ExplosionList.Explosion[i].LastSonecHitMs = GetMilliseconds()
+                if ExplosionAcceptHit(ExplosionList.Explosion[i],DAMAGE_OBJECT_SONEC,0,0,Now)
                     ExplosionList.Explosion[i].MeasureHits = ExplosionList.Explosion[i].MeasureHits + 1
                     ExplosionList.Explosion[i].MeasureDamage = ExplosionList.Explosion[i].MeasureDamage + ExplosionList.Explosion[i].BulletData.Damage
                     local HealthBeforeHit as integer
@@ -469,23 +492,19 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function ExplosionCollideChest(ExplosionList ref as TExplosionList,ChestList ref as TChestList)
+function ExplosionCollideChest(ExplosionList ref as TExplosionList,ChestList ref as TChestList,Now as integer)
 	
 	local i as integer
 	local k as integer
 	local Radius as float
 
 	for i = 0 to ExplosionList.Explosion.Length
-		if ExplosionList.Explosion[i].Enabled = TRUE and ExplosionList.Explosion[i].Profile.DamageMode <> EXPLOSION_MODE_NONE and ExplosionList.Explosion[i].Profile.DamageMode <> EXPLOSION_MODE_WAVE
+		if ExplosionActiveArea(ExplosionList.Explosion[i])
 			for k = 0 to ChestList.Chest.Length
-				if ChestList.Chest[k].Enabled = TRUE
+				if ChestList.Chest[k].Enabled = TRUE and ChestList.Chest[k].Health.State > 0
 					Radius = CalcRadius(ExplosionList.Explosion[i].ObjectData.Position,ChestList.Chest[k].ObjectData.Position)
 					if Radius < ExplosionList.Explosion[i].ObjectData.Radius and ExplosionDamageAllowed(ExplosionList.Explosion[i],ChestList.Chest[k].ObjectData.Position)
-						if ExplosionList.Explosion[i].LastChestHitMs.Length < k
-							ExplosionList.Explosion[i].LastChestHitMs.Length = k
-						endif
-						if EXPLOSION_TIMED_DAMAGE = 0 or ExplosionList.Explosion[i].LastChestHitMs[k] = 0 or GetMilliseconds()-ExplosionList.Explosion[i].LastChestHitMs[k] >= ExplosionList.Explosion[i].Profile.HitIntervalMs
-							ExplosionList.Explosion[i].LastChestHitMs[k] = GetMilliseconds()
+						if ExplosionAcceptHit(ExplosionList.Explosion[i],DAMAGE_OBJECT_CHEST,ChestList.Chest[k].FlameTargetId,0,Now)
 							ExplosionList.Explosion[i].MeasureChestHits = ExplosionList.Explosion[i].MeasureChestHits + 1
 							DamageApplyDelayedHealth(ChestList.Chest[k].Health,ExplosionList.Explosion[i].BulletData.Damage,ExplosionList.Explosion[i].BulletData.DamageOrigin,DAMAGE_OBJECT_CHEST,ChestList.Chest[k].FlameTargetId)
 						endif
@@ -501,23 +520,19 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function ExplosionCollideOrb(ExplosionList ref as TExplosionList,OrbList ref as TOrbList)
+function ExplosionCollideOrb(ExplosionList ref as TExplosionList,OrbList ref as TOrbList,Now as integer)
 	
 	local i as integer
 	local k as integer
 	local Radius as float
 
 	for i = 0 to ExplosionList.Explosion.Length
-		if ExplosionList.Explosion[i].Enabled = TRUE and ExplosionList.Explosion[i].Profile.DamageMode <> EXPLOSION_MODE_NONE and ExplosionList.Explosion[i].Profile.DamageMode <> EXPLOSION_MODE_WAVE
+		if ExplosionActiveArea(ExplosionList.Explosion[i])
 			for k = 0 to OrbList.Orb.Length
-				if OrbList.Orb[k].Enabled = TRUE
+				if OrbList.Orb[k].Enabled = TRUE and OrbList.Orb[k].Health.State > 0
 					Radius = CalcRadius(ExplosionList.Explosion[i].ObjectData.Position,OrbList.Orb[k].ObjectData.Position)
 					if Radius < ExplosionList.Explosion[i].ObjectData.Radius and ExplosionDamageAllowed(ExplosionList.Explosion[i],OrbList.Orb[k].ObjectData.Position)
-						if ExplosionList.Explosion[i].LastOrbHitMs.Length < k
-							ExplosionList.Explosion[i].LastOrbHitMs.Length = k
-						endif
-						if EXPLOSION_TIMED_DAMAGE = 0 or ExplosionList.Explosion[i].LastOrbHitMs[k] = 0 or GetMilliseconds()-ExplosionList.Explosion[i].LastOrbHitMs[k] >= ExplosionList.Explosion[i].Profile.HitIntervalMs
-							ExplosionList.Explosion[i].LastOrbHitMs[k] = GetMilliseconds()
+						if ExplosionAcceptHit(ExplosionList.Explosion[i],DAMAGE_OBJECT_ORB,OrbList.Orb[k].FlameTargetId,0,Now)
 							ExplosionList.Explosion[i].MeasureOrbHits = ExplosionList.Explosion[i].MeasureOrbHits + 1
 							DamageApplyDelayedHealth(OrbList.Orb[k].Health,ExplosionList.Explosion[i].BulletData.Damage,ExplosionList.Explosion[i].BulletData.DamageOrigin,DAMAGE_OBJECT_ORB,OrbList.Orb[k].FlameTargetId)
 						endif
@@ -535,7 +550,7 @@ endfunction
 
 // E1b: mine pools use independent per-explosion hit cooldowns.
 // IsSimpleMine = 0 for intelligent mines, 1 for simple mine formations.
-function ExplosionCollideMine(ExplosionList ref as TExplosionList,MineList ref as TMineList,IsSimpleMine as integer)
+function ExplosionCollideMine(ExplosionList ref as TExplosionList,MineList ref as TMineList,IsSimpleMine as integer,Now as integer)
     local DamageTargetKind as integer
     DamageTargetKind = DAMAGE_OBJECT_SMART_MINE
     if IsSimpleMine = 1 then DamageTargetKind = DAMAGE_OBJECT_SIMPLE_MINE
@@ -547,31 +562,12 @@ function ExplosionCollideMine(ExplosionList ref as TExplosionList,MineList ref a
 	local HitNow as integer
 
 	for i = 0 to ExplosionList.Explosion.Length
-		if ExplosionList.Explosion[i].Enabled = TRUE and ExplosionList.Explosion[i].Profile.DamageMode <> EXPLOSION_MODE_NONE and ExplosionList.Explosion[i].Profile.DamageMode <> EXPLOSION_MODE_WAVE
+		if ExplosionActiveArea(ExplosionList.Explosion[i])
 			for k = 0 to MineList.Mine.Length
-				if MineList.Mine[k].Enabled = TRUE
+				if MineList.Mine[k].Enabled = TRUE and MineList.Mine[k].Health.State > 0
 					Radius = CalcRadius(ExplosionList.Explosion[i].ObjectData.Position,MineList.Mine[k].ObjectData.Position)
 					if Radius < ExplosionList.Explosion[i].ObjectData.Radius and ExplosionDamageAllowed(ExplosionList.Explosion[i],MineList.Mine[k].ObjectData.Position)
-						HitNow = GetMilliseconds()
-						HitAllowed = FALSE
-						if IsSimpleMine = 1
-							if ExplosionList.Explosion[i].LastSimpleMineHitMs.Length < k
-								ExplosionList.Explosion[i].LastSimpleMineHitMs.Length = k
-							endif
-							if EXPLOSION_TIMED_DAMAGE = 0 or ExplosionList.Explosion[i].LastSimpleMineHitMs[k] = 0 or HitNow-ExplosionList.Explosion[i].LastSimpleMineHitMs[k] >= ExplosionList.Explosion[i].Profile.HitIntervalMs
-								ExplosionList.Explosion[i].LastSimpleMineHitMs[k] = HitNow
-								HitAllowed = TRUE
-							endif
-						else
-							if ExplosionList.Explosion[i].LastMineHitMs.Length < k
-								ExplosionList.Explosion[i].LastMineHitMs.Length = k
-							endif
-							if EXPLOSION_TIMED_DAMAGE = 0 or ExplosionList.Explosion[i].LastMineHitMs[k] = 0 or HitNow-ExplosionList.Explosion[i].LastMineHitMs[k] >= ExplosionList.Explosion[i].Profile.HitIntervalMs
-								ExplosionList.Explosion[i].LastMineHitMs[k] = HitNow
-								HitAllowed = TRUE
-							endif
-						endif
-						if HitAllowed = TRUE
+						if ExplosionAcceptHit(ExplosionList.Explosion[i],DamageTargetKind,MineList.Mine[k].FlameTargetId,0,Now)
 							ExplosionList.Explosion[i].MeasureMineHits = ExplosionList.Explosion[i].MeasureMineHits + 1
 							DamageApplyDelayedHealth(MineList.Mine[k].Health,ExplosionList.Explosion[i].BulletData.Damage,ExplosionList.Explosion[i].BulletData.DamageOrigin,DamageTargetKind,MineList.Mine[k].FlameTargetId)
 						endif
@@ -596,20 +592,16 @@ function ExplosionCollideWalkers(ExplosionList ref as TExplosionList,WalkerList 
 	local NearestPoint as TPosition
 
 	for i = 0 to ExplosionList.Explosion.Length
-		if ExplosionList.Explosion[i].Enabled = TRUE and ExplosionList.Explosion[i].Profile.DamageMode <> EXPLOSION_MODE_NONE and ExplosionList.Explosion[i].Profile.DamageMode <> EXPLOSION_MODE_WAVE
+		if ExplosionActiveArea(ExplosionList.Explosion[i])
 			for k = 0 to WalkerList.Walker.Length
-				if WalkerList.Walker[k].Enabled = TRUE
+				if WalkerList.Walker[k].Enabled = TRUE and WalkerList.Walker[k].Health.State > 0
 					NearestPoint = ExplosionList.Explosion[i].ObjectData.Position
 					if NearestPoint.x < WalkerList.Walker[k].WalkerCollisionData.Tower.Position1.x then NearestPoint.x = WalkerList.Walker[k].WalkerCollisionData.Tower.Position1.x
 					if NearestPoint.x > WalkerList.Walker[k].WalkerCollisionData.Tower.Position2.x then NearestPoint.x = WalkerList.Walker[k].WalkerCollisionData.Tower.Position2.x
 					if NearestPoint.y < WalkerList.Walker[k].WalkerCollisionData.Tower.Position1.y then NearestPoint.y = WalkerList.Walker[k].WalkerCollisionData.Tower.Position1.y
 					if NearestPoint.y > WalkerList.Walker[k].WalkerCollisionData.Tower.Position2.y then NearestPoint.y = WalkerList.Walker[k].WalkerCollisionData.Tower.Position2.y
 					if CalcRadius(ExplosionList.Explosion[i].ObjectData.Position,NearestPoint) < ExplosionList.Explosion[i].ObjectData.Radius and ExplosionDamageAllowed(ExplosionList.Explosion[i],NearestPoint)
-						if ExplosionList.Explosion[i].LastWalkerHitMs.Length < k
-							ExplosionList.Explosion[i].LastWalkerHitMs.Length = k
-						endif
-						if EXPLOSION_TIMED_DAMAGE = 0 or ExplosionList.Explosion[i].LastWalkerHitMs[k] = 0 or GetMilliseconds()-ExplosionList.Explosion[i].LastWalkerHitMs[k] >= ExplosionList.Explosion[i].Profile.HitIntervalMs
-							ExplosionList.Explosion[i].LastWalkerHitMs[k] = GetMilliseconds()
+						if ExplosionAcceptHit(ExplosionList.Explosion[i],DAMAGE_OBJECT_WALKER,WalkerList.Walker[k].FlameTargetId,0,Now)
 							DamageApplyDelayedHealth(WalkerList.Walker[k].Health,ExplosionList.Explosion[i].BulletData.Damage,ExplosionList.Explosion[i].BulletData.DamageOrigin,DAMAGE_OBJECT_WALKER,WalkerList.Walker[k].FlameTargetId)
 							WalkerList.Walker[k].HitFlashUntil = Now + 150
 							ColorSet(WalkerList.Walker[k].WalkerSpriteData.Tower.Color,255,0,0,255)
@@ -634,7 +626,7 @@ function ExplosionCollideFlaraks(ExplosionList ref as TExplosionList,Game ref as
     local R as float
     local Impact as TPosition
     for i = 0 to ExplosionList.Explosion.Length
-        if ExplosionList.Explosion[i].Enabled = TRUE and ExplosionList.Explosion[i].Profile.DamageMode <> EXPLOSION_MODE_NONE and ExplosionList.Explosion[i].Profile.DamageMode <> EXPLOSION_MODE_WAVE
+        if ExplosionActiveArea(ExplosionList.Explosion[i])
             R = ExplosionList.Explosion[i].ObjectData.Radius
             if R > 0
                 for k = 0 to FlarakList.Length
@@ -642,20 +634,7 @@ function ExplosionCollideFlaraks(ExplosionList ref as TExplosionList,Game ref as
                         Impact = ExplosionList.Explosion[i].ObjectData.Position
                         if ExplosionDamageAllowed(ExplosionList.Explosion[i],Impact)
                             if FlarakAreaHits(FlarakList[k],Game.World,Impact.x,Impact.y,R,R,TRUE)
-                                if ExplosionList.Explosion[i].LastFlarakHitMs.Length < k
-                                    ExplosionList.Explosion[i].LastFlarakHitMs.Length = k
-                                endif
-                                // FlameTargetId already identifies each spawned station for the round.
-                                // The same slot can contain a different target during this explosion.
-                                if ExplosionList.Explosion[i].LastFlarakTargetId.Length < k
-                                    ExplosionList.Explosion[i].LastFlarakTargetId.Length = k
-                                endif
-                                if ExplosionList.Explosion[i].LastFlarakTargetId[k] <> FlarakList[k].FlameTargetId
-                                    ExplosionList.Explosion[i].LastFlarakTargetId[k] = FlarakList[k].FlameTargetId
-                                    ExplosionList.Explosion[i].LastFlarakHitMs[k] = 0
-                                endif
-                                if EXPLOSION_TIMED_DAMAGE = 0 or ExplosionList.Explosion[i].LastFlarakHitMs[k] = 0 or GetMilliseconds()-ExplosionList.Explosion[i].LastFlarakHitMs[k] >= ExplosionList.Explosion[i].Profile.HitIntervalMs
-                                    ExplosionList.Explosion[i].LastFlarakHitMs[k] = GetMilliseconds()
+                                if ExplosionAcceptHit(ExplosionList.Explosion[i],DAMAGE_OBJECT_FLARAK,FlarakList[k].FlameTargetId,0,Now)
                                     FlarakApplyDamage(FlarakList[k],Game,ExplosionList.Explosion[i].BulletData.Damage,Now,ExplosionList.Explosion[i].BulletData.DamageOrigin)
                                 endif
                             endif
@@ -671,20 +650,54 @@ function ExplosionCollideDrone(ExplosionList ref as TExplosionList,Drone ref as 
     local i as integer
     local NearestPoint as TPosition
     for i = 0 to ExplosionList.Explosion.Length
-        if Drone.Enabled = TRUE and ExplosionList.Explosion[i].Enabled = TRUE and ExplosionList.Explosion[i].Profile.DamageMode <> EXPLOSION_MODE_NONE and ExplosionList.Explosion[i].Profile.DamageMode <> EXPLOSION_MODE_WAVE
+        if Drone.Enabled = TRUE and ExplosionActiveArea(ExplosionList.Explosion[i])
             NearestPoint = ExplosionList.Explosion[i].ObjectData.Position
             if NearestPoint.x < Drone.Position.x-23 then NearestPoint.x = Drone.Position.x-23
             if NearestPoint.x > Drone.Position.x+23 then NearestPoint.x = Drone.Position.x+23
             if NearestPoint.y < Drone.Position.y-15 then NearestPoint.y = Drone.Position.y-15
             if NearestPoint.y > Drone.Position.y+15 then NearestPoint.y = Drone.Position.y+15
             if CalcRadius(ExplosionList.Explosion[i].ObjectData.Position,NearestPoint) < ExplosionList.Explosion[i].ObjectData.Radius and ExplosionDamageAllowed(ExplosionList.Explosion[i],NearestPoint)
-                if EXPLOSION_TIMED_DAMAGE = 0 or ExplosionList.Explosion[i].LastDroneHitMs = 0 or GetMilliseconds()-ExplosionList.Explosion[i].LastDroneHitMs >= ExplosionList.Explosion[i].Profile.HitIntervalMs
-                    ExplosionList.Explosion[i].LastDroneHitMs = GetMilliseconds()
+                if ExplosionAcceptHit(ExplosionList.Explosion[i],DAMAGE_OBJECT_DRONE,Drone.FlameTargetId,0,Now)
                     DroneTakeDamage(Drone,ExplosionList.Explosion[i].BulletData.Damage,ExplosionList.Explosion[i].BulletData.DamageOrigin)
                 endif
             endif
         endif
     next i
+endfunction
+
+function ExplosionCollideBomber(Game ref as TGame,Now as integer)
+    local i as integer
+    local P as TPosition
+    for i = 0 to Game.ExplosionList.Explosion.Length
+        if Game.Bomber.Enabled = TRUE and ExplosionActiveArea(Game.ExplosionList.Explosion[i])
+            P = Game.ExplosionList.Explosion[i].ObjectData.Position
+            if P.x < Game.Bomber.Position.x-BOMBER_HIT_HALF_WIDTH then P.x = Game.Bomber.Position.x-BOMBER_HIT_HALF_WIDTH
+            if P.x > Game.Bomber.Position.x+BOMBER_HIT_HALF_WIDTH then P.x = Game.Bomber.Position.x+BOMBER_HIT_HALF_WIDTH
+            if P.y < Game.Bomber.Position.y-BOMBER_HIT_HALF_HEIGHT then P.y = Game.Bomber.Position.y-BOMBER_HIT_HALF_HEIGHT
+            if P.y > Game.Bomber.Position.y+BOMBER_HIT_HALF_HEIGHT then P.y = Game.Bomber.Position.y+BOMBER_HIT_HALF_HEIGHT
+            if CalcRadius(Game.ExplosionList.Explosion[i].ObjectData.Position,P) <= Game.ExplosionList.Explosion[i].ObjectData.Radius and ExplosionDamageAllowed(Game.ExplosionList.Explosion[i],P)
+                if ExplosionAcceptHit(Game.ExplosionList.Explosion[i],DAMAGE_OBJECT_BOMBER,Game.Bomber.FlameTargetId,0,Now)
+                    BomberTakeDamage(Game.Bomber,Game,Game.ExplosionList.Explosion[i].BulletData.Damage,Now,Game.ExplosionList.Explosion[i].BulletData.DamageOrigin)
+                endif
+            endif
+        endif
+    next i
+endfunction
+
+function ExplosionProcessAll(Game ref as TGame,Now as integer)
+    ExplosionFollowPlates(Game.ExplosionList,Game.PlateList,Game.World)
+    ExplosionMoveAll(Game.ExplosionList,Game.World,Now)
+    ShieldShapeTest(Game.Shield,Game.ProtoShield,Game.ExplosionList,Game.ProtoExplosion,Game.DebugText[0])
+    ExplosionCollideSonec(Game.ExplosionList,Game.Sonec,Game.Shield,Now)
+    ExplosionCollideChest(Game.ExplosionList,Game.ChestList,Now)
+    ExplosionCollideOrb(Game.ExplosionList,Game.OrbList,Now)
+    ExplosionCollideMine(Game.ExplosionList,Game.MineList,0,Now)
+    ExplosionCollideMine(Game.ExplosionList,Game.SimpleMineList,1,Now)
+    ExplosionCollideWalkers(Game.ExplosionList,Game.WalkerList,Now)
+    ExplosionCollideDrone(Game.ExplosionList,Game.Drone,Now)
+    ExplosionCollideFlaraks(Game.ExplosionList,Game,Now)
+    JumppodCollideExplosions(Game,Now)
+    ExplosionCollideBomber(Game,Now)
 endfunction
 
 function ExplosionMove(Explosion ref as TExplosion,World ref as TWorld,Now as integer)
@@ -721,7 +734,7 @@ function ExplosionFollowPlates(ExplosionList ref as TExplosionList,PlateList ref
     for i = 0 to ExplosionList.Explosion.Length
         if ExplosionList.Explosion[i].Enabled = TRUE and ExplosionList.Explosion[i].ImpactPlateIndex >= 0
             k = ExplosionList.Explosion[i].ImpactPlateIndex
-            if k <= PlateList.Plate.Length and PlateList.Plate[k].Enabled = TRUE
+            if k <= PlateList.Plate.Length and PlateList.Plate[k].Enabled = TRUE and PlateList.Plate[k].WeaponDepthId = ExplosionList.Explosion[i].ImpactPlateId
                 DeltaX = PlateList.Plate[k].CollisionData.Position1.x-ExplosionList.Explosion[i].ImpactPlateLastX
                 DeltaY = PlateList.Plate[k].CollisionData.Position1.y-ExplosionList.Explosion[i].ImpactPlateLastY
                 ExplosionList.Explosion[i].ObjectData.Position.x = ExplosionList.Explosion[i].ObjectData.Position.x+DeltaX

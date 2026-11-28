@@ -191,6 +191,7 @@ function GameInput(Game ref as TGame,Keys ref as TKeys,Options ref as TGameOptio
 
 	if Now < Game.TouchdownUntilMs then exitfunction
     GameTouchdownStart(Game,Now)
+    ExplosionUpdateSerial = ExplosionUpdateSerial+1
 	if Game.Sonec.SpawnEntering = TRUE or Game.Sonec.IsLost = TRUE then exitfunction
 	SonecInput(Game.Sonec,Game.JetfireList,Game.ProtoJetfire,Game.World,Keys,Options,Game.JoystickIndex,Now)
 	// Back/Select is handled only while paused in main.agc.
@@ -417,25 +418,12 @@ function GameDo(Game ref as TGame,Now as integer)
 	EnergieLifeCycle(Game.EnergieList,Now)
 	EnergieCollect(Game.EnergieList,Game.Sonec,Game.Warning,Now)
 	
-	ExplosionMoveAll(Game.ExplosionList,Game.World,Now)
-	ShieldShapeTest(Game.Shield,Game.ProtoShield,Game.ExplosionList,Game.ProtoExplosion,Game.DebugText[0])
-	ExplosionCollideSonec(Game.ExplosionList,Game.Sonec,Game.Shield,Now)
-	ExplosionCollideChest(Game.ExplosionList,Game.ChestList)
-	ExplosionCollideOrb(Game.ExplosionList,Game.OrbList)
-	// E1b: independent cooldowns for intelligent and simple mine pools.
-	ExplosionCollideMine(Game.ExplosionList,Game.MineList,0)
-	ExplosionCollideMine(Game.ExplosionList,Game.SimpleMineList,1)
-	ExplosionCollideWalkers(Game.ExplosionList,Game.WalkerList,Now)
-	ExplosionCollideDrone(Game.ExplosionList,Game.Drone,Now)
 	
 	SonecEnergyRegenerate(Game.Sonec,Now)
 	SonecHealthRegenerate(Game.Sonec,Now)
 		
 	PlateMoveAll(Game.PlateList,Game.World,Now)
     FlarakDoAll(Game,Game.JetfireList,Game.ProtoJetfire,Game.World,Game.PlateList,Now)
-    ExplosionFollowPlates(Game.ExplosionList,Game.PlateList,Game.World)
-    // Current platform and launcher pose is now available for explosion damage.
-    ExplosionCollideFlaraks(Game.ExplosionList,Game,Now)
 	WalkerMoveAll(Game.WalkerList,Game.ProtoWalker,Game.PlateList,Game.ChestList,Game.Sonec,Game.World,Now)
 	WalkerHealthRegenerate(Game.WalkerList,Game,Now)
 	// Select the turret side after walking/turning, before rebuilding its pose.
@@ -456,7 +444,6 @@ function GameDo(Game ref as TGame,Now as integer)
     DroneLaserResolve(Game.Sonec,Game.Shield,Game.Screen,Now)
     FlarakRocketResolveAll(Game,Now)
 	JumppodResolveContactTriggers(Game,Now)
-	JumppodCollideExplosions(Game,Now)
 	SonecEdgeCsvWrite(Game,Now)
 	
 	FlashLifeCycle(Game.FlashList,Now)
@@ -511,6 +498,7 @@ function GameDo(Game ref as TGame,Now as integer)
     PlasmaBlitzCollideFlaraks(Game.PlasmaBlitzList,Game,Now)
 	JumppodCollidePlasma(Game,Now)
 	PlasmaBlitzCollisionTimerReset(Game.PlasmaBlitzList,Now)
+	ExplosionProcessAll(Game,Now)
 	// Visual effects after all destruction paths and platform removal.
 	SmokeDoAll(Now)
 	JumppodSmokeDoAll(Game.PlateList,Now)
