@@ -259,3 +259,9 @@ function CollisionMineEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1 a
     local Entry as float
     Entry = CollisionTimedCircleEntry(A0,A1,AT0,AT1,Mine.PreviousPosition,Mine.ObjectData.Position,Mine.SweepStartMs,Mine.SweepEndMs,Radius+Mine.ObjectData.Radius)
 endfunction Entry
+
+// Convert a source sweep fraction into the target position at that time.
+function CollisionTargetAtEntry(B0 as TPosition,B1 as TPosition,BT0 as integer,BT1 as integer,AT0 as integer,AT1 as integer,Entry as float)
+    local P as TPosition
+    P = CollisionPositionAtTime(B0,B1,BT0,BT1,AT0+(AT1-AT0)*Entry)
+endfunction P

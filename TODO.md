@@ -2,7 +2,7 @@
 
 **Stand:** 28. November 2026 · **Arbeitszweig:** develop
 
-- [ ] B03e – Kontinuierliche Projektilkontakte zentralisieren: erster Schritt bewegte Minen (MG/Granate), Kontaktposition bei Kreiszielen und Granaten-Abfangpfaden umgesetzt; MG/Bomberbomben-Abfangposition interpoliert. Lokaler Compile und gezielter Test; danach übrige Abfangpfade und bewegte Rechteck-/Kompositziele prüfen.
+- [ ] B03e – Kontinuierliche Projektilkontakte zentralisieren: erster Schritt bewegte Minen (MG/Granate), Kontaktposition bei Kreiszielen und Granaten-Abfangpfaden umgesetzt; MG/Bomberbomben-Abfangposition interpoliert. Compile d467042 bestätigt. MG/Flamme/Plasma-Abfangpositionen für Raketen und Bomben interpoliert. Nächster Schritt: lokaler Compile; anschließend bewegte Rechteck-/Kompositziele und Kollisionsreihenfolge.
 - [ ] B04 – Walker: Trefferzonen und Schadensmodell gemäß [PHASE_B_CONCEPT.md](docs/PHASE_B_CONCEPT.md); nächsten konkreten Implementierungsschritt fachlich vorbereiten. B03 abgeschlossen im dokumentierten Testumfang.
 - [ ] Hover: Energieverbrauch und sichtbaren Jetstream während aktivem Schweben ergänzen. Entwicklerbegründung: reguläre Sprungmechanik lässt mehr Energie verfügbar. Verbrauchsrate und Emissionsparameter separat festlegen, kein vorgezogener Umbau in B03.
 - [ ] Flak-Einfahrwinkel separat nach B02 prüfen/anpassen: erst einfahren, wenn Sonec deutlich unterhalb der Flak ist (Entwicklerwunsch ca. ±120°; Winkelreferenz im vorhandenen Code prüfen). Kein Bestandteil von B02.

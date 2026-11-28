@@ -520,6 +520,16 @@ function FlarakRocketInterceptAt(Rocket ref as TFlarakTestRocket,Game ref as TGa
     ExplosionAddAttributed(Game.ExplosionList,Game.ProtoExplosion,Game,3,Impact,Now,Origin)
 endfunction
 
+function FlarakRocketInterceptSweep(Rocket ref as TFlarakTestRocket,Game ref as TGame,Now as integer,Origin ref as TDamageOrigin,StartMs as integer,EndMs as integer,Entry as float)
+    local P as TPosition
+    local Impact as TPosition
+    if Rocket.Active = FALSE or Entry < 0 then exitfunction
+    P.x = Rocket.PosX
+    P.y = Rocket.PosY
+    Impact = CollisionTargetAtEntry(Rocket.CenterSweepStart,P,Rocket.SweepStartMs,Rocket.LastMs,StartMs,EndMs,Entry)
+    FlarakRocketInterceptAt(Rocket,Game,Now,Origin,Impact)
+endfunction
+
 function FlarakRocketBulletEntry(Rocket ref as TFlarakTestRocket,Bullet ref as TBullet)
     local P as TPosition
     local StartMs as integer
@@ -535,6 +545,7 @@ function FlarakRocketBulletEntry(Rocket ref as TFlarakTestRocket,Bullet ref as T
 endfunction Entry
 
 function FlarakRocketCollideBullets(Game ref as TGame,Now as integer)
+    local StartMs as integer
     local i as integer
     local k as integer
     local Entry as float
@@ -561,10 +572,12 @@ function FlarakRocketCollideBullets(Game ref as TGame,Now as integer)
                 endif
             next k
             if BestIndex >= 0
+                StartMs = Game.BulletList.Bullet[i].SonecSweepStartMs
+                if Game.BulletList.Bullet[i].SonecSweepReady = FALSE and StartMs < SonecDamageFrameStartMs then StartMs = SonecDamageFrameStartMs
                 if BestRocket = 1
-                    FlarakRocketIntercept(FlarakList[BestIndex].Rocket1,Game,Now,Game.BulletList.Bullet[i].BulletData.DamageOrigin)
+                    FlarakRocketInterceptSweep(FlarakList[BestIndex].Rocket1,Game,Now,Game.BulletList.Bullet[i].BulletData.DamageOrigin,StartMs,Game.BulletList.Bullet[i].SonecSweepEndMs,BestEntry)
                 else
-                    FlarakRocketIntercept(FlarakList[BestIndex].Rocket2,Game,Now,Game.BulletList.Bullet[i].BulletData.DamageOrigin)
+                    FlarakRocketInterceptSweep(FlarakList[BestIndex].Rocket2,Game,Now,Game.BulletList.Bullet[i].BulletData.DamageOrigin,StartMs,Game.BulletList.Bullet[i].SonecSweepEndMs,BestEntry)
                 endif
                 FlarakMarkFree(BestIndex)
                 BulletDelete(Game.BulletList,i)
@@ -573,33 +586,35 @@ function FlarakRocketCollideBullets(Game ref as TGame,Now as integer)
     next i
 endfunction
 
-function FlarakRocketHitByFlame(Rocket ref as TFlarakTestRocket,Flame ref as TFlame)
+function FlarakRocketFlameEntry(Rocket ref as TFlarakTestRocket,Flame ref as TFlame)
     local P as TPosition
     local Radius as float
     local Entry as float
-    if Rocket.Active = FALSE then exitfunction FALSE
+    if Rocket.Active = FALSE then exitfunction -1.0
     P.x = Rocket.PosX
     P.y = Rocket.PosY
     Radius = FlameCollisionRadius(Flame)+FLARAK_ROCKET_SHOT_RADIUS
     Entry = CollisionTimedCircleEntry(Flame.PreviousPosition,Flame.ObjectData.Position,Flame.SweepStartMs,Flame.SweepEndMs,Rocket.CenterSweepStart,P,Rocket.SweepStartMs,Rocket.LastMs,Radius)
-    if Entry >= 0 then exitfunction TRUE
-endfunction FALSE
+endfunction Entry
 
 function FlarakRocketCollideFlames(Game ref as TGame,Now as integer)
+    local Entry as float
     local i as integer
     local k as integer
     for i = 0 to Game.FlameList.Flame.Length
         if Game.FlameList.Flame[i].Enabled = TRUE
             for k = 0 to FlarakList.Length
                 if Game.FlameList.Flame[i].Enabled = TRUE
-                    if FlarakRocketHitByFlame(FlarakList[k].Rocket1,Game.FlameList.Flame[i])
-                        FlarakRocketIntercept(FlarakList[k].Rocket1,Game,Now,Game.FlameList.Flame[i].BulletData.DamageOrigin)
+                    Entry = FlarakRocketFlameEntry(FlarakList[k].Rocket1,Game.FlameList.Flame[i])
+                    if Entry >= 0
+                        FlarakRocketInterceptSweep(FlarakList[k].Rocket1,Game,Now,Game.FlameList.Flame[i].BulletData.DamageOrigin,Game.FlameList.Flame[i].SweepStartMs,Game.FlameList.Flame[i].SweepEndMs,Entry)
                         FlarakMarkFree(k)
                     endif
                 endif
                 if Game.FlameList.Flame[i].Enabled = TRUE
-                    if FlarakRocketHitByFlame(FlarakList[k].Rocket2,Game.FlameList.Flame[i])
-                        FlarakRocketIntercept(FlarakList[k].Rocket2,Game,Now,Game.FlameList.Flame[i].BulletData.DamageOrigin)
+                    Entry = FlarakRocketFlameEntry(FlarakList[k].Rocket2,Game.FlameList.Flame[i])
+                    if Entry >= 0
+                        FlarakRocketInterceptSweep(FlarakList[k].Rocket2,Game,Now,Game.FlameList.Flame[i].BulletData.DamageOrigin,Game.FlameList.Flame[i].SweepStartMs,Game.FlameList.Flame[i].SweepEndMs,Entry)
                         FlarakMarkFree(k)
                     endif
                 endif
@@ -610,28 +625,30 @@ endfunction
 
 
 
-function FlarakRocketHitByPlasma(Rocket ref as TFlarakTestRocket,Plasma ref as TPlasmaBlitz)
+function FlarakRocketPlasmaEntry(Rocket ref as TFlarakTestRocket,Plasma ref as TPlasmaBlitz)
     local P as TPosition
     local Entry as float
-    if Rocket.Active = FALSE then exitfunction FALSE
+    if Rocket.Active = FALSE then exitfunction -1.0
     P.x = Rocket.PosX
     P.y = Rocket.PosY
     Entry = CollisionTimedAreaEntry(Rocket.CenterSweepStart,P,Rocket.SweepStartMs,Rocket.LastMs,Plasma.CreatedMs,Plasma.CollisionData.Position1,Plasma.CollisionData.Position2,FLARAK_ROCKET_SHOT_RADIUS)
-    if Entry >= 0 then exitfunction TRUE
-endfunction FALSE
+endfunction Entry
 
 function FlarakRocketCollidePlasma(Game ref as TGame,Now as integer)
+    local Entry as float
     local i as integer
     local k as integer
     for i = 0 to Game.PlasmaBlitzList.PlasmaBlitz.Length
         if Game.PlasmaBlitzList.PlasmaBlitz[i].Enabled = TRUE
             for k = 0 to FlarakList.Length
-                if FlarakRocketHitByPlasma(FlarakList[k].Rocket1,Game.PlasmaBlitzList.PlasmaBlitz[i])
-                    FlarakRocketIntercept(FlarakList[k].Rocket1,Game,Now,Game.PlasmaBlitzList.PlasmaBlitz[i].BulletData.DamageOrigin)
+                Entry = FlarakRocketPlasmaEntry(FlarakList[k].Rocket1,Game.PlasmaBlitzList.PlasmaBlitz[i])
+                if Entry >= 0
+                    FlarakRocketInterceptSweep(FlarakList[k].Rocket1,Game,Now,Game.PlasmaBlitzList.PlasmaBlitz[i].BulletData.DamageOrigin,FlarakList[k].Rocket1.SweepStartMs,FlarakList[k].Rocket1.LastMs,Entry)
                     FlarakMarkFree(k)
                 endif
-                if FlarakRocketHitByPlasma(FlarakList[k].Rocket2,Game.PlasmaBlitzList.PlasmaBlitz[i])
-                    FlarakRocketIntercept(FlarakList[k].Rocket2,Game,Now,Game.PlasmaBlitzList.PlasmaBlitz[i].BulletData.DamageOrigin)
+                Entry = FlarakRocketPlasmaEntry(FlarakList[k].Rocket2,Game.PlasmaBlitzList.PlasmaBlitz[i])
+                if Entry >= 0
+                    FlarakRocketInterceptSweep(FlarakList[k].Rocket2,Game,Now,Game.PlasmaBlitzList.PlasmaBlitz[i].BulletData.DamageOrigin,FlarakList[k].Rocket2.SweepStartMs,FlarakList[k].Rocket2.LastMs,Entry)
                     FlarakMarkFree(k)
                 endif
             next k
