@@ -19,7 +19,7 @@ function ExplosionDebugInput(Game ref as TGame,Now as integer)
     P.y = GetPointerY()+Game.World.Position.y
     if GetRawKeyPressed(122) = 1
         if GetRawKeyState(16) = 1
-            ExplosionAddProfile(Game,1,P,Now,Origin,ExplosionConfig.Wave)
+            ExplosionAddProfile(Game,5,P,Now,Origin,ExplosionConfig.Wave)
         else
             ExplosionAddProfile(Game,1,P,Now,Origin,ExplosionConfig.Area)
         endif
@@ -83,7 +83,7 @@ function ExplosionDebugDraw(Game ref as TGame)
         SetTextSize(ExplosionDebugText,12)
         SetTextPosition(ExplosionDebugText,8,120)
     endif
-    SetTextString(ExplosionDebugText,"B03 F10 geometry | F11 area | Shift+F11 wave | F12 bomb | JSON "+Str(ExplosionConfigLoaded)+" fallback "+Str(ExplosionConfigFallbacks))
+    SetTextString(ExplosionDebugText,"B03 F10 geometry | F11 area | Shift+F11 wave | F12 bomb | JSON "+Str(ExplosionConfigLoaded)+" fallback "+Str(ExplosionConfigFallbacks)+" | wave frames "+Str(Game.ProtoExplosion.AnimExplosion[5].Length+1)+" graphic "+Str(ExplosionConfig.Wave.Graphic))
     DrawText(ExplosionDebugText)
     for i = 0 to Game.ExplosionList.Explosion.Length
         if Game.ExplosionList.Explosion[i].Enabled = TRUE

@@ -20,7 +20,7 @@ function ProtoExplosionLoad(ProtoExplosion ref as TProtoExplosion)
         ExplosionBombShader = LoadSpriteShader("/media/shaders/explosion_bomb.ps")
     endif
 	
-	for k = 0 to 4
+	for k = 0 to ProtoExplosion.AnimExplosion.length
 		select k
 			case 0
 				File.Path = "/media/gfx/explosions/BlueFlash"
@@ -52,6 +52,12 @@ function ProtoExplosionLoad(ProtoExplosion ref as TProtoExplosion)
 				min = 5
 				max = 44
 			endcase
+            case 5
+                File.Path = "/media/gfx/explosions/wave"
+                File.Name = "wave00"
+                min = 1
+                max = 15
+            endcase
 		endselect
 		
 		for i = min to max
@@ -68,27 +74,14 @@ function ProtoExplosionLoad(ProtoExplosion ref as TProtoExplosion)
 			
 			if FilePathSetAndCheck(Anim.Image.File) = TRUE
 				if ImageLoad(Anim.Image) = TRUE
-					SpriteLoad(Anim)
+					if SpriteLoad(Anim) = TRUE
+                        ProtoExplosion.AnimExplosion[k].Insert(Anim)
+                    endif
 				endif
 			endif
-			
-			ProtoExplosion.AnimExplosion[k].Insert(Anim)
 		
 		next i
 	next k
-    // Discover contiguous 001-based wave frames; do not insert invalid sprites.
-    File.Path = "/media/gfx/explosions/wave"
-    for i = 1 to 999
-        ten = ""
-        if i < 100 then ten = "0"
-        if i < 10 then ten = "00"
-        Anim.Image.File.Path = File.Path
-        Anim.Image.File.Name = "wave"+ten+Str(i)+".png"
-        if FilePathSetAndCheck(Anim.Image.File) = FALSE then exit
-        if ImageLoad(Anim.Image) = FALSE then exit
-        if SpriteLoad(Anim) = FALSE then exit
-        ProtoExplosion.AnimExplosion[5].Insert(Anim)
-    next i
 
 endfunction
 
@@ -139,6 +132,7 @@ function ExplosionProfileDefaults(P ref as TExplosionProfile,Mode as integer)
     P.WaveWidth = 0
     P.EdgePercent = 25
     if Mode = EXPLOSION_MODE_WAVE
+        P.Graphic = 5
         P.Damage = 100
         P.MaxRadius = 200
         P.EffectDurationMs = 400
