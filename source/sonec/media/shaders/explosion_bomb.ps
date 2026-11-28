@@ -1,0 +1,24 @@
+// B03 bomb shadow: same top intersection as ExplosionDamageAllowed.
+// Feather only on the exposed side of the mathematical shadow.
+uniform sampler2D texture0;
+varying mediump vec2 uvVarying;
+varying mediump vec4 colorVarying;
+uniform vec4 bombGeometry;
+uniform vec4 bombVisual;
+
+void main()
+{
+    vec2 p = (uvVarying - vec2(0.5)) * bombVisual.xy;
+    float below = p.y - bombGeometry.z;
+    float visibility = 1.0;
+    if (below > 0.0)
+    {
+        float fraction = bombGeometry.w / (bombGeometry.w + below);
+        float crossX = p.x * fraction;
+        float outside = max(bombGeometry.x - crossX, crossX - bombGeometry.y);
+        visibility = smoothstep(0.0, bombVisual.z, outside / fraction);
+    }
+    vec4 color = texture2D(texture0, uvVarying) * colorVarying;
+    color.a *= visibility;
+    gl_FragColor = color;
+}

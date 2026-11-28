@@ -3,6 +3,8 @@
 // 
 //----------------------------------------------------------------------
 
+global ExplosionBombShader as integer
+
 function ProtoExplosionLoad(ProtoExplosion ref as TProtoExplosion)
 	
 	local File as TFilePath
@@ -14,6 +16,9 @@ function ProtoExplosionLoad(ProtoExplosion ref as TProtoExplosion)
 	local max as integer
 	
 	ProtoExplosion.AnimExplosion.length = 4
+    if ExplosionBombShader = 0
+        ExplosionBombShader = LoadSpriteShader("/media/shaders/explosion_bomb.ps")
+    endif
 	
 	for k = 0 to ProtoExplosion.AnimExplosion.length
 		select k
@@ -919,85 +924,52 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-// B2e/4: red base, white foreground. Draw the upper blast normally,
-// and allow lower portions only beyond the impacted platform's two edges.
-// Platform edges are stored in world coordinates; convert to screen each frame.
+// Both bomb layers use the same world-space shadow cone as damage.
+function ExplosionDrawBombLayer(Sprite ref as TSprite,Explosion ref as TExplosion)
+    local Height as float
+    if Sprite.ID <= 0 then exitfunction
+    if ExplosionBombShader > 0
+        Height = ExplosionMaxFloat(1.0,Explosion.DamageMaxY-Explosion.ObjectData.Position.y)
+        // Bomb sprites are centered and unrotated. UV coordinates reconstruct
+        // the local pixel position without relying on framebuffer coordinates.
+        SetShaderConstantByName(ExplosionBombShader,"bombGeometry",Explosion.ImpactPlateLeftX-Explosion.ObjectData.Position.x,Explosion.ImpactPlateRightX-Explosion.ObjectData.Position.x,Explosion.DamageMaxY-Explosion.ObjectData.Position.y,Height)
+        // SpriteDraw applies the scale afterwards; supply original image size
+        // through the sprite's tracked current scale.
+        local W as float
+        local H as float
+        W = GetSpriteWidth(Sprite.ID)
+        H = GetSpriteHeight(Sprite.ID)
+        if Sprite.Data.Scale > 0
+            W = W/Sprite.Data.Scale
+            H = H/Sprite.Data.Scale
+        endif
+        SetShaderConstantByName(ExplosionBombShader,"bombVisual",W*Explosion.SpriteData.Scale,H*Explosion.SpriteData.Scale,8.0,0.0)
+        SetSpriteShader(Sprite.ID,ExplosionBombShader)
+        SpriteDraw(Sprite,Explosion.SpriteData)
+        SetSpriteShader(Sprite.ID,0)
+    else
+        // A missing shader must not crash or mutate shared sprite state.
+        SpriteDraw(Sprite,Explosion.SpriteData)
+    endif
+endfunction
+
 function ExplosionDraw(Explosion ref as TExplosion,ProtoExplosion ref as TProtoExplosion)
     local WhiteFrame as integer
-    local WhiteSpriteID as integer
-    local RedSpriteID as integer
-    local CutY as integer
-    local LeftX as integer
-    local RightX as integer
-    local ScreenWidth as integer
-    local ScreenHeight as integer
     local WhiteFrames as integer
     local RedFrames as integer
-
     if Explosion.Enabled = TRUE and Explosion.VisualActive = TRUE
         if Explosion.CompositeUpperVisual = TRUE
             WhiteFrames = ProtoExplosion.AnimExplosion[2].Length+1
             RedFrames = ProtoExplosion.AnimExplosion[1].Length+1
             WhiteFrame = floor(Explosion.AnimationData.Frame*WhiteFrames*1.0/RedFrames)
             if WhiteFrame >= WhiteFrames then WhiteFrame = WhiteFrames-1
-            WhiteSpriteID = ProtoExplosion.AnimExplosion[2,WhiteFrame].Sprite.ID
-            RedSpriteID = ProtoExplosion.AnimExplosion[1,Explosion.AnimationData.Frame].Sprite.ID
-
-            ScreenWidth = GetVirtualWidth()
-            ScreenHeight = GetVirtualHeight()
-            // Clip at the impacted platform top, not at the bomb/chest impact center.
-            CutY = floor(Explosion.DamageMaxY+Explosion.SpriteData.Position.y-Explosion.ObjectData.Position.y)
-            LeftX = floor(Explosion.ImpactPlateLeftX+Explosion.SpriteData.Position.x-Explosion.ObjectData.Position.x)
-            RightX = floor(Explosion.ImpactPlateRightX+Explosion.SpriteData.Position.x-Explosion.ObjectData.Position.x)
-            if CutY < 0 then CutY = 0
-            if CutY > ScreenHeight then CutY = ScreenHeight
-            if LeftX < 0 then LeftX = 0
-            if LeftX > ScreenWidth then LeftX = ScreenWidth
-            if RightX < 0 then RightX = 0
-            if RightX > ScreenWidth then RightX = ScreenWidth
-
-            // Layer 1: red. The scissors never overlap, so alpha isn't doubled.
-            if CutY > 0
-                SetSpriteScissor(RedSpriteID,0,0,ScreenWidth,CutY)
-                SpriteDraw(ProtoExplosion.AnimExplosion[1,Explosion.AnimationData.Frame].Sprite,Explosion.SpriteData)
-            endif
-            if CutY < ScreenHeight
-                if LeftX > 0
-                    SetSpriteScissor(RedSpriteID,0,CutY,LeftX,ScreenHeight)
-                    SpriteDraw(ProtoExplosion.AnimExplosion[1,Explosion.AnimationData.Frame].Sprite,Explosion.SpriteData)
-                endif
-                if RightX < ScreenWidth
-                    SetSpriteScissor(RedSpriteID,RightX,CutY,ScreenWidth,ScreenHeight)
-                    SpriteDraw(ProtoExplosion.AnimExplosion[1,Explosion.AnimationData.Frame].Sprite,Explosion.SpriteData)
-                endif
-            endif
-            SetSpriteScissor(RedSpriteID,0,0,0,0)
-
-            // Layer 2: white, with the identical platform-shaped mask.
-            if CutY > 0
-                SetSpriteScissor(WhiteSpriteID,0,0,ScreenWidth,CutY)
-                SpriteDraw(ProtoExplosion.AnimExplosion[2,WhiteFrame].Sprite,Explosion.SpriteData)
-            endif
-            if CutY < ScreenHeight
-                if LeftX > 0
-                    SetSpriteScissor(WhiteSpriteID,0,CutY,LeftX,ScreenHeight)
-                    SpriteDraw(ProtoExplosion.AnimExplosion[2,WhiteFrame].Sprite,Explosion.SpriteData)
-                endif
-                if RightX < ScreenWidth
-                    SetSpriteScissor(WhiteSpriteID,RightX,CutY,ScreenWidth,ScreenHeight)
-                    SpriteDraw(ProtoExplosion.AnimExplosion[2,WhiteFrame].Sprite,Explosion.SpriteData)
-                endif
-            endif
-            SetSpriteScissor(WhiteSpriteID,0,0,0,0)
+            ExplosionDrawBombLayer(ProtoExplosion.AnimExplosion[1,Explosion.AnimationData.Frame].Sprite,Explosion)
+            ExplosionDrawBombLayer(ProtoExplosion.AnimExplosion[2,WhiteFrame].Sprite,Explosion)
         else
             SpriteDraw(ProtoExplosion.AnimExplosion[Explosion.ExplosionType,Explosion.AnimationData.Frame].Sprite,Explosion.SpriteData)
         endif
     endif
 endfunction
-
-//----------------------------------------------------------------------
-// 
-//----------------------------------------------------------------------
 
 function ExplosionDrawAll(ExplosionList ref as TExplosionList,ProtoExplosion ref as TProtoExplosion)
 	
