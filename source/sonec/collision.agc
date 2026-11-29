@@ -308,14 +308,66 @@ global ProjectileBoxStartMs as integer
 global ProjectileBoxEndMs as integer
 #constant PROJECTILE_TARGET_PLATE 1000
 
+// Small bounded direct-mapped caches. A slot is only a hint: validate the
+// actual snapshot identity on every lookup, including after pool recycling,
+// round resets, debug tests and hash collisions. No per-frame clearing.
+global ProjectileBoxLookup as integer[255]
+global ProjectileFlarakLookup as integer[255]
+
+function CollisionPoseBucket(Id as integer,Kind as integer,Zone as integer)
+    local Bucket as integer
+    // Reduce the ID before mixing, avoiding unbounded array sizes.
+    Bucket = Id-floor(Id/256.0)*256
+    Bucket = Bucket+Kind*17+Zone*37
+    Bucket = Bucket-floor(Bucket/256.0)*256
+    if Bucket < 0 or Bucket > 255 then exitfunction 0
+endfunction Bucket
+
+function CollisionBoxPoseFind(Kind as integer,Id as integer,Zone as integer)
+    local Bucket as integer
+    local Slot as integer
+    local k as integer
+    Bucket = CollisionPoseBucket(Id,Kind,Zone)
+    Slot = ProjectileBoxLookup[Bucket]
+    if Slot >= 0 and Slot <= ProjectileBoxPose.Length
+        if ProjectileBoxPose[Slot].Kind = Kind and ProjectileBoxPose[Slot].TargetId = Id and ProjectileBoxPose[Slot].Zone = Zone then exitfunction Slot
+    endif
+    for k = 0 to ProjectileBoxPose.Length
+        if ProjectileBoxPose[k].Kind = Kind and ProjectileBoxPose[k].TargetId = Id and ProjectileBoxPose[k].Zone = Zone
+            ProjectileBoxLookup[Bucket] = k
+            exitfunction k
+        endif
+    next k
+endfunction -1
+
+function CollisionFlarakPoseFind(Id as integer)
+    local Bucket as integer
+    local Slot as integer
+    local k as integer
+    Bucket = CollisionPoseBucket(Id,0,0)
+    Slot = ProjectileFlarakLookup[Bucket]
+    if Slot >= 0 and Slot <= ProjectileFlarakPose.Length
+        if ProjectileFlarakPose[Slot].FlameTargetId = Id then exitfunction Slot
+    endif
+    for k = 0 to ProjectileFlarakPose.Length
+        if ProjectileFlarakPose[k].FlameTargetId = Id
+            ProjectileFlarakLookup[Bucket] = k
+            exitfunction k
+        endif
+    next k
+endfunction -1
+
 function CollisionBoxPoseSave(Kind as integer,Id as integer,Zone as integer,A as TPosition,B as TPosition)
     local P as TProjectileBoxPose
+    local Bucket as integer
     P.Kind = Kind
     P.TargetId = Id
     P.Zone = Zone
     P.MinPos = A
     P.MaxPos = B
     ProjectileBoxPose.Insert(P)
+    Bucket = CollisionPoseBucket(Id,Kind,Zone)
+    ProjectileBoxLookup[Bucket] = ProjectileBoxPose.Length
 endfunction
 
 function CollisionCaptureBoxes(Game ref as TGame,Now as integer)
@@ -385,13 +437,7 @@ function CollisionMovingBoxEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,
     local Entry as float
     local BroadMin as TPosition
     local BroadMax as TPosition
-    Slot = -1
-    for k = 0 to ProjectileBoxPose.Length
-        if ProjectileBoxPose[k].Kind = Kind and ProjectileBoxPose[k].TargetId = Id and ProjectileBoxPose[k].Zone = Zone
-            Slot = k
-            exit
-        endif
-    next k
+    Slot = CollisionBoxPoseFind(Kind,Id,Zone)
     T0 = ProjectileBoxStartMs
     T1 = ProjectileBoxEndMs
     if AT0 > T0 then T0 = AT0
@@ -510,15 +556,12 @@ function CollisionFlarakEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1
     local Entry as float
     local BroadR as float
     if F.Enabled = FALSE or F.Destroyed = TRUE then exitfunction -1.0
-    Old = F
-    Slot = -1
-    for k = 0 to ProjectileFlarakPose.Length
-        if ProjectileFlarakPose[k].FlameTargetId = F.FlameTargetId
-            Slot = k
-            Old = ProjectileFlarakPose[k]
-            exit
-        endif
-    next k
+    Slot = CollisionFlarakPoseFind(F.FlameTargetId)
+    if Slot >= 0
+        Old = ProjectileFlarakPose[Slot]
+    else
+        Old = F
+    endif
     T0 = ProjectileBoxStartMs
     T1 = ProjectileBoxEndMs
     if AT0 > T0 then T0 = AT0
@@ -651,13 +694,7 @@ function CollisionFlameBoxHits(Flame ref as TFlame,A as TPosition,B as TPosition
     Entry = CollisionMovingBoxEntry(Flame.PreviousPosition,Flame.ObjectData.Position,Flame.SweepStartMs,Flame.SweepEndMs,A,B,R,R,Kind,Id,Zone,Contact)
     if Entry < 0 then exitfunction FALSE
     if Square = TRUE then exitfunction TRUE
-    Slot = -1
-    for k = 0 to ProjectileBoxPose.Length
-        if ProjectileBoxPose[k].Kind = Kind and ProjectileBoxPose[k].TargetId = Id and ProjectileBoxPose[k].Zone = Zone
-            Slot = k
-            exit
-        endif
-    next k
+    Slot = CollisionBoxPoseFind(Kind,Id,Zone)
     T0 = Contact.TimeMs
     T1 = ProjectileBoxEndMs
     if Flame.SweepEndMs < T1 then T1 = Flame.SweepEndMs
@@ -725,14 +762,12 @@ function CollisionFlameOrbHits(Flame ref as TFlame,Orb ref as TOrb)
     A = Orb.ObjectData.Position
     B = A
     StartMs = ProjectileBoxEndMs
-    for k = 0 to ProjectileBoxPose.Length
-        if ProjectileBoxPose[k].Kind = DAMAGE_OBJECT_ORB and ProjectileBoxPose[k].TargetId = Orb.FlameTargetId
-            A.x = (ProjectileBoxPose[k].MinPos.x+ProjectileBoxPose[k].MaxPos.x)*0.5
-            A.y = (ProjectileBoxPose[k].MinPos.y+ProjectileBoxPose[k].MaxPos.y)*0.5
-            StartMs = ProjectileBoxStartMs
-            exit
-        endif
-    next k
+    Slot = CollisionBoxPoseFind(DAMAGE_OBJECT_ORB,Orb.FlameTargetId,0)
+    if Slot >= 0
+        A.x = (ProjectileBoxPose[Slot].MinPos.x+ProjectileBoxPose[Slot].MaxPos.x)*0.5
+        A.y = (ProjectileBoxPose[Slot].MinPos.y+ProjectileBoxPose[Slot].MaxPos.y)*0.5
+        StartMs = ProjectileBoxStartMs
+    endif
     if CollisionTimedCircleEntry(Flame.PreviousPosition,Flame.ObjectData.Position,Flame.SweepStartMs,Flame.SweepEndMs,A,B,StartMs,ProjectileBoxEndMs,FlameCollisionRadius(Flame)+Orb.ObjectData.Radius) >= 0 then exitfunction TRUE
 endfunction FALSE
 

@@ -501,6 +501,29 @@ function CollisionDebugRunSelfTests()
     if FlameDamageReady(TestFlame,1,200) = TRUE and TestFlame.HitList[0].NextHitMs = 200 then Passed = Passed+1
     if FlameCanDamage(TestFlame,1,200) then Passed = Passed+1
     if FlameDamageReady(TestFlame,1,299) = FALSE and FlameDamageReady(TestFlame,1,300) = TRUE then Passed = Passed+1
+    // 45-52: cache collision, zone/type isolation, stale/recycled slots.
+    ProjectileBoxPose.Length = -1
+    CollisionBoxPoseSave(DAMAGE_OBJECT_CHEST,1,0,A,B)
+    CollisionBoxPoseSave(DAMAGE_OBJECT_CHEST,257,0,A,B)
+    if CollisionBoxPoseFind(DAMAGE_OBJECT_CHEST,1,0) = 0 then Passed = Passed+1
+    if CollisionBoxPoseFind(DAMAGE_OBJECT_CHEST,257,0) = 1 then Passed = Passed+1
+    CollisionBoxPoseSave(DAMAGE_OBJECT_CHEST,1,1,A,B)
+    CollisionBoxPoseSave(DAMAGE_OBJECT_ORB,1,0,A,B)
+    if CollisionBoxPoseFind(DAMAGE_OBJECT_CHEST,1,1) = 2 then Passed = Passed+1
+    if CollisionBoxPoseFind(DAMAGE_OBJECT_ORB,1,0) = 3 then Passed = Passed+1
+    ProjectileBoxPose.Length = -1
+    CollisionBoxPoseSave(DAMAGE_OBJECT_CHEST,257,0,A,B)
+    if CollisionBoxPoseFind(DAMAGE_OBJECT_CHEST,1,0) = -1 then Passed = Passed+1
+    if CollisionBoxPoseFind(DAMAGE_OBJECT_CHEST,257,0) = 0 then Passed = Passed+1
+    ProjectileFlarakPose.Length = -1
+    F.FlameTargetId = 1
+    ProjectileFlarakPose.Insert(F)
+    F.FlameTargetId = 257
+    ProjectileFlarakPose.Insert(F)
+    if CollisionFlarakPoseFind(1) = 0 and CollisionFlarakPoseFind(257) = 1 then Passed = Passed+1
+    ProjectileFlarakPose.Length = -1
+    ProjectileFlarakPose.Insert(F)
+    if CollisionFlarakPoseFind(1) = -1 and CollisionFlarakPoseFind(257) = 0 then Passed = Passed+1
     ProjectileFlarakPose = SavedFlarak
     ProjectileBoxPose = Saved
     ProjectileBoxStartMs = SavedStart
@@ -512,7 +535,7 @@ function CollisionDebugRunSelfTests()
     ProjectileEventZone = SavedZone
     ProjectileEventTime = SavedTime
     ProjectileEventApplied = SavedApplied
-    CollisionDebugSummary = Str(Passed)+"/44"
+    CollisionDebugSummary = Str(Passed)+"/52"
 endfunction
 
 
@@ -545,7 +568,7 @@ function ExplosionDebugDrawResults()
     else
         SetTextString(ExplosionDebugResultText,"B03: "+ExplosionDebugSummary+" | B03e: "+CollisionDebugSummary)
     endif
-    if ExplosionDebugSummary = "18/18" and CollisionDebugSummary = "44/44"
+    if ExplosionDebugSummary = "18/18" and CollisionDebugSummary = "52/52"
         SetTextColor(ExplosionDebugResultText,100,255,100,255)
     else
         SetTextColor(ExplosionDebugResultText,255,255,255,255)

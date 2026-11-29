@@ -12,3 +12,5 @@ Priorität: Hoch. Status: Bestätigt (Symptom), Ursache noch vermutet. Entwickle
 ## Frühere Abnahmen
 
  Granaten-Abfangkorrektur 52a31b1 lokal 6/6 bestanden; Nachweis in TECHNICAL.md und Git. Letzte präventive Recycling-Korrektur lokal AGK-bestanden (6/6 auf 985bde4, 26.11.2026); Nachweis in TECHNICAL.md und Git. Keine Aussage über Fehlerfreiheit des gesamten Spiels oder vollständige Langzeit-/HTML5-Abdeckung. Neue konkrete Befunde bei Bedarf nach obigen Regeln aufnehmen.
+
+Zwischenstand ba0b0e9: Windows-Screenshot 44/44 B03e, Flak-Maximum 2 ms, allgemeine subjektive Verbesserung; vollständige Flüssigkeit noch nicht bestätigt. Positionscache-Optimierung umgesetzt; Laufzeittest offen. HTML5 erst nach Windows-Abnahme.
