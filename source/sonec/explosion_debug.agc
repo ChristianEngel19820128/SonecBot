@@ -2155,8 +2155,10 @@ function DiagnosticBaseCloudBoundsCycle(Game ref as TGame,Now as integer)
 endfunction
 
 function DiagnosticCloudSeriesModeName(Index as integer)
+    local ModeName as string
     if Index = 7 then exitfunction "D*"
-endfunction Chr(68+Index)
+    ModeName = Chr(68+Index)
+endfunction ModeName
 
 function DiagnosticCloudSeriesToggle(Game ref as TGame,Now as integer)
     if DiagnosticBaseLevel <> 2 then exitfunction
