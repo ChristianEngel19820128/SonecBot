@@ -533,6 +533,63 @@ function ExplosionDebugRasterCacheTest(Variant as integer)
     if Hits = 0 or Misses = 0 or Builds <> 10 then exitfunction FALSE
 endfunction TRUE
 
+// The original ExplosionPointHits remains the independent reference.
+// Sample points above/below/on the platform and both shadow edges,
+// including tangencies, fractional coordinates and near-zero radii.
+function ExplosionDebugFlarakDamageOrderTest()
+    local E as TExplosion
+    local P as TPosition
+    local ModeIndex as integer
+    local CaseIndex as integer
+    local IX as integer
+    local IY as integer
+    local Expected as integer
+    local HitCount as integer
+    local MissCount as integer
+    local ShadowCount as integer
+    E.ImpactPlateLeftX = 110.25
+    E.ImpactPlateRightX = 136.25
+    E.DamageMaxY = 80.5
+    for ModeIndex = 0 to 1
+        E.LimitDamageBelowY = ModeIndex
+        E.Profile.DamageMode = EXPLOSION_MODE_AREA
+        if ModeIndex = 1 then E.Profile.DamageMode = EXPLOSION_MODE_BOMB
+        for CaseIndex = 0 to 7
+            E.ObjectData.Position.x = 123.25+(CaseIndex-3)*6.5
+            E.ObjectData.Position.y = 80.5-(CaseIndex-2)*4.25
+            E.ObjectData.Radius = 0.25+CaseIndex*8
+            for IX = -16 to 16
+                P.x = 123.25+IX*2
+                for IY = -12 to 12
+                    P.y = 80.5+IY*2
+                    Expected = ExplosionPointHits(E,P)
+                    if ExplosionFlarakDamagePointHits(E,P) <> Expected then exitfunction FALSE
+                    if Expected = TRUE
+                        HitCount = HitCount+1
+                    else
+                        MissCount = MissCount+1
+                    endif
+                    if ExplosionDamageAllowed(E,P) = FALSE then ShadowCount = ShadowCount+1
+                next IY
+            next IX
+        next CaseIndex
+    next ModeIndex
+    if HitCount = 0 or MissCount = 0 or ShadowCount = 0 then exitfunction FALSE
+    // Exact inclusive radius and platform boundary comparisons.
+    E.LimitDamageBelowY = TRUE
+    E.Profile.DamageMode = EXPLOSION_MODE_BOMB
+    E.ObjectData.Position.x = E.ImpactPlateLeftX
+    E.ObjectData.Position.y = E.DamageMaxY-10
+    E.ObjectData.Radius = 20
+    P.x = E.ImpactPlateLeftX
+    P.y = E.DamageMaxY+10
+    if ExplosionFlarakDamagePointHits(E,P) then exitfunction FALSE
+    P.y = E.DamageMaxY-30
+    if ExplosionFlarakDamagePointHits(E,P) = FALSE then exitfunction FALSE
+    P.y = E.DamageMaxY
+    if ExplosionFlarakDamagePointHits(E,P) = FALSE then exitfunction FALSE
+endfunction TRUE
+
 function ExplosionDebugRunSelfTests()
     local E as TExplosion
     local A as TPosition
@@ -614,7 +671,8 @@ function ExplosionDebugRunSelfTests()
     if ExplosionDebugWindowFlarakTest(FLARAK_VARIANT_FLAK) then Passed = Passed+1
     if ExplosionDebugRasterCacheTest(FLARAK_VARIANT_ROCKET) then Passed = Passed+1
     if ExplosionDebugRasterCacheTest(FLARAK_VARIANT_FLAK) then Passed = Passed+1
-    ExplosionDebugSummary = Str(Passed)+"/27"
+    if ExplosionDebugFlarakDamageOrderTest() then Passed = Passed+1
+    ExplosionDebugSummary = Str(Passed)+"/28"
 endfunction
 
 
@@ -1325,7 +1383,7 @@ function ExplosionDebugDrawResults()
     else
         SetTextString(ExplosionDebugResultText,"B03: "+ExplosionDebugSummary+" | B03e: "+CollisionDebugSummary)
     endif
-    if ExplosionDebugSummary = "27/27"
+    if ExplosionDebugSummary = "28/28"
         SetTextColor(ExplosionDebugResultText,100,255,100,255)
     else
         SetTextColor(ExplosionDebugResultText,255,255,255,255)

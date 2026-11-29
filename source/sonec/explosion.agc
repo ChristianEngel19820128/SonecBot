@@ -1213,6 +1213,15 @@ function ExplosionRasterBuild(Cache ref as TExplosionFlarakRasterCache,F ref as 
     Cache.Built = TRUE
 endfunction
 
+// Area/clip Flak damage witness only. Both predicates are pure.
+// Reject a platform-shadowed point before the expensive legacy radius
+// calculation; retain the exact old comparison and distance expression.
+// Wave processing and the independent area witness are unchanged.
+function ExplosionFlarakDamagePointHits(E ref as TExplosion,P ref as TPosition)
+    if ExplosionDamageAllowed(E,P) = FALSE then exitfunction FALSE
+    if CalcRadius(E.ObjectData.Position,P) > E.ObjectData.Radius then exitfunction FALSE
+endfunction TRUE
+
 function ExplosionRasterSamplesHit(E ref as TExplosion,Cache ref as TExplosionFlarakRasterCache,XWindow ref as TRasterAxisWindow2,YWindow ref as TRasterAxisWindow2)
     local k as integer
     local P as TPosition
@@ -1239,7 +1248,7 @@ function ExplosionRasterSamplesHit(E ref as TExplosion,Cache ref as TExplosionFl
                 endif
             endif
             if DamageFound = FALSE
-                if ExplosionPointHits(E,P) then DamageFound = TRUE
+                if ExplosionFlarakDamagePointHits(E,P) then DamageFound = TRUE
             endif
             if AreaFound = TRUE and DamageFound = TRUE then exitfunction TRUE
         endif
@@ -1378,7 +1387,7 @@ function ExplosionAreaFlarakHitsCached(E ref as TExplosion,F ref as TFlarak,Cach
                                 if (P.x-CX)*(P.x-CX)+(P.y-CY)*(P.y-CY) <= RadiusSquared then AreaFound = TRUE
                             endif
                         endif
-                        if ExplosionPointHits(E,P) then DamageFound = TRUE
+                        if ExplosionFlarakDamagePointHits(E,P) then DamageFound = TRUE
                         if AreaFound = TRUE and DamageFound = TRUE then exitfunction TRUE
                     endif
                 endif
