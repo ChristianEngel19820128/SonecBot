@@ -57,7 +57,7 @@ Bomber, Flarak, Jumppod einschließlich Landminen-Attrappe, Gefahren-/Erfahrungs
 
 - **InnerSight (29.11.2026):** Zeitweise aktivierbare Sicht ohne störende rein dekorative Grafikebenen (z. B. Wolken). Energiebezug laut Entwicklerwunsch; vorläufige Lesart: Nutzung kostet Energie, genaue Funktion/Verbrauch, Dauer, Aktivierung und auszublendende Ebenen separat klären. Spielfunktion, keine bloße Debug-Anzeige; keine Implementierung oder Releasezusage.
 
-- **Fadenkreuz im Hauptmenü:** Statt des System-Mauszeigers ein eigenes Fadenkreuz anzeigen; vorhandenes Paintball-Easter-Egg bei der Gestaltung berücksichtigen. Nur Idee, noch keine Implementierung.
+- **Intro-Fadenkreuz erst nach Mausklick aktivieren (29.11.2026):** Beim Eintritt in den Introbildschirm zunächst System-Mauszeiger sichtbar lassen und Software-Fadenkreuz ausblenden. Erst nach einem Mausklick innerhalb des Introbildschirms Fadenkreuz anzeigen und Systemcursor ausblenden. Gilt ausschließlich für das Intro; keine Änderung an Spielsteuerung oder anderen Bildschirmen. Bestehendes Paintball-Easter-Egg und Fadenkreuzgrafik erhalten. Backlog, noch kein Implementierungsauftrag.
 - **Halbtransparente Einschusslöcher:** Bei Treffern auf den Hintergrund dezente Spuren zeigen; später Sichtbarkeit, Lebensdauer und Begrenzung der Anzahl festlegen. Nur Idee, noch keine Implementierung.
 
 
