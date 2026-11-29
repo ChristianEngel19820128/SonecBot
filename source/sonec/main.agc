@@ -296,19 +296,23 @@ repeat
         endif
         // Plain P is an immediate profiler shortcut. M selects the
         // alternate number bank without relying on modifier keycodes.
-        if GetKeyPressed(KEY_P) = 1 then FramePerfToggle()
+        if GetKeyPressed(KEY_P) = 1 and DiagnosticBaseLevel = 0 then FramePerfToggle()
         if GetKeyPressed(KEY_M) = 1 then DiagnosticNumberBank = 1-DiagnosticNumberBank
         if DiagnosticNumberBank = TRUE
-            if GetKeyPressed(KEY_B) = 1 then DiagnosticStressCycle(Game,CurrentNow)
-            if GetKeyPressed(KEY_1) = 1 then FramePerfToggle()
+            if GetKeyPressed(KEY_B) = 1
+                if DiagnosticBaseLevel > 0 then DiagnosticBaseLeave()
+                DiagnosticStressCycle(Game,CurrentNow)
+            endif
+            if GetKeyPressed(KEY_V) = 1 then DiagnosticBaseCycle(Game,CurrentNow)
+            if GetKeyPressed(KEY_1) = 1 and DiagnosticBaseLevel = 0 then FramePerfToggle()
             if GetKeyPressed(KEY_2) = 1 then ExplosionDebugVisible = 1-ExplosionDebugVisible
             if GetKeyPressed(KEY_3) = 1 then ExplosionDebugStartSelfTests()
             if GetKeyPressed(KEY_7) = 1 then DiagnosticLegacyCsvToggle()
             if GetKeyPressed(KEY_8) = 1 then DiagnosticExplosionCsvToggle()
-            if GetKeyPressed(KEY_9) = 1 then RenderPerfToggle(0)
-            if GetKeyPressed(KEY_0) = 1 then RenderPerfToggle(1)
-            if GetKeyPressed(KEY_N) = 1 then RenderPerfToggle(2)
-            if GetKeyPressed(KEY_C) = 1 then RenderPerfToggle(3)
+            if GetKeyPressed(KEY_9) = 1 then DiagnosticBaseRenderToggle(Game,CurrentNow,0)
+            if GetKeyPressed(KEY_0) = 1 then DiagnosticBaseRenderToggle(Game,CurrentNow,1)
+            if GetKeyPressed(KEY_N) = 1 then DiagnosticBaseRenderToggle(Game,CurrentNow,2)
+            if GetKeyPressed(KEY_C) = 1 then DiagnosticBaseRenderToggle(Game,CurrentNow,3)
         else
 		if GetKeyPressed(KEY_0) = 1 then DamageTraceToggle()
 		if GetKeyPressed(KEY_9) = 1
@@ -387,6 +391,9 @@ repeat
             Game.IsPause = TRUE
         endif
     endif
+    if DiagnosticBaseLevel > 0 and Game.IsLost = FALSE and Game.IsPause = FALSE and CurrentNow >= Game.TouchdownUntilMs
+        DiagnosticBaseUpdate(Game,CurrentNow)
+    endif
     FramePerfBegin(Game.IsLost,Game.IsPause,CurrentNow,Game.TouchdownUntilMs)
 	if Game.IsLost = TRUE
         // Browsers require a user gesture before audio can begin.
@@ -402,6 +409,7 @@ repeat
 				cy = vy/2
 			endif
 			if DiagnosticStressLevel > 0 then DiagnosticStressLeave()
+			if DiagnosticBaseLevel > 0 then DiagnosticBaseLeave()
 			GameInit(Game,CurrentNow)
 		endif
 		IntroDraw(Intro)
@@ -411,7 +419,7 @@ repeat
 			Game.IsLost = TRUE
 			Game.IsPause = FALSE
 		else
-			if DiagnosticStressSwitched = FALSE and InputActionPressed(Keys,Game.JoystickIndex,ACTION_START) = 1
+			if DiagnosticStressSwitched = FALSE and DiagnosticBaseDone = FALSE and DiagnosticBaseFailed = FALSE and InputActionPressed(Keys,Game.JoystickIndex,ACTION_START) = 1
 				if Game.IsPause = FALSE
 					Game.IsPause = TRUE
 				else
@@ -419,7 +427,7 @@ repeat
 				endif
 			endif
 			if Game.IsPause = FALSE
-				if DiagnosticStressLevel = 0
+				if DiagnosticStressLevel = 0 and DiagnosticBaseLevel = 0
 					GameInput(Game,Keys,Options,CurrentNow)
 					GameActionInput(Game,Keys,CurrentNow)
 				endif

@@ -1945,17 +1945,239 @@ function DiagnosticStressRelease(Game ref as TGame,Now as integer)
     Game.Bomber.BombCount = DiagnosticStressBombs
 endfunction
 
+// Separate sustained-load fixture. B stress retains its original timing,
+// target setup and bomb count. V starts a fresh, non-random-spawn round.
+#constant DIAGNOSTIC_BASE_WARMUP_MS 5000
+#constant DIAGNOSTIC_BASE_SAMPLE_MS 60000
+#constant DIAGNOSTIC_BASE_CLOUD_COUNT 30
+#constant DIAGNOSTIC_BASE_JET_GAP_MS 40
+global DiagnosticBaseLevel as integer
+global DiagnosticBaseReady as integer
+global DiagnosticBaseFailed as integer
+global DiagnosticBaseDone as integer
+global DiagnosticBaseWarmupStart as integer
+global DiagnosticBaseSampleStart as integer
+global DiagnosticBaseElapsed as integer
+global DiagnosticBaseMeasuring as integer
+global DiagnosticBaseNextJet as integer
+global DiagnosticBaseSmoke as TSmokeEmitter[2]
+global DiagnosticBasePreviousPerf as integer
+global DiagnosticBasePreviousCloud as integer
+global DiagnosticBasePreviousSky as integer
+global DiagnosticBasePreviousParticles as integer
+global DiagnosticBasePreviousCull as integer
+
+function DiagnosticBaseResetRound()
+    DiagnosticBaseReady = FALSE
+    DiagnosticBaseFailed = FALSE
+    DiagnosticBaseDone = FALSE
+    DiagnosticBaseWarmupStart = 0
+    DiagnosticBaseSampleStart = 0
+    DiagnosticBaseElapsed = 0
+    DiagnosticBaseMeasuring = FALSE
+    DiagnosticBaseNextJet = 0
+endfunction
+
+function DiagnosticBaseLeave()
+    DiagnosticBaseLevel = 0
+    RenderCloudHidden = DiagnosticBasePreviousCloud
+    RenderSkyHidden = DiagnosticBasePreviousSky
+    RenderParticlesHidden = DiagnosticBasePreviousParticles
+    RenderCloudCullDisabled = DiagnosticBasePreviousCull
+    FramePerfEnabled = DiagnosticBasePreviousPerf
+    FramePerfReset()
+    DiagnosticBaseResetRound()
+endfunction
+
+function DiagnosticBaseRestart(Game ref as TGame,Now as integer)
+    FramePerfEnabled = TRUE
+    CollisionPerfEnabled = FALSE
+    FramePerfReset()
+    GameInit(Game,Now)
+    // Shared guard against an accidental Start action on the switch frame.
+    DiagnosticStressSwitched = TRUE
+endfunction
+
+function DiagnosticBaseCycle(Game ref as TGame,Now as integer)
+    if GAME_DEBUG_ENABLED = 0 then exitfunction
+    if DiagnosticStressLevel > 0 then DiagnosticStressLeave()
+    if DiagnosticBaseLevel = 0
+        DiagnosticBasePreviousPerf = FramePerfEnabled
+        DiagnosticBasePreviousCloud = RenderCloudHidden
+        DiagnosticBasePreviousSky = RenderSkyHidden
+        DiagnosticBasePreviousParticles = RenderParticlesHidden
+        DiagnosticBasePreviousCull = RenderCloudCullDisabled
+    endif
+    DiagnosticBaseLevel = DiagnosticBaseLevel+1
+    if DiagnosticBaseLevel > 3
+        DiagnosticBaseLeave()
+        GameInit(Game,Now)
+        DiagnosticStressSwitched = TRUE
+    else
+        // Every new scenario starts with all production render layers on.
+        RenderPerfResetLayers()
+        DiagnosticBaseRestart(Game,Now)
+    endif
+endfunction
+
+function DiagnosticBaseRenderToggle(Game ref as TGame,Now as integer,Kind as integer)
+    RenderPerfToggle(Kind)
+    // Same scene and full duration for each A/B configuration; no mixed
+    // samples from the earlier visibility setting.
+    if DiagnosticBaseLevel > 0 then DiagnosticBaseRestart(Game,Now)
+endfunction
+
+function DiagnosticBasePrepare(Game ref as TGame,Now as integer)
+    local k as integer
+    local ProtoIndex as integer
+    local PlateWidth as float
+    local BestWidth as float
+    local Slot as integer
+    local Pos as TPosition
+    local CloudIndex as integer
+    local AssetIndex as integer
+    local ScaleValue as float
+    ProtoIndex = -1
+    BestWidth = Game.World.Size.Width
+    for k = 0 to Game.ProtoPlate.AnimPlate.Length
+        if Game.ProtoPlate.AnimPlate[k].Image.ID > 0
+            PlateWidth = GetImageWidth(Game.ProtoPlate.AnimPlate[k].Image.ID)
+            if PlateWidth >= FLARAK_TEST_CELL_W+20 and PlateWidth <= Game.World.Size.Width*0.45 and PlateWidth < BestWidth
+                BestWidth = PlateWidth
+                ProtoIndex = k
+            endif
+        endif
+    next k
+    if ProtoIndex < 0 or Game.World.Size.Height < 500
+        DiagnosticBaseFailed = TRUE
+        exitfunction
+    endif
+    if DiagnosticBaseLevel = 2
+        if Game.ProtoCloud.AnimCloud.Length < 0
+            DiagnosticBaseFailed = TRUE
+            exitfunction
+        endif
+        for k = 0 to Game.ProtoCloud.AnimCloud.Length
+            if Game.ProtoCloud.AnimCloud[k].Image.ID <= 0
+                DiagnosticBaseFailed = TRUE
+                exitfunction
+            endif
+        next k
+    endif
+    if DiagnosticBaseLevel = 3
+        if SmokeLoadedCount <= 0 or Game.ProtoJetfire.AnimJetfire.Sprite.ID <= 0
+            DiagnosticBaseFailed = TRUE
+            exitfunction
+        endif
+    endif
+    GameTouchdownStart(Game,Now)
+    Game.CloudList.Cloud.Length = -1
+    Game.CloudList.FirstFree = 0
+    Slot = DiagnosticStressPlate(Game,ProtoIndex,Game.Screen.Width*0.25,180,Now)
+    if DiagnosticBaseLevel = 2
+        // Actual cloud assets in six columns and five rows, with fixed
+        // starting poses. Preserve the production cloud movement and draw.
+        for k = 0 to DIAGNOSTIC_BASE_CLOUD_COUNT-1
+            Pos.x = Game.Screen.Width*(Mod(k,6)+0.5)/6.0
+            Pos.y = Game.Screen.Height*(Floor(k/6.0)+0.5)/5.0
+            CloudAdd(Game.CloudList,Game.ProtoCloud,Game.World,Pos,Now)
+            CloudIndex = Game.CloudList.Cloud.Length
+            AssetIndex = Mod(k,Game.ProtoCloud.AnimCloud.Length+1)
+            ScaleValue = 0.75
+            if Mod(k,2) = 1 then ScaleValue = 1.25
+            Game.CloudList.Cloud[CloudIndex].CloudType = AssetIndex
+            Game.CloudList.Cloud[CloudIndex].SpriteData.Scale = ScaleValue
+            Game.CloudList.Cloud[CloudIndex].SpriteData.Angle = Mod(k*37,360)
+            ColorSet(Game.CloudList.Cloud[CloudIndex].SpriteData.Color,230,230,230,20)
+            Game.CloudList.Cloud[CloudIndex].ObjectData.Size.Width = GetImageWidth(Game.ProtoCloud.AnimCloud[AssetIndex].Image.ID)*ScaleValue
+            Game.CloudList.Cloud[CloudIndex].ObjectData.Size.Height = GetImageHeight(Game.ProtoCloud.AnimCloud[AssetIndex].Image.ID)*ScaleValue
+            Game.CloudList.Cloud[CloudIndex].DrawRadius = Sqrt(Game.CloudList.Cloud[CloudIndex].ObjectData.Size.Width*Game.CloudList.Cloud[CloudIndex].ObjectData.Size.Width+Game.CloudList.Cloud[CloudIndex].ObjectData.Size.Height*Game.CloudList.Cloud[CloudIndex].ObjectData.Size.Height)*0.5+2.0
+            Game.CloudList.Cloud[CloudIndex].ObjectData.MoveSpeedMax.x = 0.0025
+            Game.CloudList.Cloud[CloudIndex].ObjectData.MoveSpeedMax.y = 0.0025
+            Game.CloudList.Cloud[CloudIndex].ObjectData.MoveAcceleration.x = 0.0000375
+            Game.CloudList.Cloud[CloudIndex].ObjectData.MoveAcceleration.y = 0.0000375
+            Game.CloudList.Cloud[CloudIndex].ObjectData.MoveAlignment.x = Mod(k,2)
+            Game.CloudList.Cloud[CloudIndex].ObjectData.MoveAlignment.y = Mod(k+1,2)
+            Game.CloudList.Cloud[CloudIndex].ObjectData.RotationAlignment = Mod(k,2)
+            Game.CloudList.Cloud[CloudIndex].ObjectData.Rotation = 0.005
+        next k
+        if CloudCountAll(Game.CloudList) <> DIAGNOSTIC_BASE_CLOUD_COUNT
+            DiagnosticBaseFailed = TRUE
+            exitfunction
+        endif
+    endif
+    if DiagnosticBaseLevel = 3
+        for k = 0 to 2
+            SmokeStartEmitter(DiagnosticBaseSmoke[k],Now)
+        next k
+        DiagnosticBaseNextJet = Now
+    endif
+    DiagnosticBaseWarmupStart = Now
+    DiagnosticBaseReady = TRUE
+endfunction
+
+function DiagnosticBaseUpdate(Game ref as TGame,Now as integer)
+    if DiagnosticBaseReady = FALSE and DiagnosticBaseFailed = FALSE then DiagnosticBasePrepare(Game,Now)
+    if DiagnosticBaseFailed = TRUE
+        Game.IsPause = TRUE
+        exitfunction
+    endif
+    if DiagnosticBaseDone = TRUE
+        Game.IsPause = TRUE
+        exitfunction
+    endif
+    if DiagnosticBaseMeasuring = FALSE
+        DiagnosticBaseElapsed = Now-DiagnosticBaseWarmupStart
+        if DiagnosticBaseElapsed >= DIAGNOSTIC_BASE_WARMUP_MS
+            DiagnosticBaseMeasuring = TRUE
+            DiagnosticBaseSampleStart = Now
+            DiagnosticBaseElapsed = 0
+            FramePerfEnabled = TRUE
+            FramePerfReset()
+        endif
+    else
+        DiagnosticBaseElapsed = Now-DiagnosticBaseSampleStart
+        if DiagnosticBaseElapsed >= DIAGNOSTIC_BASE_SAMPLE_MS
+            DiagnosticBaseElapsed = DIAGNOSTIC_BASE_SAMPLE_MS
+            DiagnosticBaseDone = TRUE
+            Game.IsPause = TRUE
+        endif
+    endif
+endfunction
+
+function DiagnosticBaseEmit(Game ref as TGame,Now as integer)
+    local k as integer
+    local Pos as TPosition
+    if DiagnosticBaseReady = FALSE or DiagnosticBaseDone = TRUE then exitfunction
+    // Three smoke emitters at the existing Flak density and two jet
+    // nozzles at a fixed virtual-time cadence. No artificial enemy objects.
+    for k = 0 to 2
+        Pos.x = Game.Screen.Width*(k+1)/4.0
+        Pos.y = 180
+        SmokeAdd(DiagnosticBaseSmoke[k],Pos,SMOKE_DENSITY_FLAK,0,Now)
+    next k
+    if Now >= DiagnosticBaseNextJet
+        for k = 0 to 1
+            Pos.x = Game.Screen.Width*(k+1)/3.0
+            Pos.y = 180+Mod(Floor(Now*0.025),8)*3
+            JetfireInsertParticle(Game.JetfireList,Game.ProtoJetfire,Game.World,Pos,Now)
+        next k
+        // Do not burst-spawn missed particles after a slow frame.
+        DiagnosticBaseNextJet = Now+DIAGNOSTIC_BASE_JET_GAP_MS
+    endif
+endfunction
+
 function DiagnosticNumberBankDraw()
     local LabelText as string
     local StatusText as string
-    if DiagnosticNumberBank = FALSE and DiagnosticStressLevel = 0 then exitfunction
+    if DiagnosticNumberBank = FALSE and DiagnosticStressLevel = 0 and DiagnosticBaseLevel = 0 then exitfunction
     if DiagnosticNumberBankText = 0
         DiagnosticNumberBankText = CreateText("")
         SetTextSize(DiagnosticNumberBankText,12)
         SetTextPosition(DiagnosticNumberBankText,8,266)
         SetTextColor(DiagnosticNumberBankText,255,220,100,255)
     endif
-    LabelText = "M bank ON | 1/P profiler | 2 geom | 3 tests | 4/5/6 blasts | 7/8 CSV | 9/0/N/C render | B stress"
+    LabelText = "M bank ON | 1/P profiler | 2 geom | 3 tests | 4/5/6 blasts | 7/8 CSV | 9/0/N/C render | B stress | V base"
     if DiagnosticStressLevel > 0
         StatusText = "setup"
         if DiagnosticStressReady = TRUE then StatusText = "running"
@@ -1963,6 +2185,18 @@ function DiagnosticNumberBankDraw()
         if DiagnosticStressFailed = TRUE then StatusText = "setup FAILED"
         LabelText = "STRESS "+Str(DiagnosticStressLevel)+"/3 "+StatusText+" | flak "+Str(DiagnosticStressSpawned)+"/"+Str(DiagnosticStressLevel*2-1)
         LabelText = LabelText+" bombs "+Str(DiagnosticStressBombs)+"/"+Str(DiagnosticStressLevel*5)+" shots "+Str(DiagnosticStressShots)+" | M bank + B: next/off"
+    endif
+    if DiagnosticBaseLevel > 0
+        StatusText = "setup"
+        if DiagnosticBaseReady = TRUE then StatusText = "warmup "+Str(Floor(DiagnosticBaseElapsed/1000.0))+"/5s"
+        if DiagnosticBaseMeasuring = TRUE then StatusText = Str(Floor(DiagnosticBaseElapsed/1000.0))+"/60s"
+        if DiagnosticBaseDone = TRUE then StatusText = "done 60s"
+        if DiagnosticBaseFailed = TRUE then StatusText = "setup FAILED"
+        LabelText = "BASE "+Str(DiagnosticBaseLevel)+"/3 "+StatusText
+        if DiagnosticBaseLevel = 1 then LabelText = LabelText+" | sky"
+        if DiagnosticBaseLevel = 2 then LabelText = LabelText+" | 30 clouds"
+        if DiagnosticBaseLevel = 3 then LabelText = LabelText+" | 3 smoke + 2 jet"
+        LabelText = LabelText+" | 9/0/N/C A/B restart | V next/off"
     endif
     if LabelText <> DiagnosticStressHudString
         SetTextString(DiagnosticNumberBankText,LabelText)
