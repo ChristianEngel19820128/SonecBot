@@ -51,7 +51,8 @@ global SmokeSessionID as integer
 global SmokeVisualSeed as integer
 
 // V3-only experiment: 0 old smoke images, 1 exact cloud textures,
-// 2 same cloud textures with a quantized transform pool.
+// 2 same cloud textures with a quantized transform pool,
+// 3 exact cloud textures with the identical pool allocated but unused.
 global SmokeExperimentMode as integer
 global SmokeExperimentFailed as integer
 global SmokeExperimentCount as integer
@@ -96,7 +97,7 @@ function SmokeExperimentSet(ProtoCloud ref as TProtoCloud,ModeIndex as integer)
     SmokeCloudNative.Length = ProtoCloud.AnimCloud.Length
     SmokeCloudPivotX.Length = ProtoCloud.AnimCloud.Length
     SmokeCloudPivotY.Length = ProtoCloud.AnimCloud.Length
-    if ModeIndex = 2 then SmokeCloudPools.Length = ProtoCloud.AnimCloud.Length
+    if ModeIndex = 2 or ModeIndex = 3 then SmokeCloudPools.Length = ProtoCloud.AnimCloud.Length
     for k = 0 to ProtoCloud.AnimCloud.Length
         ImageID = ProtoCloud.AnimCloud[k].Image.ID
         if ImageID <= 0
@@ -120,7 +121,7 @@ function SmokeExperimentSet(ProtoCloud ref as TProtoCloud,ModeIndex as integer)
         endif
         SmokeCloudPivotX[k] = GetSpriteWidth(SpriteID)*0.5
         SmokeCloudPivotY[k] = GetSpriteHeight(SpriteID)*0.5
-        if ModeIndex = 2
+        if ModeIndex = 2 or ModeIndex = 3
             if SpriteTransformPoolBuild(SmokeCloudPools[k],ImageID,5,2,10,5,43,12) = FALSE
                 SmokeExperimentClear()
                 SmokeExperimentFailed = TRUE
