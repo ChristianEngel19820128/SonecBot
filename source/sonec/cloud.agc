@@ -4,8 +4,8 @@
 //----------------------------------------------------------------------
 
 #constant CLOUD_PRODUCTION_LIMIT 30
-// V2-only A/B: normal gameplay retains the reference movement path.
-global CloudBoundsExperiment as integer
+// Cached bounds are standard; V2 alone can opt into the historical reference.
+global CloudReferenceBounds as integer
 
 function ProtoCloudLoad(ProtoCloud ref as TProtoCloud,File as TFilePath)
 	
@@ -250,7 +250,7 @@ endfunction
 function CloudMoveAll(CloudList ref as TCloudList,World ref as TWorld,Now as integer)
 
 	Local i as integer
-	if CloudBoundsExperiment = TRUE
+	if CloudReferenceBounds = FALSE
 		CloudMoveAllCached(CloudList,World,Now)
 		exitfunction
 	endif

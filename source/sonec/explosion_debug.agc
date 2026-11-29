@@ -2041,7 +2041,7 @@ function DiagnosticBaseResetRound()
 endfunction
 
 function DiagnosticBaseLeave()
-    CloudBoundsExperiment = FALSE
+    CloudReferenceBounds = FALSE
     SmokeExperimentClear()
     DiagnosticBaseLevel = 0
     RenderCloudHidden = DiagnosticBasePreviousCloud
@@ -2073,7 +2073,7 @@ function DiagnosticBaseCycle(Game ref as TGame,Now as integer)
         DiagnosticBasePreviousParticles = RenderParticlesHidden
         DiagnosticBasePreviousCull = RenderCloudCullDisabled
     endif
-    CloudBoundsExperiment = FALSE
+    CloudReferenceBounds = FALSE
     DiagnosticBaseLevel = DiagnosticBaseLevel+1
     if DiagnosticBaseLevel > 3
         DiagnosticBaseLeave()
@@ -2088,7 +2088,7 @@ endfunction
 
 function DiagnosticBaseCloudBoundsCycle(Game ref as TGame,Now as integer)
     if DiagnosticBaseLevel <> 2 then exitfunction
-    CloudBoundsExperiment = 1-CloudBoundsExperiment
+    CloudReferenceBounds = 1-CloudReferenceBounds
     DiagnosticBaseRestart(Game,Now)
 endfunction
 
@@ -2303,8 +2303,8 @@ function DiagnosticNumberBankDraw()
         LabelText = "BASE "+Str(DiagnosticBaseLevel)+"/3 "+StatusText
         if DiagnosticBaseLevel = 1 then LabelText = LabelText+" | sky"
         if DiagnosticBaseLevel = 2
-            LabelText = LabelText+" | 30 clouds | A reference bounds | K A/B"
-            if CloudBoundsExperiment = TRUE then LabelText = "BASE 2/3 "+StatusText+" | 30 clouds | B cached bounds | K A/B"
+            LabelText = LabelText+" | 30 clouds | B cached bounds | K A/B"
+            if CloudReferenceBounds = TRUE then LabelText = "BASE 2/3 "+StatusText+" | 30 clouds | A reference bounds | K A/B"
         endif
         if DiagnosticBaseLevel = 3
             LabelText = LabelText+" | smoke original"
