@@ -71,7 +71,8 @@ global SmokeVisualSeed as integer
 // 7 draw the actual cached pool sprite, retaining the exact fallback,
 // 8 draw the same pool with precomputed incremental animation steps,
 // 9 same step animation with a dedicated lean draw loop,
-// 10 dedicated lean exact draw, retaining the same idle pool as mode 9.
+// 10 dedicated lean exact draw, retaining the same idle pool as mode 9,
+// 11 direct-load single smoke image pool, same lean step draw as mode 9.
 global SmokeExperimentMode as integer
 global SmokeExperimentFailed as integer
 global SmokeExperimentCount as integer
@@ -83,7 +84,7 @@ global SmokeCloudNative as float[-1]
 global SmokeCloudPivotX as float[-1]
 global SmokeCloudPivotY as float[-1]
 global SmokeCloudPools as TSpriteTransformPool[-1]
-// Non-owning ID table for modes 5 through 10. The pools above own the sprites.
+// Non-owning ID table for modes 5 through 11. The pools above own the sprites.
 global SmokePoolFlatIDs as integer[-1]
 
 function SmokeExperimentClear()
@@ -108,6 +109,71 @@ function SmokeExperimentClear()
     SmokeExperimentLookupID = 0
 endfunction
 
+// L: separate ownership path. Load each small sprite directly from PNG.
+// Retain all 528 slots, including upscaled sizes, for comparable geometry.
+// The existing pool clear deletes each owned sprite exactly once.
+function SmokeExperimentDirectSet()
+    local StartMs as integer
+    local SpriteID as integer
+    local SizeIndex as integer
+    local AngleIndex as integer
+    local SlotIndex as integer
+    local PixelSize as float
+    local ScaleValue as float
+    local PivotX as float
+    local PivotY as float
+    local FileName as string
+    StartMs = GetMilliseconds()
+    FileName = "/media/gfx/effects/smoke/smoke_1.png"
+    if GetFileExists(FileName) = FALSE
+        SmokeExperimentFailed = TRUE
+        exitfunction
+    endif
+    SmokeCloudSprites.Length = 0
+    SmokeCloudNative.Length = 0
+    SmokeCloudPivotX.Length = 0
+    SmokeCloudPivotY.Length = 0
+    SmokeCloudPools.Length = 0
+    SmokeCloudPools[0].SpriteIDs.Length = 527
+    SmokePoolFlatIDs.Length = 527
+    // Native pixel dimension is the developer's 100x100 test asset.
+    SpriteID = LoadSprite(FileName)
+    if SpriteID <= 0
+        SmokeExperimentClear()
+        SmokeExperimentFailed = TRUE
+        exitfunction
+    endif
+    SmokeCloudSprites[0] = SpriteID
+    SmokeCloudNative[0] = 100.0
+    SmokeCloudPivotX[0] = GetSpriteWidth(SpriteID)*0.5
+    SmokeCloudPivotY[0] = GetSpriteHeight(SpriteID)*0.5
+    for SizeIndex = 0 to 43
+        PixelSize = 5.0+SizeIndex*2.0
+        if SizeIndex > 10 then PixelSize = 25.0+(SizeIndex-10)*5.0
+        ScaleValue = PixelSize/100.0
+        for AngleIndex = 0 to 11
+            SpriteID = LoadSprite(FileName)
+            if SpriteID <= 0
+                SmokeExperimentClear()
+                SmokeExperimentFailed = TRUE
+                exitfunction
+            endif
+            SlotIndex = SizeIndex*12+AngleIndex
+            SmokeCloudPools[0].SpriteIDs[SlotIndex] = SpriteID
+            SmokePoolFlatIDs[SlotIndex] = SpriteID
+            PivotX = GetSpriteWidth(SpriteID)*0.5
+            PivotY = GetSpriteHeight(SpriteID)*0.5
+            SetSpriteScaleByOffset(SpriteID,ScaleValue,ScaleValue)
+            SetSpriteOffset(SpriteID,PivotX*ScaleValue,PivotY*ScaleValue)
+            SetSpriteAngle(SpriteID,AngleIndex*30.0)
+            SmokeExperimentPoolCount = SmokeExperimentPoolCount+1
+        next AngleIndex
+    next SizeIndex
+    SmokeExperimentCount = 1
+    SmokeExperimentMode = 11
+    SmokeExperimentBuildMs = GetMilliseconds()-StartMs
+endfunction
+
 function SmokeExperimentSet(ProtoCloud ref as TProtoCloud,ModeIndex as integer)
     local k as integer
     local j as integer
@@ -116,6 +182,10 @@ function SmokeExperimentSet(ProtoCloud ref as TProtoCloud,ModeIndex as integer)
     local StartMs as integer
     SmokeExperimentClear()
     if ModeIndex = 0 then exitfunction
+    if ModeIndex = 11
+        SmokeExperimentDirectSet()
+        exitfunction
+    endif
     StartMs = GetMilliseconds()
     SmokeCloudSprites.Length = ProtoCloud.AnimCloud.Length
     SmokeCloudNative.Length = ProtoCloud.AnimCloud.Length
@@ -298,6 +368,51 @@ function SmokePoolStepInit(Particle ref as TSmokeParticle)
     if Particle.StepNextAngle < Particle.CacheNextFraction then Particle.CacheNextFraction = Particle.StepNextAngle
 endfunction
 
+// L uses J's step schedule, allowing the explicitly upscaled direct PNG pool.
+function SmokePoolDirectStepInit(Particle ref as TSmokeParticle)
+    local Growth as float
+    local Travel as float
+    local SizeEdge as float
+    local AngleEdge as float
+    Particle.CacheSpriteID = 0
+    Particle.CacheNextFraction = 0.0
+    Particle.StepSizeIndex = -1
+    if SmokeCloudNative[Particle.ImageIndex] <> 100.0 then exitfunction
+    if Particle.InitialSize < 5.0 or Particle.InitialSize > 25.0 or Particle.LifetimeMs <= 0 then exitfunction
+    Growth = Particle.InitialSize*(SMOKE_END_SIZE_FACTOR-1.0)
+    if Growth <= 0.0 or Particle.InitialSize*SMOKE_END_SIZE_FACTOR > 190.0 then exitfunction
+    Particle.StepSizeIndex = Floor((Particle.InitialSize-5.0)/2.0+0.5)
+    Particle.StepAngleIndex = Floor(Particle.InitialAngle/30.0+0.5)
+    Particle.StepFine = 2.0/Growth
+    Particle.StepCoarse = 5.0/Growth
+    if Particle.StepSizeIndex < 10
+        SizeEdge = 6.0+Particle.StepSizeIndex*2.0
+    else
+        SizeEdge = 27.5
+    endif
+    Particle.StepNextSize = (SizeEdge-Particle.InitialSize)/Growth
+    Particle.StepNextAngle = 2.0
+    Particle.StepRotation = 0.0
+    Particle.StepAngleDirection = 0
+    Travel = Particle.AngularSpeed*(Particle.LifetimeMs*0.001)
+    if Travel > 0.0
+        Particle.StepAngleDirection = 1
+        Particle.StepRotation = 30.0/Travel
+        AngleEdge = (Particle.StepAngleIndex+0.5)*30.0
+        Particle.StepNextAngle = (AngleEdge-Particle.InitialAngle)/Travel
+    endif
+    if Travel < 0.0
+        Particle.StepAngleDirection = -1
+        Particle.StepRotation = -30.0/Travel
+        AngleEdge = (Particle.StepAngleIndex-0.5)*30.0
+        Particle.StepNextAngle = (AngleEdge-Particle.InitialAngle)/Travel
+    endif
+    Particle.StepAngleIndex = Particle.StepAngleIndex-12*Floor(Particle.StepAngleIndex*1.0/12)
+    Particle.CacheSpriteID = SmokePoolFlatIDs[Particle.ImageIndex*528+Particle.StepSizeIndex*12+Particle.StepAngleIndex]
+    Particle.CacheNextFraction = Particle.StepNextSize
+    if Particle.StepNextAngle < Particle.CacheNextFraction then Particle.CacheNextFraction = Particle.StepNextAngle
+endfunction
+
 function SmokeInsertParticle(Position as TPosition,CarrierY as float,Now as integer)
     local P as TSmokeParticle
     local i as integer
@@ -325,6 +440,7 @@ function SmokeInsertParticle(Position as TPosition,CarrierY as float,Now as inte
         P.CacheNextFraction = 0.0
     endif
     if SmokeExperimentMode = 8 or SmokeExperimentMode = 9 then SmokePoolStepInit(P)
+    if SmokeExperimentMode = 11 then SmokePoolDirectStepInit(P)
     for i = 0 to SmokeParticles.Length
         if SmokeParticles[i].Enabled = FALSE
             SmokeParticles[i] = P
@@ -571,7 +687,7 @@ function SmokeDrawAll(World ref as TWorld)
     local ImageIndex as integer
     local PoolSpriteID as integer
     local LastLookupID as integer
-    if SmokeExperimentMode = 9
+    if SmokeExperimentMode = 9 or SmokeExperimentMode = 11
         SmokeDrawStepLean(World)
         exitfunction
     endif
