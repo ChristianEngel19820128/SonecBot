@@ -141,6 +141,8 @@ function GameInit(Game ref as TGame,Now as integer)
 	WorldInit(Game.World,Game.ProtoBackground,Game.Screen)
 	TowerInit(Game.TowerList)
 	BackgroundInit(Game.Background,Game.Screen)
+    CloudProductionIndividual = FALSE
+    if DiagnosticBaseLevel = 0 and DiagnosticStressLevel = 0 then CloudProductionIndividual = TRUE
 	CloudInit(Game.CloudList,Game.ProtoCloud,Game.World,Now)
 	PlateInit(Game.PlateList)
 	FlarakInit()

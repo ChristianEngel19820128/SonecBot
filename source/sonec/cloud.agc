@@ -6,10 +6,17 @@
 #constant CLOUD_PRODUCTION_LIMIT 30
 // Cached bounds are standard; V2 alone can opt into the historical reference.
 global CloudReferenceBounds as integer
-// V2 experiment only. The slot table owns the sprites, never TCloud or its seed.
+// Slot table owns the sprites, never TCloud or its seed. V2 retains its historical modes.
 global CloudIndividualExperiment as integer
 global CloudIndividualIDs as integer[-1]
 global CloudIndividualBuildMs as integer
+// Production alone binds changing slot contents; V2 C keeps its fixed seed table.
+global CloudProductionIndividual as integer
+global CloudProductionImages as integer[-1]
+global CloudProductionSpriteCount as integer
+global CloudProductionReuses as integer
+global CloudProductionReplacements as integer
+global CloudProductionFailures as integer
 
 function CloudIndividualClear()
     local i as integer
@@ -18,6 +25,11 @@ function CloudIndividualClear()
     next i
     CloudIndividualIDs.Length = -1
     CloudIndividualBuildMs = 0
+    CloudProductionImages.Length = -1
+    CloudProductionSpriteCount = 0
+    CloudProductionReuses = 0
+    CloudProductionReplacements = 0
+    CloudProductionFailures = 0
 endfunction
 
 function CloudIndividualBuild(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud)
@@ -47,6 +59,49 @@ function CloudIndividualBuild(CloudList ref as TCloudList,ProtoCloud ref as TPro
     next i
     CloudIndividualBuildMs = GetMilliseconds()-StartMs
 endfunction TRUE
+
+// Called only after CloudAdd has assigned the final slot and all static data.
+function CloudProductionBind(Cloud ref as TCloud,ProtoCloud ref as TProtoCloud,Slot as integer)
+    local SpriteID as integer
+    local ImageID as integer
+    if Slot > CloudIndividualIDs.Length
+        CloudIndividualIDs.Length = Slot
+        CloudProductionImages.Length = Slot
+    endif
+    SpriteID = CloudIndividualIDs[Slot]
+    ImageID = ProtoCloud.AnimCloud[Cloud.CloudType].Image.ID
+    // Reuse an existing sprite when its source image is identical. Recreate
+    // when the image changes rather than relying on SetSpriteImage scale state.
+    if SpriteID > 0
+        if CloudProductionImages[Slot] <> ImageID or ImageID <= 0
+            DeleteSprite(SpriteID)
+            CloudIndividualIDs[Slot] = 0
+            CloudProductionImages[Slot] = 0
+            CloudProductionSpriteCount = CloudProductionSpriteCount-1
+            CloudProductionReplacements = CloudProductionReplacements+1
+            SpriteID = 0
+        else
+            CloudProductionReuses = CloudProductionReuses+1
+        endif
+    endif
+    if ImageID <= 0
+        CloudProductionFailures = CloudProductionFailures+1
+        exitfunction
+    endif
+    if SpriteID <= 0
+        SpriteID = CreateSprite(ImageID)
+        if SpriteID <= 0
+            CloudProductionFailures = CloudProductionFailures+1
+            exitfunction
+        endif
+        CloudIndividualIDs[Slot] = SpriteID
+        CloudProductionImages[Slot] = ImageID
+        CloudProductionSpriteCount = CloudProductionSpriteCount+1
+    endif
+    SetSpriteScaleByOffset(SpriteID,Cloud.SpriteData.Scale,Cloud.SpriteData.Scale)
+    SetSpriteOffset(SpriteID,GetSpriteWidth(SpriteID)*0.5,GetSpriteHeight(SpriteID)*0.5)
+    SetSpriteColor(SpriteID,Cloud.SpriteData.Color.Red,Cloud.SpriteData.Color.Green,Cloud.SpriteData.Color.Blue,Cloud.SpriteData.Color.Alpha)
+endfunction
 
 function ProtoCloudLoad(ProtoCloud ref as TProtoCloud,File as TFilePath)
 	
@@ -167,11 +222,13 @@ function CloudAdd(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud,Worl
 	
 	if Found = FALSE
 		CloudList.Cloud.Insert(Cloud)
-		CloudList.FirstFree = CloudList.Cloud.Length
+		i = CloudList.Cloud.Length
+		CloudList.FirstFree = i
 	else
 		CloudList.Cloud[i] = Cloud
 		CloudList.FirstFree = i+1
 	endif
+	if CloudProductionIndividual = TRUE then CloudProductionBind(CloudList.Cloud[i],ProtoCloud,i)
 
 endfunction
 
@@ -395,7 +452,20 @@ function CloudDrawAll(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud,
 	
 	local i as integer
 	
-	if CloudIndividualIDs.Length >= 0 and CloudIndividualIDs.Length = CloudList.Cloud.Length
+	// A missing production ID uses the reference renderer for that slot.
+	if CloudProductionIndividual = TRUE
+		if CloudIndividualIDs.Length = CloudList.Cloud.Length
+			for i = 0 to CloudList.Cloud.Length
+				if CloudIndividualIDs[i] > 0
+					CloudDrawIndividual(CloudList.Cloud[i],CloudIndividualIDs[i],ScaleMin,ScaleMax)
+				else
+					CloudDraw(CloudList.Cloud[i],ProtoCloud,ScaleMin,ScaleMax)
+				endif
+			next i
+			exitfunction
+		endif
+	endif
+	if CloudProductionIndividual = FALSE and CloudIndividualIDs.Length >= 0 and CloudIndividualIDs.Length = CloudList.Cloud.Length
 		for i = 0 to CloudList.Cloud.Length
 			CloudDrawIndividual(CloudList.Cloud[i],CloudIndividualIDs[i],ScaleMin,ScaleMax)
 		next i

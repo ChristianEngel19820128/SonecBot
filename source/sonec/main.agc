@@ -472,7 +472,7 @@ repeat
 	Drawtext(FPS)
 
 	if Game.IsLost = TRUE
-        // Release V2-only sprites on entry to the menu, not on the next start.
+        // Release owned cloud sprites on entry to the menu, not on the next start.
         if CloudIndividualIDs.Length >= 0 then CloudIndividualClear()
 		if GetVirtualWidth() = vx and GetVirtualHeight() = vy
 			SetVirtualResolution(wx,wy)

@@ -2528,6 +2528,7 @@ function SimPerfDraw(Now as integer)
         SetTextString(SimPerfHudC,S)
         S = "Render M bank: 9 cloud "+Str(1-RenderCloudHidden)+" 0 sky "+Str(1-RenderSkyHidden)+" N smoke/jet "+Str(1-RenderParticlesHidden)+" C cull "+Str(1-RenderCloudCullDisabled)
         S = S+" | clouds active/draw/skip "+Str(RenderCloudActive)+"/"+Str(RenderCloudDrawn)+"/"+Str(RenderCloudSkipped)
+        if CloudProductionIndividual = TRUE then S = S+" | own "+Str(CloudProductionSpriteCount)+" reuse "+Str(CloudProductionReuses)+" replace "+Str(CloudProductionReplacements)+" fail "+Str(CloudProductionFailures)
         SetTextString(SimPerfHudD,S)
         SimPerfHudLastMs = Now
         SimPerfHudFrames = SimPerfFrames
