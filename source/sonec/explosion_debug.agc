@@ -16,11 +16,6 @@ function ExplosionDebugInput(Game ref as TGame,Now as integer)
     local Distance as float
     local BestDistance as float
     if GAME_DEBUG_ENABLED = 0 then exitfunction
-    if GetRawKeyPressed(120) = 1
-        ExplosionDebugRunSelfTests()
-        CollisionDebugRunSelfTests()
-        ExplosionDebugVisible = TRUE
-    endif
     if GetRawKeyPressed(121) = 1
         if GetRawKeyState(16) = 1
             ExplosionDebugTraceEnabled = 1-ExplosionDebugTraceEnabled
@@ -101,8 +96,6 @@ function ExplosionDebugDraw(Game ref as TGame)
     endif
     SetTextString(ExplosionDebugText,"B03 F10 geometry | F11 area | Shift+F11 wave | F12 bomb | JSON "+Str(ExplosionConfigLoaded)+" fallback "+Str(ExplosionConfigFallbacks)+" | wave frames "+Str(Game.ProtoExplosion.AnimExplosion[5].Length+1)+" graphic "+Str(ExplosionConfig.Wave.Graphic))
     DrawText(ExplosionDebugText)
-    Print("B03 F9 selftests | Shift+F10 CSV "+Str(ExplosionDebugTraceEnabled)+" #"+Str(ExplosionDebugTraceSequence)+" | selftest "+ExplosionDebugSummary)
-    Print("B03e selftest "+CollisionDebugSummary+" | events "+Str(CollisionDebugApplied)+" scans "+Str(CollisionDebugScans)+" replay errors "+Str(CollisionDebugReplayFailed)+" reverse "+Str(CollisionDebugReverse))
     for i = 0 to Game.ExplosionList.Explosion.Length
         if Game.ExplosionList.Explosion[i].Enabled = TRUE
             X = Game.ExplosionList.Explosion[i].ObjectData.Position.x
@@ -430,4 +423,44 @@ function CollisionDebugRunSelfTests()
     ProjectileEventTime = SavedTime
     ProjectileEventApplied = SavedApplied
     CollisionDebugSummary = Str(Passed)+"/18"
+endfunction
+
+
+// F9 is handled in the outer gameplay input loop, including pause/countdown.
+// Draw results explicitly after GameDraw; the manual Swap path does not
+// rely on automatic Print rendering.
+global ExplosionDebugResultText as integer
+global ExplosionDebugEventText as integer
+
+function ExplosionDebugStartSelfTests()
+    ExplosionDebugRunSelfTests()
+    CollisionDebugRunSelfTests()
+    ExplosionDebugVisible = TRUE
+endfunction
+
+function ExplosionDebugDrawResults()
+    if ExplosionDebugVisible = FALSE then exitfunction
+    if ExplosionDebugResultText = 0
+        ExplosionDebugResultText = CreateText("")
+        SetTextSize(ExplosionDebugResultText,14)
+        SetTextPosition(ExplosionDebugResultText,8,140)
+        SetTextColor(ExplosionDebugResultText,255,255,255,255)
+        ExplosionDebugEventText = CreateText("")
+        SetTextSize(ExplosionDebugEventText,12)
+        SetTextPosition(ExplosionDebugEventText,8,158)
+        SetTextColor(ExplosionDebugEventText,255,255,255,255)
+    endif
+    if ExplosionDebugSummary = ""
+        SetTextString(ExplosionDebugResultText,"F9: run B03 / B03e selftests")
+    else
+        SetTextString(ExplosionDebugResultText,"B03: "+ExplosionDebugSummary+" | B03e: "+CollisionDebugSummary)
+    endif
+    if ExplosionDebugSummary = "18/18" and CollisionDebugSummary = "18/18"
+        SetTextColor(ExplosionDebugResultText,100,255,100,255)
+    else
+        SetTextColor(ExplosionDebugResultText,255,255,255,255)
+    endif
+    SetTextString(ExplosionDebugEventText,"Shift+F10 CSV "+Str(ExplosionDebugTraceEnabled)+" | events "+Str(CollisionDebugApplied)+" scans "+Str(CollisionDebugScans)+" replay errors "+Str(CollisionDebugReplayFailed)+" reverse "+Str(CollisionDebugReverse))
+    DrawText(ExplosionDebugResultText)
+    DrawText(ExplosionDebugEventText)
 endfunction

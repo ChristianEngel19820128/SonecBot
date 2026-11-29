@@ -270,6 +270,7 @@ repeat
 	// 5 tower A/B, 6 platform A/B, 7 drone A/B, 8 Flak bullet HUD.
 	// 9 toggles Flarak/Flak collision proposals; 0 toggles B01 damage CSV.
 	if Game.IsLost = FALSE and GAME_DEBUG_ENABLED = 1
+		if GetRawKeyPressed(120) = 1 then ExplosionDebugStartSelfTests()
 		if GetKeyPressed(KEY_0) = 1 then DamageTraceToggle()
 		if GetKeyPressed(KEY_9) = 1
 			if FlarakCollisionDebugVisible = 0
@@ -375,6 +376,7 @@ repeat
 			endif		
 			GameDraw(Game)
 			if GAME_DEBUG_ENABLED = 1 then DamageTraceDraw()
+            if GAME_DEBUG_ENABLED = 1 then ExplosionDebugDrawResults()
 			if Game.IsPause = TRUE
 				Drawtext(Pause)
 				Drawtext(PauseHintResume)
