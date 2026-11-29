@@ -2128,9 +2128,9 @@ endfunction
 
 function DiagnosticBaseCloudBoundsCycle(Game ref as TGame,Now as integer)
     if DiagnosticBaseLevel <> 2 or CloudSeriesState > 0 then exitfunction
-    // B, C, D, E, F, G, H, I, J, historical A, back to B.
+    // B, C, D, E (flat/shared timer), historical A, back to B.
     if CloudDenseExperiment = TRUE
-        if CloudBenchmarkMode < 6
+        if CloudBenchmarkMode < 1
             CloudBenchmarkMode = CloudBenchmarkMode+1
         else
             CloudBenchmarkMode = 0
@@ -2393,7 +2393,7 @@ function DiagnosticBasePrepare(Game ref as TGame,Now as integer)
             Game.CloudList.Cloud[CloudIndex].ObjectData.MoveAlignment.y = Mod(k+1,2)
             Game.CloudList.Cloud[CloudIndex].ObjectData.RotationAlignment = Mod(k,2)
             Game.CloudList.Cloud[CloudIndex].ObjectData.Rotation = 0.005
-            if CloudBenchmarkMode >= 1 then CloudFlatInit(Game.CloudList.Cloud[CloudIndex],Game.World)
+            if CloudBenchmarkMode >= 1 then CloudFlatInit(Game.CloudList.Cloud[CloudIndex])
             DiagnosticBaseCloudSeed[k] = Game.CloudList.Cloud[CloudIndex]
         next k
         if CloudCountAll(Game.CloudList) <> DIAGNOSTIC_BASE_CLOUD_COUNT
@@ -2405,12 +2405,6 @@ function DiagnosticBasePrepare(Game ref as TGame,Now as integer)
                 DiagnosticBaseFailed = TRUE
                 exitfunction
             endif
-        endif
-        if CloudBenchmarkMode >= 5
-            for k = 0 to DIAGNOSTIC_BASE_CLOUD_COUNT-1
-                Game.CloudList.Cloud[k].FlatSpriteID = CloudIndividualIDs[k]
-                DiagnosticBaseCloudSeed[k].FlatSpriteID = CloudIndividualIDs[k]
-            next k
         endif
         if DiagnosticBaseCloudValidate(Game) = FALSE
             DiagnosticBaseFailed = TRUE
@@ -2445,9 +2439,6 @@ function DiagnosticBaseCloudValidate(Game ref as TGame)
             SeedIndex = Game.CloudList.Cloud[k].FixtureSlot
             if SeedIndex < 0 or SeedIndex >= DIAGNOSTIC_BASE_CLOUD_COUNT then exitfunction FALSE
             if CloudDenseExperiment = FALSE and SeedIndex <> k then exitfunction FALSE
-            if CloudBenchmarkMode >= 5
-                if Game.CloudList.Cloud[k].FlatSpriteID <> CloudIndividualIDs[SeedIndex] then exitfunction FALSE
-            endif
             if Seen[SeedIndex] <> 0 then exitfunction FALSE
             Seen[SeedIndex] = 1
         endif
@@ -2471,7 +2462,7 @@ function DiagnosticBaseCloudRestore(Game ref as TGame,SeedIndex as integer,Now a
     Cloud.ObjectData.Position.y = Game.World.Position.y+Game.Screen.Height*(Floor(SeedIndex/6.0)+0.5)/5.0
     TimeReset(Cloud.ObjectData.MoveTimer,Now)
     SpritePositionCalc(Cloud.SpriteData.Position,Cloud.ObjectData.Position,Game.World.Position)
-    if CloudBenchmarkMode >= 1 then CloudFlatInit(Cloud,Game.World)
+    if CloudBenchmarkMode >= 1 then CloudFlatInit(Cloud)
     CloudInsertPrepared(Game.CloudList,Game.ProtoCloud,Cloud)
 endfunction
 

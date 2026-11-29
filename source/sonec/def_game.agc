@@ -949,19 +949,11 @@ type TCloud
 	FlatAccelY as float
 	FlatAngle as float
 	FlatRotation as float
-	FlatSignedRotation as float
 	FlatScale as float
 	FlatAlignX as integer
 	FlatAlignY as integer
 	FlatRotationAlign as integer
 	FlatTimer as TTime
-	FlatStamp as integer
-	FlatSpriteID as integer
-	FlatLayer as integer
-	FlatDeleteMinX as float
-	FlatDeleteMaxX as float
-	FlatDeleteMinY as float
-	FlatDeleteMaxY as float
 	DeleteMarginX as float
 	DeleteMarginY as float
 	DrawRadius as float

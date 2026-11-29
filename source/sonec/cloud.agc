@@ -6,9 +6,9 @@
 #constant CLOUD_PRODUCTION_LIMIT 30
 // Cached bounds are standard; V2 alone can opt into the historical reference.
 global CloudReferenceBounds as integer
-// D is a V2-only dense experiment; production C keeps its slot ownership.
+// V2 can select historical dense D; production uses dense flat E.
 global CloudDenseExperiment as integer
-// 0=D, 1=E, 2=F, 3=G, 4=H, 5=I, 6=J; only V2 selects >0.
+// V2 0=D, 1=flat E. Shared integer timer replaces the former F hot path.
 global CloudBenchmarkMode as integer
 global CloudDenseRemoved as integer[-1]
 // Slot table owns the sprites, never TCloud or its seed. V2 retains its historical modes.
@@ -212,6 +212,7 @@ endfunction
 function CloudAdd(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud,World ref as TWorld,Position ref as TPosition,Now as integer)
     local Cloud as TCloud
     CloudNew(Cloud,ProtoCloud,World,Position,Now)
+    if CloudProductionIndividual = TRUE then CloudFlatInit(Cloud)
     CloudInsertPrepared(CloudList,ProtoCloud,Cloud)
 endfunction
 
@@ -428,7 +429,7 @@ function CloudMoveDense(Cloud ref as TCloud,World ref as TWorld,Now as integer)
 
 endfunction
 
-function CloudFlatInit(Cloud ref as TCloud,World ref as TWorld)
+function CloudFlatInit(Cloud ref as TCloud)
     Cloud.FlatX = Cloud.ObjectData.Position.x
     Cloud.FlatY = Cloud.ObjectData.Position.y
     Cloud.FlatScreenY = Cloud.SpriteData.Position.y
@@ -443,18 +444,8 @@ function CloudFlatInit(Cloud ref as TCloud,World ref as TWorld)
     Cloud.FlatAngle = Cloud.SpriteData.Angle
     Cloud.FlatRotationAlign = Cloud.ObjectData.RotationAlignment
     Cloud.FlatRotation = Cloud.ObjectData.Rotation
-    Cloud.FlatSignedRotation = Cloud.FlatRotation
-    if Cloud.ObjectData.RotationAlignment <> 1 then Cloud.FlatSignedRotation = -Cloud.FlatRotation
     Cloud.FlatScale = Cloud.SpriteData.Scale
-    Cloud.FlatLayer = 0
-    if Cloud.FlatScale >= 0.25 and Cloud.FlatScale <= 1 then Cloud.FlatLayer = 1
-    if Cloud.FlatScale >= 1 and Cloud.FlatScale <= 1.75 then Cloud.FlatLayer = Cloud.FlatLayer+2
     Cloud.FlatTimer = Cloud.ObjectData.MoveTimer
-    Cloud.FlatStamp = Cloud.ObjectData.MoveTimer.Stamp
-    Cloud.FlatDeleteMinX = -Cloud.DeleteMarginX
-    Cloud.FlatDeleteMaxX = World.Size.Width+Cloud.DeleteMarginX
-    Cloud.FlatDeleteMinY = -Cloud.DeleteMarginY
-    Cloud.FlatDeleteMaxY = World.Size.Height+Cloud.DeleteMarginY
 endfunction
 
 function CloudMoveFlat(Cloud ref as TCloud,World ref as TWorld,Now as integer)
@@ -513,111 +504,9 @@ function CloudMoveFlat(Cloud ref as TCloud,World ref as TWorld,Now as integer)
 
 endfunction
 
-function CloudMoveFlatTimer(Cloud ref as TCloud,World ref as TWorld,Now as integer)
 
-	local Delta as integer
-	local CalcRange as float
-	if Now > Cloud.FlatStamp+10
-		Delta = Now-Cloud.FlatStamp
-		CalcRange = Delta*0.001*10.0*100.0
 
-			if Cloud.FlatRotationAlign = 1
-			Cloud.FlatAngle = Cloud.FlatAngle + Cloud.FlatRotation
-			else
-				Cloud.FlatAngle = Cloud.FlatAngle - Cloud.FlatRotation
-			endif
 
-			if Random(0,100) < 15
-				Cloud.FlatAlignX = random(0,1)
-			endif
-			
-			if Cloud.FlatAlignY = 0
-				if Cloud.FlatSpeedX < Cloud.FlatMaxX
-					Cloud.FlatSpeedX = Cloud.FlatSpeedX - Cloud.FlatAccelX
-				endif
-			else
-				if Cloud.FlatSpeedX > 0
-					Cloud.FlatSpeedX = Cloud.FlatSpeedX + Cloud.FlatAccelX
-				endif
-			endif
-			
-			Cloud.FlatSpeedX = Cloud.FlatSpeedX - Cloud.FlatAccelX
-			
-			if Random(0,100) < 15
-				Cloud.FlatAlignY = random(0,1)
-			endif
-			
-			if Cloud.FlatAlignY = 0
-				if Cloud.FlatSpeedY < Cloud.FlatMaxY
-					Cloud.FlatSpeedY = Cloud.FlatSpeedY - Cloud.FlatAccelY
-				endif
-			else
-				if Cloud.FlatSpeedY > 0
-					Cloud.FlatSpeedY = Cloud.FlatSpeedY + Cloud.FlatAccelY
-				endif
-			endif
-			
-			Cloud.FlatX = Cloud.FlatX + Cloud.FlatSpeedX * CalcRange
-			Cloud.FlatY = Cloud.FlatY + Cloud.FlatSpeedY * CalcRange
-			
-			Cloud.FlatScreenY = Cloud.FlatY-World.Position.y
-			
-			Cloud.FlatStamp = Now
-			
-		endif
-
-endfunction
-
-function CloudMoveFlatSigned(Cloud ref as TCloud,World ref as TWorld,Now as integer)
-
-	local Delta as integer
-	local CalcRange as float
-	if Now > Cloud.FlatStamp+10
-		Delta = Now-Cloud.FlatStamp
-		CalcRange = Delta*0.001*10.0*100.0
-
-			Cloud.FlatAngle = Cloud.FlatAngle + Cloud.FlatSignedRotation
-
-			if Random(0,100) < 15
-				Cloud.FlatAlignX = random(0,1)
-			endif
-			
-			if Cloud.FlatAlignY = 0
-				if Cloud.FlatSpeedX < Cloud.FlatMaxX
-					Cloud.FlatSpeedX = Cloud.FlatSpeedX - Cloud.FlatAccelX
-				endif
-			else
-				if Cloud.FlatSpeedX > 0
-					Cloud.FlatSpeedX = Cloud.FlatSpeedX + Cloud.FlatAccelX
-				endif
-			endif
-			
-			Cloud.FlatSpeedX = Cloud.FlatSpeedX - Cloud.FlatAccelX
-			
-			if Random(0,100) < 15
-				Cloud.FlatAlignY = random(0,1)
-			endif
-			
-			if Cloud.FlatAlignY = 0
-				if Cloud.FlatSpeedY < Cloud.FlatMaxY
-					Cloud.FlatSpeedY = Cloud.FlatSpeedY - Cloud.FlatAccelY
-				endif
-			else
-				if Cloud.FlatSpeedY > 0
-					Cloud.FlatSpeedY = Cloud.FlatSpeedY + Cloud.FlatAccelY
-				endif
-			endif
-			
-			Cloud.FlatX = Cloud.FlatX + Cloud.FlatSpeedX * CalcRange
-			Cloud.FlatY = Cloud.FlatY + Cloud.FlatSpeedY * CalcRange
-			
-			Cloud.FlatScreenY = Cloud.FlatY-World.Position.y
-			
-			Cloud.FlatStamp = Now
-			
-		endif
-
-endfunction
 
 //----------------------------------------------------------------------
 // 
@@ -626,23 +515,11 @@ endfunction
 function CloudMoveAll(CloudList ref as TCloudList,World ref as TWorld,Now as integer)
 
 	Local i as integer
-	if CloudDenseExperiment = TRUE and CloudBenchmarkMode >= 4 and CloudIndividualIDs.Length >= 0
-		CloudMoveAllFlatBounds(CloudList,World,Now)
-		exitfunction
-	endif
-	if CloudDenseExperiment = TRUE and CloudBenchmarkMode >= 3 and CloudIndividualIDs.Length >= 0
-		CloudMoveAllFlatSigned(CloudList,World,Now)
-		exitfunction
-	endif
-	if CloudDenseExperiment = TRUE and CloudBenchmarkMode >= 2 and CloudIndividualIDs.Length >= 0
-		CloudMoveAllFlatTimer(CloudList,World,Now)
-		exitfunction
-	endif
-	if CloudDenseExperiment = TRUE and CloudBenchmarkMode >= 1 and CloudIndividualIDs.Length >= 0
+	if CloudProductionIndividual = TRUE or (CloudDenseExperiment = TRUE and CloudBenchmarkMode = 1 and CloudIndividualIDs.Length >= 0)
 		CloudMoveAllFlat(CloudList,World,Now)
 		exitfunction
 	endif
-	if CloudProductionIndividual = TRUE or (CloudDenseExperiment = TRUE and CloudIndividualIDs.Length >= 0)
+	if CloudDenseExperiment = TRUE and CloudIndividualIDs.Length >= 0
 		CloudMoveAllDense(CloudList,World,Now)
 		exitfunction
 	endif
@@ -772,89 +649,11 @@ function CloudMoveAllFlat(CloudList ref as TCloudList,World ref as TWorld,Now as
     endwhile
 endfunction
 
-function CloudMoveAllFlatTimer(CloudList ref as TCloudList,World ref as TWorld,Now as integer)
-    local i as integer
-    local RemoveCloud as integer
-    i = 0
-    while i <= CloudList.Cloud.Length
-        CloudMoveFlatTimer(CloudList.Cloud[i],World,Now)
-        RemoveCloud = FALSE
-        if CloudList.Cloud[i].FlatY > World.Size.Height+CloudList.Cloud[i].DeleteMarginY
-            RemoveCloud = TRUE
-        else
-            if CloudList.Cloud[i].FlatY < -CloudList.Cloud[i].DeleteMarginY
-                RemoveCloud = TRUE
-            else
-                if CloudList.Cloud[i].FlatX > World.Size.Width+CloudList.Cloud[i].DeleteMarginX
-                    RemoveCloud = TRUE
-                else
-                    if CloudList.Cloud[i].FlatX < -CloudList.Cloud[i].DeleteMarginX then RemoveCloud = TRUE
-                endif
-            endif
-        endif
-        if RemoveCloud = TRUE
-            CloudDenseRemoveAt(CloudList,i)
-        else
-            i = i+1
-        endif
-    endwhile
-endfunction
 
-function CloudMoveAllFlatSigned(CloudList ref as TCloudList,World ref as TWorld,Now as integer)
-    local i as integer
-    local RemoveCloud as integer
-    i = 0
-    while i <= CloudList.Cloud.Length
-        CloudMoveFlatSigned(CloudList.Cloud[i],World,Now)
-        RemoveCloud = FALSE
-        if CloudList.Cloud[i].FlatY > World.Size.Height+CloudList.Cloud[i].DeleteMarginY
-            RemoveCloud = TRUE
-        else
-            if CloudList.Cloud[i].FlatY < -CloudList.Cloud[i].DeleteMarginY
-                RemoveCloud = TRUE
-            else
-                if CloudList.Cloud[i].FlatX > World.Size.Width+CloudList.Cloud[i].DeleteMarginX
-                    RemoveCloud = TRUE
-                else
-                    if CloudList.Cloud[i].FlatX < -CloudList.Cloud[i].DeleteMarginX then RemoveCloud = TRUE
-                endif
-            endif
-        endif
-        if RemoveCloud = TRUE
-            CloudDenseRemoveAt(CloudList,i)
-        else
-            i = i+1
-        endif
-    endwhile
-endfunction
 
-function CloudMoveAllFlatBounds(CloudList ref as TCloudList,World ref as TWorld,Now as integer)
-    local i as integer
-    local RemoveCloud as integer
-    i = 0
-    while i <= CloudList.Cloud.Length
-        CloudMoveFlatSigned(CloudList.Cloud[i],World,Now)
-        RemoveCloud = FALSE
-        if CloudList.Cloud[i].FlatY > CloudList.Cloud[i].FlatDeleteMaxY
-            RemoveCloud = TRUE
-        else
-            if CloudList.Cloud[i].FlatY < CloudList.Cloud[i].FlatDeleteMinY
-                RemoveCloud = TRUE
-            else
-                if CloudList.Cloud[i].FlatX > CloudList.Cloud[i].FlatDeleteMaxX
-                    RemoveCloud = TRUE
-                else
-                    if CloudList.Cloud[i].FlatX < CloudList.Cloud[i].FlatDeleteMinX then RemoveCloud = TRUE
-                endif
-            endif
-        endif
-        if RemoveCloud = TRUE
-            CloudDenseRemoveAt(CloudList,i)
-        else
-            i = i+1
-        endif
-    endwhile
-endfunction
+
+
+
 
 function CloudDraw(Cloud ref as TCloud,ProtoCloud ref as TProtoCloud,ScaleMin as float,ScaleMax as float)
 	
@@ -928,22 +727,7 @@ function CloudDrawIndividualFlat(Cloud ref as TCloud,SpriteID as integer,ScaleMi
 	
 endfunction
 
-function CloudDrawIndividualLayer(Cloud ref as TCloud,SpriteID as integer,Layer as integer)
-	
-		if Cloud.FlatLayer = Layer or Cloud.FlatLayer = 3
-			if RenderCloudCullDisabled = FALSE
-                if Cloud.FlatX+Cloud.DrawRadius < 0 or Cloud.FlatX-Cloud.DrawRadius > RenderViewWidth or Cloud.FlatScreenY+Cloud.DrawRadius < 0 or Cloud.FlatScreenY-Cloud.DrawRadius > RenderViewHeight
-                    if FramePerfEnabled = TRUE then RenderCloudSkipped = RenderCloudSkipped+1
-                    exitfunction
-                endif
-            endif
-            if FramePerfEnabled = TRUE then RenderCloudDrawn = RenderCloudDrawn+1
-			SetSpriteAngle(SpriteID,Cloud.FlatAngle)
-			SetSpritePositionByOffset(SpriteID,Cloud.FlatX,Cloud.FlatScreenY)
-			DrawSprite(SpriteID)
-		endif
-	
-endfunction
+
 
 //----------------------------------------------------------------------
 // 
@@ -952,22 +736,7 @@ endfunction
 function CloudDrawAll(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud,ScaleMin as float,ScaleMax as float)
 	
 	local i as integer
-	local Layer as integer
-	if CloudDenseExperiment = TRUE and CloudBenchmarkMode >= 6 and CloudIndividualIDs.Length >= 0
-		Layer = 1
-		if ScaleMin = 1 then Layer = 2
-		for i = 0 to CloudList.Cloud.Length
-			CloudDrawIndividualLayer(CloudList.Cloud[i],CloudList.Cloud[i].FlatSpriteID,Layer)
-		next i
-		exitfunction
-	endif
-	if CloudDenseExperiment = TRUE and CloudBenchmarkMode >= 5 and CloudIndividualIDs.Length >= 0
-		for i = 0 to CloudList.Cloud.Length
-			CloudDrawIndividualFlat(CloudList.Cloud[i],CloudList.Cloud[i].FlatSpriteID,ScaleMin,ScaleMax)
-		next i
-		exitfunction
-	endif
-	if CloudDenseExperiment = TRUE and CloudBenchmarkMode >= 1 and CloudIndividualIDs.Length >= 0
+	if CloudDenseExperiment = TRUE and CloudBenchmarkMode = 1 and CloudIndividualIDs.Length >= 0
 		for i = 0 to CloudList.Cloud.Length
 			CloudDrawIndividualFlat(CloudList.Cloud[i],CloudIndividualIDs[CloudList.Cloud[i].FixtureSlot],ScaleMin,ScaleMax)
 		next i
@@ -983,8 +752,12 @@ function CloudDrawAll(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud,
 	if CloudProductionIndividual = TRUE
 		for i = 0 to CloudList.Cloud.Length
 			if CloudIndividualIDs[CloudList.Cloud[i].FixtureSlot] > 0
-				CloudDrawIndividualDense(CloudList.Cloud[i],CloudIndividualIDs[CloudList.Cloud[i].FixtureSlot],ScaleMin,ScaleMax)
+				CloudDrawIndividualFlat(CloudList.Cloud[i],CloudIndividualIDs[CloudList.Cloud[i].FixtureSlot],ScaleMin,ScaleMax)
 			else
+				// Rare allocation failure: synchronize only the shared-sprite draw state.
+				CloudList.Cloud[i].SpriteData.Angle = CloudList.Cloud[i].FlatAngle
+				CloudList.Cloud[i].SpriteData.Position.x = CloudList.Cloud[i].FlatX
+				CloudList.Cloud[i].SpriteData.Position.y = CloudList.Cloud[i].FlatScreenY
 				CloudDraw(CloudList.Cloud[i],ProtoCloud,ScaleMin,ScaleMax)
 			endif
 		next i
