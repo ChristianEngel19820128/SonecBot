@@ -26,75 +26,49 @@ type TTime
 	
 endtype
 
-//----------------------------------------------------------------------
-// 
-//----------------------------------------------------------------------
-
-function TimeSet(Object ref as TTime,Span as integer,Range as float)
-
-	// last timestamp
-	Object.Stamp = 0
-	// time span to check for
-	Object.Span = Span
-	// multiply range per millisecs
-	Object.Multiplier = 1000.0 / Span
-	// calculated Time check value
-	Object.Difference = 0
-	Object.FullDifference = 0
-	// target time per span
-	Object.Range = Range
-	// claculated range for time
-	Object.CalcRange = 0
-
-endfunction
-
-//----------------------------------------------------------------------
-// 
-//----------------------------------------------------------------------
-
-function TimeGet(Object ref as TTime,Now as integer)
-
-	if Now > Object.Stamp + Object.Span
-		Object.FullDifference = Now - Object.Stamp
-		Object.Difference = Now - (Object.Stamp + Object.Span)
-		TimebasedCalc(Object)
-	endif
-	
-endfunction Object.Difference
-
-//----------------------------------------------------------------------
-// 
-//----------------------------------------------------------------------
-
-function TimeReset(Object ref as TTime,Now as integer)
-
-	Object.Stamp = Now
-	Object.Difference = 0
-	Object.FullDifference = 0
-
-endfunction
-
-//----------------------------------------------------------------------
-// 
-//----------------------------------------------------------------------
-
-function TimebasedCalc(Object ref as TTime)
-	
-	// calculate the range for absolute time
-	Object.CalcRange = Object.FullDifference*0.001*Object.Range*Object.Multiplier
-	
-endfunction Object.CalcRange
-
-// Transitional A/B bank. Legacy is selected only before a fresh diagnostic
-// round. Migrate consumers to the returned elapsed milliseconds first.
+// Temporary legacy fields above exist exclusively for the same-build A/B.
+// The integer bank uses only Stamp and Span. Switch before GameInit.
 global TimerLegacyMode as integer
 
+function TimeSet(Object ref as TTime,Span as integer,Range as float)
+    Object.Stamp = 0
+    Object.Span = Span
+    if TimerLegacyMode = TRUE
+        Object.Multiplier = 1000.0 / Span
+        Object.Difference = 0
+        Object.FullDifference = 0
+        Object.Range = Range
+        Object.CalcRange = 0
+    endif
+endfunction
+
+// One shared elapsed-ms query for intervals and movement.
+// Legacy branch keeps the original writes and nested arithmetic call, but
+// adapts its positive overdue result to the common full-delta contract.
 function TimeGetDelta(Object ref as TTime,Now as integer)
     local Delta as integer
     if TimerLegacyMode = TRUE
-        if TimeGet(Object,Now) > 0 then exitfunction Object.FullDifference
+        if Now > Object.Stamp + Object.Span
+            Object.FullDifference = Now - Object.Stamp
+            Object.Difference = Now - (Object.Stamp + Object.Span)
+            TimebasedCalc(Object)
+        endif
+        if Object.Difference > 0 then exitfunction Object.FullDifference
         exitfunction 0
     endif
     Delta = Now-Object.Stamp
     if Delta <= Object.Span then Delta = 0
 endfunction Delta
+
+function TimeReset(Object ref as TTime,Now as integer)
+    Object.Stamp = Now
+    if TimerLegacyMode = TRUE
+        Object.Difference = 0
+        Object.FullDifference = 0
+    endif
+endfunction
+
+// Reference only; no production consumer needs this calculation.
+function TimebasedCalc(Object ref as TTime)
+    Object.CalcRange = Object.FullDifference*0.001*Object.Range*Object.Multiplier
+endfunction Object.CalcRange
