@@ -278,7 +278,7 @@ repeat
 	// 5 tower A/B, 6 platform A/B, 7 drone A/B, 8 Flak bullet HUD.
 	// 9 toggles Flarak/Flak collision proposals; 0 toggles B01 damage CSV.
 	if Game.IsLost = FALSE and GAME_DEBUG_ENABLED = 1
-        if Device$ = "windows"
+        if Device$ = "windows" and TimerSeriesState = 0
             if GetRawKeyPressed(120) = 1
                 if GetKeyState(KEY_SHIFT) = 1
                     DiagnosticLegacyCsvToggle()
@@ -296,16 +296,18 @@ repeat
         endif
         // Plain P is an immediate profiler shortcut. M selects the
         // alternate number bank without relying on modifier keycodes.
-        if GetKeyPressed(KEY_P) = 1 and DiagnosticBaseLevel = 0 then FramePerfToggle()
-        if GetKeyPressed(KEY_M) = 1 then DiagnosticNumberBank = 1-DiagnosticNumberBank
+        if GetKeyPressed(KEY_P) = 1 and DiagnosticBaseLevel = 0 and TimerSeriesState = 0 then FramePerfToggle()
+        if GetKeyPressed(KEY_M) = 1 and TimerSeriesState = 0 then DiagnosticNumberBank = 1-DiagnosticNumberBank
         if DiagnosticNumberBank = TRUE
+            if TimerSeriesState > 0
+                if GetKeyPressed(KEY_T) = 1 then DiagnosticTimerSeriesToggle(Game,CurrentNow)
+            else
             if GetKeyPressed(KEY_B) = 1
                 if DiagnosticBaseLevel > 0 then DiagnosticBaseLeave()
                 DiagnosticStressCycle(Game,CurrentNow)
             endif
             if GetKeyPressed(KEY_V) = 1 then DiagnosticBaseCycle(Game,CurrentNow)
             if GetKeyPressed(KEY_H) = 1 then DiagnosticBaseCloudChurnToggle(Game,CurrentNow)
-            if GetKeyPressed(KEY_T) = 1 then DiagnosticCloudSeriesToggle(Game,CurrentNow)
             if GetKeyPressed(KEY_K) = 1
                 if DiagnosticBaseLevel = 3
                     DiagnosticBaseSmokeCycle(Game,CurrentNow)
@@ -326,6 +328,8 @@ repeat
             if GetKeyPressed(KEY_0) = 1 then DiagnosticBaseRenderToggle(Game,CurrentNow,1)
             if GetKeyPressed(KEY_N) = 1 then DiagnosticBaseRenderToggle(Game,CurrentNow,2)
             if GetKeyPressed(KEY_C) = 1 then DiagnosticBaseRenderToggle(Game,CurrentNow,3)
+            if GetKeyPressed(KEY_T) = 1 then DiagnosticTimerSeriesToggle(Game,CurrentNow)
+            endif
         else
 		if GetKeyPressed(KEY_0) = 1 then DamageTraceToggle()
 		if GetKeyPressed(KEY_9) = 1
@@ -407,6 +411,7 @@ repeat
     if DiagnosticBaseLevel > 0 and Game.IsLost = FALSE and Game.IsPause = FALSE and CurrentNow >= Game.TouchdownUntilMs
         DiagnosticBaseUpdate(Game,CurrentNow)
     endif
+    if TimerSeriesState = 1 then DiagnosticTimerSeriesUpdate(Game,CurrentNow)
     FramePerfBegin(Game.IsLost,Game.IsPause,CurrentNow,Game.TouchdownUntilMs)
 	if Game.IsLost = TRUE
         // Browsers require a user gesture before audio can begin.
@@ -432,7 +437,10 @@ repeat
 			Game.IsLost = TRUE
 			Game.IsPause = FALSE
 		else
-			if DiagnosticStressSwitched = FALSE and DiagnosticBaseDone = FALSE and DiagnosticBaseFailed = FALSE and CloudSeriesState = 0 and InputActionPressed(Keys,Game.JoystickIndex,ACTION_START) = 1
+            if TimerSeriesState >= 2
+                DiagnosticTimerSeriesDraw()
+            else
+			if DiagnosticStressSwitched = FALSE and DiagnosticBaseDone = FALSE and DiagnosticBaseFailed = FALSE and TimerSeriesState = 0 and InputActionPressed(Keys,Game.JoystickIndex,ACTION_START) = 1
 				if Game.IsPause = FALSE
 					Game.IsPause = TRUE
 				else
@@ -467,14 +475,15 @@ repeat
 				Drawtext(PauseHintResume)
 				Drawtext(PauseHintBack)
 			endif
+            endif
 		endif
 	endif	
 
 	SetTextPosition(FPS,10,GetVirtualHeight()-GetTextTotalHeight(FPS)-10)
-	Drawtext(FPS)
-    if Game.IsLost = FALSE and GAME_DEBUG_ENABLED = 1 then DiagnosticCloudSeriesDraw()
+	if TimerSeriesState < 2 then Drawtext(FPS)
 
 	if Game.IsLost = TRUE
+        if TimerSeriesState > 0 then DiagnosticTimerSeriesLeave()
         // Release owned cloud sprites on entry to the menu, not on the next start.
         if CloudIndividualIDs.Length >= 0 then CloudIndividualClear()
 		if GetVirtualWidth() = vx and GetVirtualHeight() = vy
