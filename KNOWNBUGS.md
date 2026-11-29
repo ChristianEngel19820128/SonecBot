@@ -16,3 +16,5 @@ Priorität: Hoch. Status: Bestätigt (Symptom), Ursache noch vermutet. Entwickle
 Zwischenstand ba0b0e9: Windows-Screenshot 44/44 B03e, Flak-Maximum 2 ms, allgemeine subjektive Verbesserung; vollständige Flüssigkeit noch nicht bestätigt. Positionscache-Optimierung umgesetzt; Laufzeittest offen. HTML5 erst nach Windows-Abnahme.
 
 Zwischenstand 683003e: 52/52 B03e, Windows-Ereignisphase Spitze 14 ms, Flak 2 ms. Selektives Replay und konservative Kandidatenwiederverwendung umgesetzt; Leistung und Regression offen.
+
+Zwischenstand 45afa73: B03e 64/64, Ereignisphase 0.09/4 ms, Flak 0.04/2 ms im Windows-Screenshot. CPU laut Entwickler ca. unter 3–4 %. Windows-Flüssigkeit noch nicht explizit bestätigt; Fehler bleibt offen.
