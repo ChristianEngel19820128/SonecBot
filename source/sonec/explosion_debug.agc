@@ -2031,7 +2031,7 @@ endfunction
 
 function DiagnosticBaseSmokeCycle(Game ref as TGame,Now as integer)
     local ModeIndex as integer
-    ModeIndex = Mod(SmokeExperimentMode+1,15)
+    ModeIndex = Mod(SmokeExperimentMode+1,16)
     SmokeExperimentSet(Game.ProtoCloud,ModeIndex)
     RenderParticlesHidden = FALSE
     DiagnosticBaseRestart(Game,Now)
@@ -2283,6 +2283,10 @@ function DiagnosticNumberBankDraw()
             endif
             if SmokeExperimentMode = 14
                 LabelText = "BASE 3/3 "+StatusText+" | reciprocal update "+Str(SmokeExperimentPoolCount)+" build "+Str(SmokeExperimentBuildMs)+"ms"
+                if DiagnosticBaseDone = TRUE then LabelText = LabelText+" ID "+Str(SmokeExperimentLookupID)
+            endif
+            if SmokeExperimentMode = 15
+                LabelText = "BASE 3/3 "+StatusText+" | flat motion "+Str(SmokeExperimentPoolCount)+" build "+Str(SmokeExperimentBuildMs)+"ms"
                 if DiagnosticBaseDone = TRUE then LabelText = LabelText+" ID "+Str(SmokeExperimentLookupID)
             endif
             if SmokeExperimentFailed = TRUE then LabelText = "BASE 3/3 "+StatusText+" | POOL/ASSET FAILED"
