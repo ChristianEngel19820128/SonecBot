@@ -1135,7 +1135,118 @@ endfunction FALSE
 
 // Keep both legacy predicates independently: squared-distance area gate
 // and CalcRadius/platform protection can round differently at the edge.
-function ExplosionAreaFlarakHits(E ref as TExplosion,F ref as TFlarak)
+// Exact, target-relative 2px samples, in the existing four-pass order.
+// A cache belongs to one Flak slot in one ExplosionCollideFlaraks call.
+// Never cache a damage decision, hit eligibility or explosion state.
+type TExplosionRasterSample
+    IX as integer
+    IY as integer
+    Point as TPosition
+endtype
+
+type TExplosionFlarakRasterCache
+    Seen as integer
+    Built as integer
+    TargetId as integer
+    FrameIndex as integer
+    Variant as integer
+    PoseX as float
+    PoseY as float
+    PoseAngle as float
+    PoseNowMs as integer
+    PoseRiseMs as integer
+    FlakSpriteId as integer
+    Samples as TExplosionRasterSample[-1]
+endtype
+
+function ExplosionRasterPoseMatches(Cache ref as TExplosionFlarakRasterCache,F ref as TFlarak)
+    if Cache.Seen = FALSE then exitfunction FALSE
+    if Cache.TargetId <> F.FlameTargetId or Cache.FrameIndex <> F.CurrentFrame or Cache.Variant <> F.Variant then exitfunction FALSE
+    if Cache.PoseX <> F.WorldX or Cache.PoseY <> F.WorldY or Cache.PoseAngle <> F.CurrentLauncherAngle then exitfunction FALSE
+    if Cache.PoseNowMs <> F.NowMs or Cache.PoseRiseMs <> F.FlakRiseStartMs or Cache.FlakSpriteId <> ProtoFlarak.FlakSprite then exitfunction FALSE
+endfunction TRUE
+
+function ExplosionRasterRememberPose(Cache ref as TExplosionFlarakRasterCache,F ref as TFlarak)
+    Cache.Seen = TRUE
+    Cache.Built = FALSE
+    Cache.TargetId = F.FlameTargetId
+    Cache.FrameIndex = F.CurrentFrame
+    Cache.Variant = F.Variant
+    Cache.PoseX = F.WorldX
+    Cache.PoseY = F.WorldY
+    Cache.PoseAngle = F.CurrentLauncherAngle
+    Cache.PoseNowMs = F.NowMs
+    Cache.PoseRiseMs = F.FlakRiseStartMs
+    Cache.FlakSpriteId = ProtoFlarak.FlakSprite
+    Cache.Samples.Length = -1
+endfunction
+
+function ExplosionRasterBuild(Cache ref as TExplosionFlarakRasterCache,F ref as TFlarak,MinIX as integer,MaxIX as integer,MinIY as integer,MaxIY as integer)
+    local G as TFlarakPointGeometry
+    local Sample as TExplosionRasterSample
+    local PassIndex as integer
+    local OffsetX as integer
+    local OffsetY as integer
+    local GridX as integer
+    local GridY as integer
+    local LastGridX as integer
+    local LastGridY as integer
+    FlarakPreparePointGeometry(F,G)
+    Cache.Samples.Length = -1
+    for PassIndex = 0 to 3
+        OffsetX = Floor(PassIndex/2.0)
+        OffsetY = PassIndex-OffsetX*2
+        LastGridX = Floor((MaxIX-MinIX-OffsetX)/2.0)
+        LastGridY = Floor((MaxIY-MinIY-OffsetY)/2.0)
+        for GridX = 0 to LastGridX
+            Sample.IX = MinIX+OffsetX+GridX*2
+            Sample.Point.x = F.WorldX+Sample.IX*2
+            for GridY = 0 to LastGridY
+                Sample.IY = MinIY+OffsetY+GridY*2
+                Sample.Point.y = F.WorldY+Sample.IY*2
+                if FlarakPreparedPointHits(G,Sample.Point.x,Sample.Point.y)
+                    Cache.Samples.Insert(Sample)
+                endif
+            next GridY
+        next GridX
+    next PassIndex
+    Cache.Built = TRUE
+endfunction
+
+function ExplosionRasterSamplesHit(E ref as TExplosion,Cache ref as TExplosionFlarakRasterCache,XWindow ref as TRasterAxisWindow2,YWindow ref as TRasterAxisWindow2)
+    local k as integer
+    local P as TPosition
+    local R as float
+    local CX as float
+    local CY as float
+    local RadiusSquared as float
+    local AreaFound as integer
+    local DamageFound as integer
+    R = E.ObjectData.Radius
+    CX = E.ObjectData.Position.x
+    CY = E.ObjectData.Position.y
+    RadiusSquared = R*R
+    if E.LimitDamageBelowY = FALSE then DamageFound = TRUE
+    for k = 0 to Cache.Samples.Length
+        if Cache.Samples[k].IX >= XWindow.FirstIndex and Cache.Samples[k].IX <= XWindow.LastIndex and Cache.Samples[k].IY >= YWindow.FirstIndex and Cache.Samples[k].IY <= YWindow.LastIndex
+            P.x = Cache.Samples[k].Point.x
+            P.y = Cache.Samples[k].Point.y
+            // Preserve both independent legacy witnesses, including their
+            // different squared-radius vs CalcRadius rounding.
+            if AreaFound = FALSE
+                if P.x >= CX-R and P.x <= CX+R and P.y >= CY-R and P.y <= CY+R
+                    if (P.x-CX)*(P.x-CX)+(P.y-CY)*(P.y-CY) <= RadiusSquared then AreaFound = TRUE
+                endif
+            endif
+            if DamageFound = FALSE
+                if ExplosionPointHits(E,P) then DamageFound = TRUE
+            endif
+            if AreaFound = TRUE and DamageFound = TRUE then exitfunction TRUE
+        endif
+    next k
+endfunction FALSE
+
+function ExplosionAreaFlarakHitsCached(E ref as TExplosion,F ref as TFlarak,Cache ref as TExplosionFlarakRasterCache)
     local IX as integer
     local IY as integer
     local PassIndex as integer
@@ -1149,6 +1260,8 @@ function ExplosionAreaFlarakHits(E ref as TExplosion,F ref as TFlarak)
     local LastGridY as integer
     local BaseIX as integer
     local BaseIY as integer
+    local FullMaxIX as integer
+    local FullMaxIY as integer
     local XWindow as TRasterAxisWindow2
     local YWindow as TRasterAxisWindow2
     local ClipRadius as float
@@ -1171,8 +1284,7 @@ function ExplosionAreaFlarakHits(E ref as TExplosion,F ref as TFlarak)
     // Same broad phase as FlarakAreaHits.
     if CX+R < F.WorldX-45 or CX-R > F.WorldX+45 then exitfunction FALSE
     if CY+R < F.WorldY-55 or CY-R > F.WorldY+40 then exitfunction FALSE
-    FlarakPreparePointGeometry(F,G)
-    if G.Active = FALSE then exitfunction FALSE
+    if F.Enabled = FALSE or F.Destroyed = TRUE or F.CurrentFrame <= 1 then exitfunction FALSE
     RadiusSquared = R*R
     // An unclipped explosion only needs the original area predicate.
     if E.LimitDamageBelowY = FALSE then DamageFound = TRUE
@@ -1199,6 +1311,8 @@ function ExplosionAreaFlarakHits(E ref as TExplosion,F ref as TFlarak)
     endif
     BaseIX = MinIX
     BaseIY = MinIY
+    FullMaxIX = MaxIX
+    FullMaxIY = MaxIY
     XWindow.FirstIndex = MinIX
     XWindow.LastIndex = MaxIX
     YWindow.FirstIndex = MinIY
@@ -1222,6 +1336,16 @@ function ExplosionAreaFlarakHits(E ref as TExplosion,F ref as TFlarak)
     MinIY = YWindow.FirstIndex
     MaxIY = YWindow.LastIndex
     if MinIX > MaxIX or MinIY > MaxIY then exitfunction FALSE
+    // Do not pay for a complete mask on the first relevant pair.
+    // The second relevant pair for this exact pose builds it lazily.
+    if ExplosionRasterPoseMatches(Cache,F)
+        if Cache.Built = FALSE then ExplosionRasterBuild(Cache,F,BaseIX,FullMaxIX,BaseIY,FullMaxIY)
+        if ExplosionRasterSamplesHit(E,Cache,XWindow,YWindow) then exitfunction TRUE
+        exitfunction FALSE
+    endif
+    ExplosionRasterRememberPose(Cache,F)
+    FlarakPreparePointGeometry(F,G)
+    if G.Active = FALSE then exitfunction FALSE
     // Four disjoint 4px sublattices exactly partition the old 2px raster.
     // First try the coarse grid. A miss is never final until all remaining
     // points have been checked. Keep independent witnesses across passes.
@@ -1262,6 +1386,13 @@ function ExplosionAreaFlarakHits(E ref as TExplosion,F ref as TFlarak)
         next GridX
     next PassIndex
 endfunction FALSE
+
+// Standalone callers use the original single-pair adaptive path.
+function ExplosionAreaFlarakHits(E ref as TExplosion,F ref as TFlarak)
+    local Cache as TExplosionFlarakRasterCache
+    local Found as integer
+    Found = ExplosionAreaFlarakHitsCached(E,F,Cache)
+endfunction Found
 
 function ExplosionFlarakHits(E ref as TExplosion,F ref as TFlarak,World ref as TWorld)
     local R as float
@@ -1476,6 +1607,7 @@ function ExplosionCollideFlaraks(ExplosionList ref as TExplosionList,Game ref as
     local Impact as TPosition
     local PerfKind as integer
     local Found as integer
+    local RasterCaches as TExplosionFlarakRasterCache[-1]
     for i = 0 to ExplosionList.Explosion.Length
         if ExplosionActiveArea(ExplosionList.Explosion[i])
             R = ExplosionList.Explosion[i].ObjectData.Radius
@@ -1491,7 +1623,13 @@ function ExplosionCollideFlaraks(ExplosionList ref as TExplosionList,Game ref as
                     if FlarakList[k].Enabled = TRUE and FlarakList[k].Destroyed = FALSE
                         if ExplosionHitEligible(ExplosionList.Explosion[i],DAMAGE_OBJECT_FLARAK,FlarakList[k].FlameTargetId,0,Now)
                             if FramePerfActive = TRUE then DetailPerfBlastChecks[PerfKind] = DetailPerfBlastChecks[PerfKind]+1
-                            Found = ExplosionFlarakHits(ExplosionList.Explosion[i],FlarakList[k],Game.World)
+                            if ExplosionList.Explosion[i].Profile.DamageMode = EXPLOSION_MODE_WAVE
+                                Found = ExplosionFlarakHits(ExplosionList.Explosion[i],FlarakList[k],Game.World)
+                            else
+                                // Per-pass, per-slot lifetime: no persistent stale masks.
+                                if RasterCaches.Length < FlarakList.Length then RasterCaches.Length = FlarakList.Length
+                                Found = ExplosionAreaFlarakHitsCached(ExplosionList.Explosion[i],FlarakList[k],RasterCaches[k])
+                            endif
                             if Found
                                 if FramePerfActive = TRUE then DetailPerfBlastHits[PerfKind] = DetailPerfBlastHits[PerfKind]+1
                                 if ExplosionAcceptHit(ExplosionList.Explosion[i],DAMAGE_OBJECT_FLARAK,FlarakList[k].FlameTargetId,0,Now)

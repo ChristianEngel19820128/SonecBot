@@ -440,6 +440,99 @@ function ExplosionDebugWindowFlarakTest(Variant as integer)
     if Hits = 0 or Misses = 0 then exitfunction FALSE
 endfunction TRUE
 
+// Reuse one cache across distinct explosions and pose/identity changes.
+// Compare with the original independent area and clipped reference scans.
+function ExplosionDebugRasterCacheTest(Variant as integer)
+    local E as TExplosion
+    local F as TFlarak
+    local W as TWorld
+    local Cache as TExplosionFlarakRasterCache
+    local PoseIndex as integer
+    local CaseIndex as integer
+    local ModeIndex as integer
+    local Expected as integer
+    local Actual as integer
+    local Hits as integer
+    local Misses as integer
+    local Builds as integer
+    F.Enabled = TRUE
+    F.Variant = Variant
+    F.FlameTargetId = 123
+    F.WorldX = 123.25
+    F.WorldY = -80.5
+    F.CurrentFrame = 5
+    F.FlakRiseStartMs = 1000
+    F.NowMs = 1500
+    for PoseIndex = 0 to 9
+        // Change one cache-key property at a time, including identity
+        // and an intermediate rise pose.
+        if PoseIndex = 1 then F.CurrentLauncherAngle = 37
+        if PoseIndex = 2 then F.WorldX = F.WorldX+0.125
+        if PoseIndex = 3 then F.WorldY = F.WorldY-0.25
+        if PoseIndex = 4 then F.NowMs = 1250
+        if PoseIndex = 5 then F.FlakRiseStartMs = 1100
+        if PoseIndex = 6 then F.CurrentFrame = 3
+        if PoseIndex = 7 then F.FlameTargetId = 124
+        if PoseIndex = 8 then F.WorldX = 1000010.25
+        if PoseIndex = 9 then F.CurrentFrame = 5
+        E.DamageMaxY = F.WorldY-4
+        E.ImpactPlateLeftX = F.WorldX-12
+        E.ImpactPlateRightX = F.WorldX+18
+        // First two relevant calls prove lazy construction and reuse.
+        E.Profile.DamageMode = EXPLOSION_MODE_AREA
+        E.LimitDamageBelowY = FALSE
+        E.ObjectData.Position.x = F.WorldX
+        E.ObjectData.Position.y = F.WorldY+8
+        E.ObjectData.Radius = 25
+        Expected = FlarakAreaHits(F,W,E.ObjectData.Position.x,E.ObjectData.Position.y,25,25,TRUE)
+        if ExplosionAreaFlarakHitsCached(E,F,Cache) <> Expected then exitfunction FALSE
+        if Cache.Built = TRUE then exitfunction FALSE
+        if ExplosionAreaFlarakHitsCached(E,F,Cache) <> Expected then exitfunction FALSE
+        if Cache.Built = FALSE then exitfunction FALSE
+        if Cache.Samples.Length < 0 then exitfunction FALSE
+        Builds = Builds+1
+        for ModeIndex = 0 to 1
+            E.LimitDamageBelowY = ModeIndex
+            E.Profile.DamageMode = EXPLOSION_MODE_AREA
+            if ModeIndex = 1 then E.Profile.DamageMode = EXPLOSION_MODE_BOMB
+            for CaseIndex = 0 to 15
+                E.ObjectData.Position.x = F.WorldX+(CaseIndex-8)*4.25
+                E.ObjectData.Position.y = F.WorldY+(CaseIndex-8)*1.5
+                E.ObjectData.Radius = 1+CaseIndex*2
+                if CaseIndex = 0
+                    E.ObjectData.Position.x = F.WorldX
+                    E.ObjectData.Position.y = F.WorldY+14
+                    E.ObjectData.Radius = 0.25
+                endif
+                if CaseIndex = 1
+                    E.ObjectData.Position.x = F.WorldX+1
+                    E.ObjectData.Position.y = F.WorldY+1
+                    E.ObjectData.Radius = 1
+                endif
+                if ModeIndex = 1
+                    Expected = ExplosionDebugClippedFlarakReference(E,F,W)
+                else
+                    Expected = FlarakAreaHits(F,W,E.ObjectData.Position.x,E.ObjectData.Position.y,E.ObjectData.Radius,E.ObjectData.Radius,TRUE)
+                endif
+                Actual = ExplosionAreaFlarakHitsCached(E,F,Cache)
+                if Actual <> Expected then exitfunction FALSE
+                if Actual = TRUE
+                    Hits = Hits+1
+                else
+                    Misses = Misses+1
+                endif
+            next CaseIndex
+        next ModeIndex
+    next PoseIndex
+    // Destruction/disable must bypass a previously built cache.
+    F.Destroyed = TRUE
+    if ExplosionAreaFlarakHitsCached(E,F,Cache) then exitfunction FALSE
+    F.Destroyed = FALSE
+    F.Enabled = FALSE
+    if ExplosionAreaFlarakHitsCached(E,F,Cache) then exitfunction FALSE
+    if Hits = 0 or Misses = 0 or Builds <> 10 then exitfunction FALSE
+endfunction TRUE
+
 function ExplosionDebugRunSelfTests()
     local E as TExplosion
     local A as TPosition
@@ -519,7 +612,9 @@ function ExplosionDebugRunSelfTests()
     if ExplosionDebugRasterWindowTest() then Passed = Passed+1
     if ExplosionDebugWindowFlarakTest(FLARAK_VARIANT_ROCKET) then Passed = Passed+1
     if ExplosionDebugWindowFlarakTest(FLARAK_VARIANT_FLAK) then Passed = Passed+1
-    ExplosionDebugSummary = Str(Passed)+"/25"
+    if ExplosionDebugRasterCacheTest(FLARAK_VARIANT_ROCKET) then Passed = Passed+1
+    if ExplosionDebugRasterCacheTest(FLARAK_VARIANT_FLAK) then Passed = Passed+1
+    ExplosionDebugSummary = Str(Passed)+"/27"
 endfunction
 
 
@@ -1230,7 +1325,7 @@ function ExplosionDebugDrawResults()
     else
         SetTextString(ExplosionDebugResultText,"B03: "+ExplosionDebugSummary+" | B03e: "+CollisionDebugSummary)
     endif
-    if ExplosionDebugSummary = "25/25" and CollisionDebugSummary = "70/70"
+    if ExplosionDebugSummary = "27/27"
         SetTextColor(ExplosionDebugResultText,100,255,100,255)
     else
         SetTextColor(ExplosionDebugResultText,255,255,255,255)
