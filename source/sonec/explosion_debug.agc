@@ -311,6 +311,10 @@ function CollisionDebugRunSelfTests()
     local SavedTime as float
     local SavedApplied as integer
     local M as TMine
+    local F as TFlarak
+    local W as TWorld
+    local SavedFlarak as TFlarak[-1]
+    SavedFlarak = ProjectileFlarakPose
     Saved = ProjectileBoxPose
     SavedStart = ProjectileBoxStartMs
     SavedEnd = ProjectileBoxEndMs
@@ -449,6 +453,43 @@ function CollisionDebugRunSelfTests()
     D.x = -90
     Entry = CollisionMovingBoxEntry(A,A,100,200,C,D,0,0,DAMAGE_OBJECT_CHEST,999999,0,Contact)
     if abs(Entry-0.45) < 0.001 then Passed = Passed+1
+    // 25-36: analytic circle/rectangle and half-disk geometry, then
+    // production pose and continuous time sampling. No live sprite needed.
+    if FlarakCircleRectLocalHits(8,0,6,3,2) then Passed = Passed+1
+    if FlarakCircleRectLocalHits(8.1,0,6,3,2) = FALSE then Passed = Passed+1
+    if FlarakCircleRectLocalHits(7,4,6,3,1) = FALSE then Passed = Passed+1
+    if FlarakCircleHalfDiskHits(0,-16,15,1) then Passed = Passed+1
+    if FlarakCircleHalfDiskHits(0,2,15,1) = FALSE then Passed = Passed+1
+    if FlarakCircleHalfDiskHits(0,1,15,1) then Passed = Passed+1
+    if FlarakCircleHalfDiskHits(16,1,15,1.5) then Passed = Passed+1
+    F.Enabled = TRUE
+    F.FlameTargetId = 999999
+    F.CurrentFrame = 2
+    if FlarakCircleHits(F,8,13,2) then Passed = Passed+1
+    F.CurrentFrame = 5
+    F.CurrentLauncherAngle = 90
+    if FlarakCircleHits(F,0,-18,1) then Passed = Passed+1
+    F.CurrentLauncherAngle = 0
+    ProjectileFlarakPose.Length = -1
+    ProjectileFlarakPose.Insert(F)
+    A.x = -50
+    A.y = -6
+    B.x = 50
+    B.y = -6
+    Entry = CollisionFlarakEntry(A,B,100,200,2,2,F,W,Contact,TRUE)
+    if Entry >= 0.30 and Entry <= 0.33 then Passed = Passed+1
+    A.y = -20
+    B.y = -20
+    Entry = CollisionFlarakEntry(A,B,100,200,2,2,F,W,Contact,TRUE)
+    if Entry < 0 then Passed = Passed+1
+    F.CurrentFrame = 1
+    ProjectileFlarakPose.Length = -1
+    ProjectileFlarakPose.Insert(F)
+    A.y = 0
+    B.y = 0
+    Entry = CollisionFlarakEntry(A,B,100,200,2,2,F,W,Contact,TRUE)
+    if Entry < 0 then Passed = Passed+1
+    ProjectileFlarakPose = SavedFlarak
     ProjectileBoxPose = Saved
     ProjectileBoxStartMs = SavedStart
     ProjectileBoxEndMs = SavedEnd
@@ -459,7 +500,7 @@ function CollisionDebugRunSelfTests()
     ProjectileEventZone = SavedZone
     ProjectileEventTime = SavedTime
     ProjectileEventApplied = SavedApplied
-    CollisionDebugSummary = Str(Passed)+"/24"
+    CollisionDebugSummary = Str(Passed)+"/36"
 endfunction
 
 
@@ -492,7 +533,7 @@ function ExplosionDebugDrawResults()
     else
         SetTextString(ExplosionDebugResultText,"B03: "+ExplosionDebugSummary+" | B03e: "+CollisionDebugSummary)
     endif
-    if ExplosionDebugSummary = "18/18" and CollisionDebugSummary = "24/24"
+    if ExplosionDebugSummary = "18/18" and CollisionDebugSummary = "36/36"
         SetTextColor(ExplosionDebugResultText,100,255,100,255)
     else
         SetTextColor(ExplosionDebugResultText,255,255,255,255)

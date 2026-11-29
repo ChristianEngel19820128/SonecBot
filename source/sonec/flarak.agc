@@ -1117,6 +1117,68 @@ function FlarakPointInRotatedRect(PX as float,PY as float,CX as float,CY as floa
     if Abs(LX) <= HalfW and Abs(LY) <= HalfH then Hit = TRUE
 endfunction Hit
 
+// Exact distance to a rectangle in its local coordinate system.
+function FlarakCircleRectLocalHits(X as float,Y as float,HW as float,HH as float,R as float)
+    local DX as float
+    local DY as float
+    DX = abs(X)-HW
+    DY = abs(Y)-HH
+    if DX < 0 then DX = 0
+    if DY < 0 then DY = 0
+    if DX*DX+DY*DY <= R*R then exitfunction TRUE
+endfunction FALSE
+
+// Circle versus the upper, screen-facing half of a filled disk.
+// Above its diameter, nearest point lies on/in the full disk; below it,
+// the nearest point is on the finite horizontal diameter segment.
+function FlarakCircleHalfDiskHits(X as float,Y as float,DiskR as float,R as float)
+    local DX as float
+    local SumR as float
+    if Y <= 0
+        SumR = DiskR+R
+        if X*X+Y*Y <= SumR*SumR then exitfunction TRUE
+        exitfunction FALSE
+    endif
+    DX = abs(X)-DiskR
+    if DX < 0 then DX = 0
+    if DX*DX+Y*Y <= R*R then exitfunction TRUE
+endfunction FALSE
+
+// Circle at one interpolated pose. Same three shapes as FlarakPointHits,
+// but direct closest-point distances instead of spatial raster sampling.
+function FlarakCircleHits(F ref as TFlarak,CX as float,CY as float,R as float)
+    local X as float
+    local Y as float
+    local StemHalf as float
+    local Angle as float
+    local C as float
+    local S as float
+    local RiseProgress as float
+    local OffsetY as float
+    if F.Enabled = FALSE or F.Destroyed = TRUE or F.CurrentFrame <= 1 then exitfunction FALSE
+    if R < 0 then exitfunction FALSE
+    X = CX-F.WorldX
+    Y = CY-F.WorldY
+    // All component points lie within 26px of the pivot for current
+    // dimensions: stem <17, launcher <19, half-disk <=11+15.
+    if X*X+Y*Y > (27+R)*(27+R) then exitfunction FALSE
+    StemHalf = (F.CurrentFrame-1)*1.75
+    if FlarakCircleRectLocalHits(X,Y-15+StemHalf,6,StemHalf,R) then exitfunction TRUE
+    if F.CurrentFrame <> 5 then exitfunction FALSE
+    Angle = F.CurrentLauncherAngle
+    if F.Variant = FLARAK_VARIANT_FLAK then Angle = -Angle
+    C = cos(Angle)
+    S = sin(Angle)
+    if FlarakCircleRectLocalHits(X*C+Y*S,-X*S+Y*C,17,7,R) then exitfunction TRUE
+    if F.Variant = FLARAK_VARIANT_FLAK and ProtoFlarak.FlakSprite > 0
+        RiseProgress = (F.NowMs-F.FlakRiseStartMs)*1.0/FLARAK_FLAK_RISE_MS
+        if RiseProgress < 0 then RiseProgress = 0
+        if RiseProgress > 1 then RiseProgress = 1
+        OffsetY = FLARAK_FLAK_FINAL_OFFSET_Y+FLARAK_FLAK_RISE_PX*(1.0-RiseProgress)+11
+        if FlarakCircleHalfDiskHits(X+OffsetY*S,Y-OffsetY*C,15,R) then exitfunction TRUE
+    endif
+endfunction FALSE
+
 // Conservative area overlap using samples over a source circle or AABB.
 // Reuses the precise point shapes, never the protected silo sprite.
 function FlarakAreaHits(F ref as TFlarak,World ref as TWorld,CX as float,CY as float,HalfW as float,HalfH as float,IsCircle as integer)

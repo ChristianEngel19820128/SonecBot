@@ -508,6 +508,7 @@ function CollisionFlarakEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1
     local BestD as float
     local Dist as float
     local Entry as float
+    local BroadR as float
     if F.Enabled = FALSE or F.Destroyed = TRUE then exitfunction -1.0
     Old = F
     Slot = -1
@@ -532,7 +533,9 @@ function CollisionFlarakEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1
     P.y = Old.WorldY
     Q.x = F.WorldX
     Q.y = F.WorldY
-    if CollisionBroadRadiusPossible(A0,A1,P,Q,73.0+HW+HH) = FALSE then exitfunction -1.0
+    BroadR = 73.0+HW+HH
+    if Circle = TRUE then BroadR = 27.0+HW
+    if CollisionBroadRadiusPossible(A0,A1,P,Q,BroadR) = FALSE then exitfunction -1.0
     U0 = 1
     U1 = 1
     if AT1 > AT0
@@ -562,12 +565,13 @@ function CollisionFlarakEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1
     Travel = Travel+abs(F.NowMs-Old.NowMs)*1.0*FLARAK_FLAK_RISE_PX/FLARAK_FLAK_RISE_MS
     Steps = ceil(Travel/1.0)
     if Steps < 1 then Steps = 1
+    // Constant state fields are copied once; only geometry changes per sample.
+    Pose = F
     for k = 0 to Steps
         U = U0+(U1-U0)*k/Steps
         TimeMs = T0+(T1-T0)*k/Steps
         V = 1
         if ProjectileBoxEndMs > ProjectileBoxStartMs then V = (TimeMs-ProjectileBoxStartMs)/(ProjectileBoxEndMs-ProjectileBoxStartMs)
-        Pose = F
         Pose.WorldX = Old.WorldX+(F.WorldX-Old.WorldX)*V
         Pose.WorldY = Old.WorldY+(F.WorldY-Old.WorldY)*V
         Pose.CurrentLauncherAngle = Old.CurrentLauncherAngle+AngleDelta*V
@@ -576,7 +580,7 @@ function CollisionFlarakEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1
         P = CollisionPositionAt(A0,A1,U)
         Found = FALSE
         if Circle = TRUE
-            if FlarakAreaHits(Pose,World,P.x,P.y,HW,HW,TRUE) then Found = TRUE
+            if FlarakCircleHits(Pose,P.x,P.y,HW) then Found = TRUE
         else
         if HW = 0 and HH = 0
             if FlarakPointHits(Pose,World,P.x,P.y)
