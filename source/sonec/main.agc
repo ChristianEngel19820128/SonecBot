@@ -304,6 +304,7 @@ repeat
                 DiagnosticStressCycle(Game,CurrentNow)
             endif
             if GetKeyPressed(KEY_V) = 1 then DiagnosticBaseCycle(Game,CurrentNow)
+            if GetKeyPressed(KEY_K) = 1 and DiagnosticBaseLevel = 3 then DiagnosticBaseSmokeCycle(Game,CurrentNow)
             if GetKeyPressed(KEY_1) = 1 and DiagnosticBaseLevel = 0 then FramePerfToggle()
             if GetKeyPressed(KEY_2) = 1 then ExplosionDebugVisible = 1-ExplosionDebugVisible
             if GetKeyPressed(KEY_3) = 1 then ExplosionDebugStartSelfTests()

@@ -50,6 +50,97 @@ global SmokeLoadedCount as integer
 global SmokeSessionID as integer
 global SmokeVisualSeed as integer
 
+// V3-only experiment: 0 old smoke images, 1 exact cloud textures,
+// 2 same cloud textures with a quantized transform pool.
+global SmokeExperimentMode as integer
+global SmokeExperimentFailed as integer
+global SmokeExperimentCount as integer
+global SmokeExperimentPoolCount as integer
+global SmokeExperimentBuildMs as integer
+global SmokeCloudSprites as integer[-1]
+global SmokeCloudNative as float[-1]
+global SmokeCloudPivotX as float[-1]
+global SmokeCloudPivotY as float[-1]
+global SmokeCloudPools as TSpriteTransformPool[-1]
+
+function SmokeExperimentClear()
+    local k as integer
+    for k = 0 to SmokeCloudSprites.Length
+        if SmokeCloudSprites[k] > 0 then DeleteSprite(SmokeCloudSprites[k])
+    next k
+    for k = 0 to SmokeCloudPools.Length
+        SpriteTransformPoolClear(SmokeCloudPools[k])
+    next k
+    SmokeCloudSprites.Length = -1
+    SmokeCloudPools.Length = -1
+    SmokeCloudNative.Length = -1
+    SmokeCloudPivotX.Length = -1
+    SmokeCloudPivotY.Length = -1
+    SmokeExperimentMode = 0
+    SmokeExperimentFailed = FALSE
+    SmokeExperimentCount = 0
+    SmokeExperimentPoolCount = 0
+    SmokeExperimentBuildMs = 0
+endfunction
+
+function SmokeExperimentSet(ProtoCloud ref as TProtoCloud,ModeIndex as integer)
+    local k as integer
+    local j as integer
+    local ImageID as integer
+    local SpriteID as integer
+    local StartMs as integer
+    SmokeExperimentClear()
+    if ModeIndex = 0 then exitfunction
+    StartMs = GetMilliseconds()
+    SmokeCloudSprites.Length = ProtoCloud.AnimCloud.Length
+    SmokeCloudNative.Length = ProtoCloud.AnimCloud.Length
+    SmokeCloudPivotX.Length = ProtoCloud.AnimCloud.Length
+    SmokeCloudPivotY.Length = ProtoCloud.AnimCloud.Length
+    if ModeIndex = 2 then SmokeCloudPools.Length = ProtoCloud.AnimCloud.Length
+    for k = 0 to ProtoCloud.AnimCloud.Length
+        ImageID = ProtoCloud.AnimCloud[k].Image.ID
+        if ImageID <= 0
+            SmokeExperimentClear()
+            SmokeExperimentFailed = TRUE
+            exitfunction
+        endif
+        SpriteID = CreateSprite(ImageID)
+        if SpriteID <= 0
+            SmokeExperimentClear()
+            SmokeExperimentFailed = TRUE
+            exitfunction
+        endif
+        SmokeCloudSprites[k] = SpriteID
+        SmokeCloudNative[k] = GetImageWidth(ImageID)
+        if GetImageHeight(ImageID) > SmokeCloudNative[k] then SmokeCloudNative[k] = GetImageHeight(ImageID)
+        if SmokeCloudNative[k] <= 0
+            SmokeExperimentClear()
+            SmokeExperimentFailed = TRUE
+            exitfunction
+        endif
+        SmokeCloudPivotX[k] = GetSpriteWidth(SpriteID)*0.5
+        SmokeCloudPivotY[k] = GetSpriteHeight(SpriteID)*0.5
+        if ModeIndex = 2
+            if SpriteTransformPoolBuild(SmokeCloudPools[k],ImageID,5,2,10,5,43,12) = FALSE
+                SmokeExperimentClear()
+                SmokeExperimentFailed = TRUE
+                exitfunction
+            endif
+            for j = 0 to SmokeCloudPools[k].SpriteIDs.Length
+                if SmokeCloudPools[k].SpriteIDs[j] > 0 then SmokeExperimentPoolCount = SmokeExperimentPoolCount+1
+            next j
+        endif
+        SmokeExperimentCount = SmokeExperimentCount+1
+    next k
+    if SmokeExperimentCount <= 0
+        SmokeExperimentClear()
+        SmokeExperimentFailed = TRUE
+        exitfunction
+    endif
+    SmokeExperimentMode = ModeIndex
+    SmokeExperimentBuildMs = GetMilliseconds()-StartMs
+endfunction
+
 // Dedicated 16-bit full-period visual PRNG, with exact integer intermediates
 // below 2^24. It never advances AGK's gameplay Random() sequence.
 function SmokeRandomInt(MinValue as integer,MaxValue as integer)
@@ -134,7 +225,11 @@ function SmokeInsertParticle(Position as TPosition,CarrierY as float,Now as inte
     local i as integer
     if SmokeLoadedCount <= 0 then exitfunction
     P.Enabled = TRUE
-    P.ImageIndex = SmokeRandomInt(0,SmokeLoadedCount-1)
+    if SmokeExperimentMode > 0
+        P.ImageIndex = SmokeRandomInt(0,SmokeExperimentCount-1)
+    else
+        P.ImageIndex = SmokeRandomInt(0,SmokeLoadedCount-1)
+    endif
     P.BirthMs = Now
     P.LifetimeMs = SmokeRandomInt(SMOKE_LIFE_MIN_MS,SMOKE_LIFE_MAX_MS)
     P.Origin = Position
@@ -211,19 +306,31 @@ function SmokeDrawAll(World ref as TWorld)
     local DrawScale as float
     local DrawAlpha as integer
     local ImageIndex as integer
+    local PoolSpriteID as integer
     for i = 0 to SmokeParticles.Length
         if SmokeParticles[i].Enabled = TRUE
             ImageIndex = SmokeParticles[i].ImageIndex
             SpriteID = SmokeSprites[ImageIndex]
             DrawSize = SmokeParticles[i].InitialSize*(1.0-(1.0-SMOKE_END_SIZE_FACTOR)*SmokeParticles[i].AgeFraction)
             DrawAlpha = Floor(SmokeParticles[i].InitialAlpha*(1.0-SmokeParticles[i].AgeFraction))
-            DrawScale = DrawSize/SmokeSpriteNativeSize[ImageIndex]
-            // Absolute scale, then final centered pivot. The previous
-            // draw already left a centered pivot; final position is set
-            // explicitly below. Preserve source aspect ratio.
-            SetSpriteScaleByOffset(SpriteID,DrawScale,DrawScale)
-            SetSpriteOffset(SpriteID,SmokeSpritePivotX[ImageIndex]*DrawScale,SmokeSpritePivotY[ImageIndex]*DrawScale)
-            SetSpriteAngle(SpriteID,SmokeParticles[i].Angle)
+            if SmokeExperimentMode > 0
+                PoolSpriteID = 0
+                if SmokeExperimentMode = 2 then PoolSpriteID = SpriteTransformPoolPick(SmokeCloudPools[ImageIndex],DrawSize,SmokeParticles[i].Angle)
+                if PoolSpriteID > 0
+                    SpriteID = PoolSpriteID
+                else
+                    SpriteID = SmokeCloudSprites[ImageIndex]
+                    DrawScale = DrawSize/SmokeCloudNative[ImageIndex]
+                    SetSpriteScaleByOffset(SpriteID,DrawScale,DrawScale)
+                    SetSpriteOffset(SpriteID,SmokeCloudPivotX[ImageIndex]*DrawScale,SmokeCloudPivotY[ImageIndex]*DrawScale)
+                    SetSpriteAngle(SpriteID,SmokeParticles[i].Angle)
+                endif
+            else
+                DrawScale = DrawSize/SmokeSpriteNativeSize[ImageIndex]
+                SetSpriteScaleByOffset(SpriteID,DrawScale,DrawScale)
+                SetSpriteOffset(SpriteID,SmokeSpritePivotX[ImageIndex]*DrawScale,SmokeSpritePivotY[ImageIndex]*DrawScale)
+                SetSpriteAngle(SpriteID,SmokeParticles[i].Angle)
+            endif
             SetSpriteColor(SpriteID,55+random(0,55),125,55+random(0,55),DrawAlpha)
             SetSpritePositionByOffset(SpriteID,SmokeParticles[i].Position.x-World.Position.x,SmokeParticles[i].Position.y-World.Position.y)
             DrawSprite(SpriteID)

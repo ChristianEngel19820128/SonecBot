@@ -112,8 +112,89 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
+// Shared direct-index transform pool. All variants reference one loaded
+// image; no resampled images, physics, or automatic rendering.
+type TSpriteTransformPool
+    SpriteIDs as integer[-1]
+    FirstSize as float
+    FineStep as float
+    FineLastIndex as integer
+    CoarseStep as float
+    SizeLastIndex as integer
+    AngleStep as float
+    AngleCount as integer
+    NativeSize as float
+endtype
 
+function SpriteTransformPoolClear(Pool ref as TSpriteTransformPool)
+    local k as integer
+    for k = 0 to Pool.SpriteIDs.Length
+        if Pool.SpriteIDs[k] > 0 then DeleteSprite(Pool.SpriteIDs[k])
+    next k
+    Pool.SpriteIDs.Length = -1
+endfunction
 
+function SpriteTransformPoolBuild(Pool ref as TSpriteTransformPool,ImageID as integer,FirstSize as float,FineStep as float,FineLastIndex as integer,CoarseStep as float,SizeLastIndex as integer,AngleCount as integer)
+    local SizeIndex as integer
+    local AngleIndex as integer
+    local SlotIndex as integer
+    local SpriteID as integer
+    local PixelSize as float
+    local ScaleValue as float
+    local PivotX as float
+    local PivotY as float
+    SpriteTransformPoolClear(Pool)
+    if ImageID <= 0 or FirstSize <= 0 or FineStep <= 0 or CoarseStep <= 0 or FineLastIndex < 0 or SizeLastIndex < FineLastIndex or AngleCount <= 0 then exitfunction FALSE
+    Pool.NativeSize = GetImageWidth(ImageID)
+    if GetImageHeight(ImageID) > Pool.NativeSize then Pool.NativeSize = GetImageHeight(ImageID)
+    if Pool.NativeSize <= 0 then exitfunction FALSE
+    Pool.FirstSize = FirstSize
+    Pool.FineStep = FineStep
+    Pool.FineLastIndex = FineLastIndex
+    Pool.CoarseStep = CoarseStep
+    Pool.SizeLastIndex = SizeLastIndex
+    Pool.AngleCount = AngleCount
+    Pool.AngleStep = 360.0/AngleCount
+    Pool.SpriteIDs.Length = (SizeLastIndex+1)*AngleCount-1
+    for SizeIndex = 0 to SizeLastIndex
+        PixelSize = FirstSize+SizeIndex*FineStep
+        if SizeIndex > FineLastIndex then PixelSize = FirstSize+FineLastIndex*FineStep+(SizeIndex-FineLastIndex)*CoarseStep
+        // Never upscale a pooled sprite. Out-of-range draws use exact path.
+        if PixelSize <= Pool.NativeSize
+            ScaleValue = PixelSize/Pool.NativeSize
+            for AngleIndex = 0 to AngleCount-1
+                SpriteID = CreateSprite(ImageID)
+                if SpriteID <= 0
+                    SpriteTransformPoolClear(Pool)
+                    exitfunction FALSE
+                endif
+                SlotIndex = SizeIndex*AngleCount+AngleIndex
+                Pool.SpriteIDs[SlotIndex] = SpriteID
+                PivotX = GetSpriteWidth(SpriteID)*0.5
+                PivotY = GetSpriteHeight(SpriteID)*0.5
+                SetSpriteScaleByOffset(SpriteID,ScaleValue,ScaleValue)
+                SetSpriteOffset(SpriteID,PivotX*ScaleValue,PivotY*ScaleValue)
+                SetSpriteAngle(SpriteID,AngleIndex*Pool.AngleStep)
+            next AngleIndex
+        endif
+    next SizeIndex
+endfunction TRUE
 
-
-
+function SpriteTransformPoolPick(Pool ref as TSpriteTransformPool,PixelSize as float,AngleDegrees as float)
+    local SizeIndex as integer
+    local AngleIndex as integer
+    local FineEnd as float
+    local SlotIndex as integer
+    if Pool.SpriteIDs.Length < 0 or PixelSize < Pool.FirstSize or PixelSize > Pool.NativeSize then exitfunction 0
+    FineEnd = Pool.FirstSize+Pool.FineLastIndex*Pool.FineStep
+    if PixelSize <= FineEnd
+        SizeIndex = Floor((PixelSize-Pool.FirstSize)/Pool.FineStep+0.5)
+    else
+        if PixelSize > FineEnd+(Pool.SizeLastIndex-Pool.FineLastIndex)*Pool.CoarseStep then exitfunction 0
+        SizeIndex = Pool.FineLastIndex+Floor((PixelSize-FineEnd)/Pool.CoarseStep+0.5)
+    endif
+    AngleIndex = Floor(AngleDegrees/Pool.AngleStep+0.5)
+    AngleIndex = AngleIndex-Pool.AngleCount*Floor(AngleIndex*1.0/Pool.AngleCount)
+    SlotIndex = SizeIndex*Pool.AngleCount+AngleIndex
+    if SlotIndex < 0 or SlotIndex > Pool.SpriteIDs.Length then exitfunction 0
+endfunction Pool.SpriteIDs[SlotIndex]

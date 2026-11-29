@@ -1987,6 +1987,7 @@ function DiagnosticBaseResetRound()
 endfunction
 
 function DiagnosticBaseLeave()
+    SmokeExperimentClear()
     DiagnosticBaseLevel = 0
     RenderCloudHidden = DiagnosticBasePreviousCloud
     RenderSkyHidden = DiagnosticBasePreviousSky
@@ -2026,6 +2027,14 @@ function DiagnosticBaseCycle(Game ref as TGame,Now as integer)
         RenderPerfResetLayers()
         DiagnosticBaseRestart(Game,Now)
     endif
+endfunction
+
+function DiagnosticBaseSmokeCycle(Game ref as TGame,Now as integer)
+    local ModeIndex as integer
+    ModeIndex = Mod(SmokeExperimentMode+1,3)
+    SmokeExperimentSet(Game.ProtoCloud,ModeIndex)
+    RenderParticlesHidden = FALSE
+    DiagnosticBaseRestart(Game,Now)
 endfunction
 
 function DiagnosticBaseRenderToggle(Game ref as TGame,Now as integer,Kind as integer)
@@ -2230,8 +2239,15 @@ function DiagnosticNumberBankDraw()
         LabelText = "BASE "+Str(DiagnosticBaseLevel)+"/3 "+StatusText
         if DiagnosticBaseLevel = 1 then LabelText = LabelText+" | sky"
         if DiagnosticBaseLevel = 2 then LabelText = LabelText+" | 30 clouds"
-        if DiagnosticBaseLevel = 3 then LabelText = LabelText+" | 3 smoke + 2 jet"
-        LabelText = LabelText+" | 9/0/N/C A/B restart | V next/off"
+        if DiagnosticBaseLevel = 3
+            LabelText = LabelText+" | smoke original"
+            if SmokeExperimentMode = 1 then LabelText = "BASE 3/3 "+StatusText+" | cloud exact"
+            if SmokeExperimentMode = 2 then LabelText = "BASE 3/3 "+StatusText+" | pool "+Str(SmokeExperimentPoolCount)+" build "+Str(SmokeExperimentBuildMs)+"ms"
+            if SmokeExperimentFailed = TRUE then LabelText = "BASE 3/3 "+StatusText+" | POOL/ASSET FAILED"
+            LabelText = LabelText+" | K next | N draw | V off"
+        else
+            LabelText = LabelText+" | 9/0/N/C A/B restart | V next/off"
+        endif
     endif
     if LabelText <> DiagnosticStressHudString
         SetTextString(DiagnosticNumberBankText,LabelText)
