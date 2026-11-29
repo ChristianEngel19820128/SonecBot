@@ -318,6 +318,8 @@ function GameDo(Game ref as TGame,Now as integer)
 
 	local FlarakChance as integer
 	local WalkerChance as integer
+    local TowerActive as integer
+    local PlateActive as integer
 	local Index as integer
 	local i as integer
     Game.TouchdownNowMs = Now
@@ -358,32 +360,52 @@ function GameDo(Game ref as TGame,Now as integer)
 	
 	
 	if FramePerfActive = TRUE then DetailPerfStart(0)
-	if TowerCountAll(Game.TowerList) < 15
+	TowerActive = TowerCountAll(Game.TowerList)
+    if FramePerfActive = TRUE then DetailPerfTowerActive = TowerActive
+	if TowerActive < 15
 		if random(0,10000) < 75
+			if FramePerfActive = TRUE then DetailPerfStart(13)
 			TowerAdd(Game.TowerList,Game.ProtoTower,Game.World,Now)
+			if FramePerfActive = TRUE then DetailPerfEnd(13)
 		endif
 	endif
 	
+	if FramePerfActive = TRUE then DetailPerfStart(14)
 	TowerMoveAll(Game.TowerList,Game.World,Now)
 	TowerCheckAll(Game.TowerList,Game.ProtoTower)
+	if FramePerfActive = TRUE then DetailPerfEnd(14)
 		
-	if PlateCountAll(Game.PlateList) < 10
+	PlateActive = PlateCountAll(Game.PlateList)
+    if FramePerfActive = TRUE then DetailPerfPlateActive = PlateActive
+	if PlateActive < 10
 		if random(0,10000) < 35
+			if FramePerfActive = TRUE then DetailPerfStart(15)
 			Index = PlateAdd(Game.PlateList,Game.ProtoPlate,Game.World,Now)
+			if FramePerfActive = TRUE then DetailPerfEnd(15)
 			if Index >= 0
+				if FramePerfActive = TRUE then DetailPerfStart(16)
 				ChestAdd(Game.ChestList,Game.ProtoChest,Game.World,Game.PlateList.Plate[Index],Index,Now)
+				if FramePerfActive = TRUE then DetailPerfEnd(16)
                 // Smaller platforms favor Flak/Flarak; larger ones favor walkers.
                 // Chance: 70% at 100px, 35% at 200px, 17.5% at 400px.
                 FlarakChance = 700000 / (Game.PlateList.Plate[Index].ObjectData.Size.Width * 0.25)
                 if FlarakChance > 7000 then FlarakChance = 7000
-                if random(0,10000) < FlarakChance then FlarakSpawn(Game.PlateList,Game.ChestList,Index,Now)
+                if random(0,10000) < FlarakChance
+                    if FramePerfActive = TRUE then DetailPerfStart(17)
+                    FlarakSpawn(Game.PlateList,Game.ChestList,Index,Now)
+                    if FramePerfActive = TRUE then DetailPerfEnd(17)
+                endif
+                if FramePerfActive = TRUE then DetailPerfStart(18)
                 JumppodSpawnOnPlate(Game,Index,Now)
+                if FramePerfActive = TRUE then DetailPerfEnd(18)
 				if WalkerCountAll(Game.WalkerList) < 5
 					// Longer platforms provide more room for walkers (35% at 200 px).
 					WalkerChance = 3500 * Game.PlateList.Plate[Index].ObjectData.Size.Width / 200
 					if WalkerChance > 8500 then WalkerChance = 8500
 					if random(0,10000) < WalkerChance
+						if FramePerfActive = TRUE then DetailPerfStart(19)
 						WalkerAdd(Game.WalkerList,Game.ProtoWalker,Game.ChestList,Game.World,Game.PlateList.Plate[Index],Index,Now)
+						if FramePerfActive = TRUE then DetailPerfEnd(19)
 					endif
 				endif
 			endif
@@ -462,8 +484,13 @@ function GameDo(Game ref as TGame,Now as integer)
         SimPerfMark(3)
     endif
 		
+	if FramePerfActive = TRUE then DetailPerfStart(20)
 	PlateMoveAll(Game.PlateList,Game.World,Now)
+	if FramePerfActive = TRUE then DetailPerfEnd(20)
+    if FramePerfActive = TRUE then DetailPerfStart(21)
     FlarakDoAll(Game,Game.JetfireList,Game.ProtoJetfire,Game.World,Game.PlateList,Now)
+    if FramePerfActive = TRUE then DetailPerfEnd(21)
+	if FramePerfActive = TRUE then DetailPerfStart(22)
 	WalkerMoveAll(Game.WalkerList,Game.ProtoWalker,Game.PlateList,Game.ChestList,Game.Sonec,Game.World,Now)
 	WalkerHealthRegenerate(Game.WalkerList,Game,Now)
 	// Select the turret side after walking/turning, before rebuilding its pose.
@@ -473,12 +500,17 @@ function GameDo(Game ref as TGame,Now as integer)
 	WalkerFireAll(Game.WalkerList,Game.ProtoWalker,Game.BulletList,Game.ProtoBullet,Game.FlashList,Game.ProtoFlash,Game.World,Game.Sonec,Game.Screen.Width,Now,Game.PlateList,Game.ChestList)
 	// Keep live Walker flashes on their barrels while platforms move vertically.
 	WalkerFlashFollowAll(Game.WalkerList,Game.FlashList,Game.World)
+	if FramePerfActive = TRUE then DetailPerfEnd(22)
+	if FramePerfActive = TRUE then DetailPerfStart(23)
 	ChestMoveAll(Game.ChestList,Game.PlateList,Game.World)
 	ChestCheckAll(Game.ChestList,Game.ProtoChest)
 	PlateCheckAll(Game.PlateList,Game.ProtoPlate)
 	ChestHealthRegenerate(Game.ChestList,Game,Now)
+	if FramePerfActive = TRUE then DetailPerfEnd(23)
+	if FramePerfActive = TRUE then DetailPerfStart(24)
 	JumppodMoveAll(Game.PlateList,Now)
 	JumppodBuildMechanicalList(Game.ChestList,Game.PlateList)
+	if FramePerfActive = TRUE then DetailPerfEnd(24)
     if FramePerfActive = TRUE then SimPerfMark(4)
 	SonecCollidePlate(Game.Sonec,Game.PlateList,SonecMechanicalList,Game.World,Game.Screen)
     DroneLaserResolve(Game.Sonec,Game.Shield,Game.Screen,Now)
@@ -646,7 +678,9 @@ function GameDraw(Game ref as TGame)
 	
 	//PlateDrawAll(Game.PlateList,Game.ProtoPlate)
 	//ChestDrawAll(Game.ChestList,Game.ProtoChest)
+	if FramePerfActive = TRUE then DetailPerfStart(25)
 	PlateAndChestDrawAll(Game.PlateList,Game.ProtoPlate,Game.ChestList,Game.ProtoChest,Game.World,Game.Sonec.ObjectData.Position)
+	if FramePerfActive = TRUE then DetailPerfEnd(25)
 	
 	EnergieDrawAll(Game.EnergieList,Game.ProtoEnergie)
 	

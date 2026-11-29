@@ -1309,11 +1309,11 @@ endfunction
 // Additional timings are accumulated per frame, even when a candidate
 // pass repeats. Some categories are nested (new/insert within hits/world,
 // flak within blast process); do not add them into a total.
-global DetailPerfStamp as integer[12]
-global DetailPerfPhase as integer[12]
-global DetailPerfSum as float[12]
-global DetailPerfPeak as integer[12]
-global DetailPerfWorst as integer[12]
+global DetailPerfStamp as integer[25]
+global DetailPerfPhase as integer[25]
+global DetailPerfSum as float[25]
+global DetailPerfPeak as integer[25]
+global DetailPerfWorst as integer[25]
 global DetailPerfBirths as integer
 global DetailPerfBirthTotal as integer
 global DetailPerfBirthFrames as integer
@@ -1322,7 +1322,9 @@ global DetailPerfWorstBirths as integer
 global DetailPerfFrames as integer
 global DetailPerfHudFrames as integer
 global DetailPerfLastMs as integer
-global DetailPerfText as integer[3]
+global DetailPerfText as integer[5]
+global DetailPerfTowerActive as integer
+global DetailPerfPlateActive as integer
 
 function DetailPerfReset()
     local i as integer
@@ -1333,7 +1335,9 @@ function DetailPerfReset()
     DetailPerfBirthPeak = 0
     DetailPerfWorstBirths = 0
     DetailPerfHudFrames = 0
-    for i = 0 to 12
+    DetailPerfTowerActive = 0
+    DetailPerfPlateActive = 0
+    for i = 0 to 25
         DetailPerfPhase[i] = 0
         DetailPerfSum[i] = 0
         DetailPerfPeak[i] = 0
@@ -1344,7 +1348,7 @@ endfunction
 function DetailPerfBegin()
     local i as integer
     DetailPerfBirths = 0
-    for i = 0 to 12
+    for i = 0 to 25
         DetailPerfPhase[i] = 0
     next i
 endfunction
@@ -1362,7 +1366,7 @@ endfunction
 function DetailPerfSaveWorst()
     local i as integer
     DetailPerfWorstBirths = DetailPerfBirths
-    for i = 0 to 12
+    for i = 0 to 25
         DetailPerfWorst[i] = DetailPerfPhase[i]
     next i
 endfunction
@@ -1373,7 +1377,7 @@ function DetailPerfFinish()
     DetailPerfBirthTotal = DetailPerfBirthTotal+DetailPerfBirths
     if DetailPerfBirths > 0 then DetailPerfBirthFrames = DetailPerfBirthFrames+1
     if DetailPerfBirths > DetailPerfBirthPeak then DetailPerfBirthPeak = DetailPerfBirths
-    for i = 0 to 12
+    for i = 0 to 25
         DetailPerfSum[i] = DetailPerfSum[i]+DetailPerfPhase[i]
         if DetailPerfPhase[i] > DetailPerfPeak[i] then DetailPerfPeak[i] = DetailPerfPhase[i]
     next i
@@ -1389,10 +1393,10 @@ function DetailPerfDraw(Now as integer)
     local S as string
     if FramePerfEnabled = FALSE or DetailPerfFrames <= 0 then exitfunction
     if DetailPerfText[0] = 0
-        for i = 0 to 3
+        for i = 0 to 5
             DetailPerfText[i] = CreateText("")
-            SetTextSize(DetailPerfText[i],12)
-            SetTextPosition(DetailPerfText[i],8,356+i*18)
+            SetTextSize(DetailPerfText[i],11)
+            SetTextPosition(DetailPerfText[i],8,350+i*12)
             SetTextColor(DetailPerfText[i],255,255,255,255)
         next i
     endif
@@ -1406,10 +1410,16 @@ function DetailPerfDraw(Now as integer)
         S = "Blast new "+DetailPerfLabel(8)+" process "+DetailPerfLabel(9)+" flak "+DetailPerfLabel(10)+" draw "+DetailPerfLabel(11)
         S = S+" | born total/worst "+Str(DetailPerfBirthTotal)+"/"+Str(DetailPerfWorstBirths)
         SetTextString(DetailPerfText[3],S)
+        S = "Spawn T/P "+Str(DetailPerfTowerActive)+"/"+Str(DetailPerfPlateActive)+" | tower "+DetailPerfLabel(13)+" move "+DetailPerfLabel(14)+" plate "+DetailPerfLabel(15)
+        S = S+" chest "+DetailPerfLabel(16)+" flak "+DetailPerfLabel(17)+" pod "+DetailPerfLabel(18)+" walker "+DetailPerfLabel(19)
+        SetTextString(DetailPerfText[4],S)
+        S = "Platform run: move "+DetailPerfLabel(20)+" flak "+DetailPerfLabel(21)+" walker "+DetailPerfLabel(22)
+        S = S+" chest/check "+DetailPerfLabel(23)+" pod/mech "+DetailPerfLabel(24)+" draw "+DetailPerfLabel(25)
+        SetTextString(DetailPerfText[5],S)
         DetailPerfLastMs = Now
         DetailPerfHudFrames = DetailPerfFrames
     endif
-    for i = 0 to 3
+    for i = 0 to 5
         DrawText(DetailPerfText[i])
     next i
 endfunction
