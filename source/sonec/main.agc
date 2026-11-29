@@ -74,11 +74,18 @@ UseNewDefaultFonts(1)
 // Master switch for in-game debug controls and diagnostic overlays.
 // 0 = disabled for normal play; 1 = enable debug keys 1-9 and diagnostics.
 #constant GAME_DEBUG_ENABLED 1
-// Temporary D-R3 CSV capture: one file per application run.
+// Diagnostic CSV is native Windows-only, explicitly opt-in.
 global SonecEdgeCsvStarted as integer
+global SonecEdgeCsvEnabled as integer
+global ExplosionMeasureEnabled as integer
+global ExplosionMeasureSession as integer
+global DiagnosticCsvAllowed as integer
 
 #constant FALSE 0
 #constant TRUE 1
+
+DiagnosticCsvAllowed = FALSE
+if GAME_DEBUG_ENABLED = 1 and Device$ = "windows" then DiagnosticCsvAllowed = TRUE
 
 #include "def_joypad.agc"
 #include "def_keys.agc"
@@ -270,7 +277,13 @@ repeat
 	// 5 tower A/B, 6 platform A/B, 7 drone A/B, 8 Flak bullet HUD.
 	// 9 toggles Flarak/Flak collision proposals; 0 toggles B01 damage CSV.
 	if Game.IsLost = FALSE and GAME_DEBUG_ENABLED = 1
-		if GetRawKeyPressed(120) = 1 then ExplosionDebugStartSelfTests()
+		if GetRawKeyPressed(120) = 1
+			if GetRawKeyState(16) = 1
+				DiagnosticLegacyCsvToggle()
+			else
+				ExplosionDebugStartSelfTests()
+			endif
+		endif
 		if GetKeyPressed(KEY_0) = 1 then DamageTraceToggle()
 		if GetKeyPressed(KEY_9) = 1
 			if FlarakCollisionDebugVisible = 0
@@ -376,7 +389,10 @@ repeat
 			endif		
 			GameDraw(Game)
 			if GAME_DEBUG_ENABLED = 1 then DamageTraceDraw()
-            if GAME_DEBUG_ENABLED = 1 then ExplosionDebugDrawResults()
+            if GAME_DEBUG_ENABLED = 1
+                ExplosionDebugDrawResults()
+                DiagnosticCsvDraw()
+            endif
 			if Game.IsPause = TRUE
 				Drawtext(Pause)
 				Drawtext(PauseHintResume)

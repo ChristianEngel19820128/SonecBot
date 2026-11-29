@@ -860,6 +860,7 @@ type TExplosion
     ImpactPlateRightX as float
     LimitDamageBelowY as integer
     DamageMaxY as float
+	MeasureSession as integer
 	MeasureStartMs as integer
 	MeasureChecks as integer
 	MeasureHits as integer

@@ -300,6 +300,7 @@ endfunction
 function DamageTraceWrite(Row as string)
     local FileID as integer
     local CsvPath as TFilePath
+    if DiagnosticCsvAllowed = FALSE or DamageTraceEnabled = FALSE then exitfunction
     CsvPath.Path = "/"
     CsvPath.Name = ""
     FilePathSetAndCheck(CsvPath)
@@ -330,6 +331,7 @@ endfunction Row
 
 function DamageTraceHit(Result ref as TDamageResult)
     local Row as string
+    if DiagnosticCsvAllowed = FALSE or DamageTraceEnabled = FALSE then exitfunction
     Row = "hit,"+DamageTraceOrigin(Result.Origin)+","+Str(Result.TargetKind)+","+Str(Result.TargetId)+","+Str(Result.RequestedDamage)+","+Str(Result.ShieldAbsorbed)+","+Str(Result.HealthBefore)+","+Str(Result.HealthAfter)+","+Str(Result.EffectiveHealthLoss)
     Row = Row+","+Str(Result.Origin.DamageType)+","+Str(Result.ArmorType)+","+Str(Result.BaseResistance)+","+Str(Result.Origin.ArmorPenetration)+","+Str(Result.EffectiveResistance)+","+Str(Result.ResistancePrevented)+","+Str(Result.HPDamage)+","+Str(DamageArmorConfigLoaded)
     DamageTraceWrite(Row)
@@ -337,6 +339,7 @@ endfunction
 
 function DamageTraceDestruction(Event ref as TDamageDestruction)
     local Row as string
+    if DiagnosticCsvAllowed = FALSE or DamageTraceEnabled = FALSE then exitfunction
     Row = "destroy,"+DamageTraceOrigin(Event.Origin)+","+Str(Event.TargetKind)+","+Str(Event.TargetId)+",,,,,"+Str(Event.EffectiveHealthLoss)+","+Str(Event.Origin.DamageType)+",,,"+Str(Event.Origin.ArmorPenetration)+",,,,"+Str(DamageArmorConfigLoaded)
     DamageTraceWrite(Row)
 endfunction
@@ -399,6 +402,11 @@ function DamageRunSelfTest()
 endfunction
 
 function DamageTraceToggle()
+    if DiagnosticCsvAllowed = FALSE
+        DamageTraceEnabled = FALSE
+        DamageRunSelfTest()
+        exitfunction
+    endif
     if DamageTraceEnabled = TRUE
         DamageTraceEnabled = FALSE
     else

@@ -1678,7 +1678,7 @@ function SonecTraceTopContact(Sonec ref as TSonec,PlateList ref as TPlateList,Ch
 	local FeetY as float
 	local PlateY as float
 	local HighestY as float
-	if GAME_DEBUG_ENABLED = 0 or SONEC_INTEGRATION_TRACE = 0 then exitfunction
+	if DiagnosticCsvAllowed = FALSE or SonecEdgeCsvEnabled = FALSE or SONEC_INTEGRATION_TRACE = 0 then exitfunction
 	if SurfaceType = TYPECHEST
 		PlateIndex = ChestList.Chest[SurfaceIndex].CollisionData.Index
 		SurfaceStart = ChestList.Chest[SurfaceIndex].CollisionMoveStart
@@ -1782,7 +1782,7 @@ function SonecFindContact(Sonec ref as TSonec,PlateList ref as TPlateList,ChestL
                 endif
 			endif
             if Eligible = TRUE then Best = SonecContactChooseEarlier(Best,ContactTime,TYPECHEST,i,1)
-			if GAME_DEBUG_ENABLED = 1 and SONEC_INTEGRATION_TRACE = 1 and ChestList.Chest[i].Enabled = TRUE
+			if SonecEdgeCsvEnabled = TRUE and SONEC_INTEGRATION_TRACE = 1 and ChestList.Chest[i].Enabled = TRUE
 				SonecTraceTopContact(Sonec,PlateList,ChestList,TYPECHEST,i,Eligible,ContactTime)
 			endif
 		next i
@@ -1798,7 +1798,7 @@ function SonecFindContact(Sonec ref as TSonec,PlateList ref as TPlateList,ChestL
                 endif
                 if Eligible = TRUE then Best = SonecContactChooseEarlier(Best,ContactTime,TYPEPLATE,i,1)
 			endif
-			if GAME_DEBUG_ENABLED = 1 and SONEC_INTEGRATION_TRACE = 1 and PlateList.Plate[i].Enabled = TRUE
+			if SonecEdgeCsvEnabled = TRUE and SONEC_INTEGRATION_TRACE = 1 and PlateList.Plate[i].Enabled = TRUE
 				SonecTraceTopContact(Sonec,PlateList,ChestList,TYPEPLATE,i,Eligible,ContactTime)
 			endif
 		next i
@@ -2002,7 +2002,7 @@ function SonecCollidePlate(Sonec ref as TSonec,PlateList ref as TPlateList,Chest
 				Sonec.CollisionSegmentStartTime = 1
 				Done = TRUE
 			else
-				if GAME_DEBUG_ENABLED = 1 and SONEC_INTEGRATION_TRACE = 1 and Sonec.DebugTopTrace <> ""
+				if SonecEdgeCsvEnabled = TRUE and SONEC_INTEGRATION_TRACE = 1 and Sonec.DebugTopTrace <> ""
 					Sonec.DebugTopTrace = Sonec.DebugTopTrace+"|W;"+Str(Best.Kind)+";"+Str(Best.ListType)+";"+Str(Best.Index)+";"+Str(SonecCollisionAxisAt(Sonec.CollisionSegmentStartTime,1.0,Best.ContactTime))
 				endif
 				SonecResolveContact(Sonec,PlateList,ChestList,Best,Screen)

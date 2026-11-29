@@ -20,3 +20,5 @@ Zwischenstand 683003e: 52/52 B03e, Windows-Ereignisphase Spitze 14 ms, Flak 2 ms
 Zwischenstand 45afa73: B03e 64/64, Ereignisphase 0.09/4 ms, Flak 0.04/2 ms im Windows-Screenshot. CPU laut Entwickler ca. unter 3–4 %. Windows-Flüssigkeit noch nicht explizit bestätigt; Fehler bleibt offen.
 
 Nachtest 29.11.: Windows nur geringfügige Rest-Ruckler; HTML5 sehr deutliche Verbesserung, besonders Flammenwerfer. Historische allgemeine HTML5-Performance und 75-Hz-Beobachtung (M1, TECHNICAL.md Abschnitt 6) können auf weitere Ursachen hinweisen, nicht als neue B03e-Regression belegt. Restproblem offen, weitere Kollisionsänderung erst bei Messbefund; Game-Loop-Diagnose vorgeschlagen.
+
+Weitere konkrete Ursache gefunden: zwei alte CSV-Diagnosen automatisch aktiv (Edge je Update, Explosionsmessung Windows je Explosion). Freigegebene Korrektur: zentral Windows-only und opt-in, Browser-Sperre vor Datenaufbereitung/I/O; Laufzeitnachweis offen. Zusammenhang mit Rucklern nicht quantifiziert.

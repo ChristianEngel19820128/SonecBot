@@ -260,21 +260,24 @@ function ExplosionConfigLoad()
     ExplosionProfileMerge(ExplosionConfig.Wave,C.Wave)
     ExplosionConfigLoaded = TRUE
 endfunction
-#constant EXPLOSION_MEASURE 1
 #constant EXPLOSION_TIMED_DAMAGE 1
 #constant EXPLOSION_DAMAGE_INTERVAL_MS 100
 #constant EXPLOSION_TIMED_DAMAGE_AMOUNT 30
 
 function ExplosionMeasureSave(Explosion ref as TExplosion)
-	if EXPLOSION_MEASURE = 1 and Device$ = "windows"
+	if DiagnosticCsvAllowed = FALSE or ExplosionMeasureEnabled = FALSE then exitfunction
+	if Explosion.MeasureSession = ExplosionMeasureSession
 		local fileID as integer
 		local filename as string
 		local isNew as integer
 		SetFolder("/")
 		filename = "explosion_measurements.csv"
 		isNew = GetFileExists(filename) = 0
-		fileID = 999
-		OpenToWrite(fileID,filename,1)
+		fileID = OpenToWrite(filename,1)
+		if fileID = 0
+			ExplosionMeasureEnabled = FALSE
+			exitfunction
+		endif
 		if isNew
 			WriteLine(fileID,"StartMs,ExplosionType,DurationMs,CollisionChecks,HitCount,TotalDamage,ChestHits,OrbHits,MineHits")
 		endif
@@ -304,7 +307,11 @@ function ExplosionNew(Explosion ref as TExplosion,ProtoExplosion ref as TProtoEx
     Explosion.ImpactPlateRightX = 0
     Explosion.LimitDamageBelowY = FALSE
     Explosion.DamageMaxY = 0
-	Explosion.MeasureStartMs = GetMilliseconds()
+	Explosion.MeasureSession = -1
+	if ExplosionMeasureEnabled = TRUE
+		Explosion.MeasureSession = ExplosionMeasureSession
+		Explosion.MeasureStartMs = GetMilliseconds()
+	endif
     Explosion.Hits.Length = -1
     Explosion.BornUpdate = ExplosionUpdateSerial
     Explosion.StartMs = Now
@@ -566,7 +573,7 @@ endfunction
 function ExplosionDelete(ExplosionList ref as TExplosionList,Index as integer)
 	
 		if ExplosionList.Explosion[Index].Enabled = TRUE
-		ExplosionMeasureSave(ExplosionList.Explosion[Index])
+		if ExplosionMeasureEnabled = TRUE then ExplosionMeasureSave(ExplosionList.Explosion[Index])
 	endif
 	ExplosionList.Explosion[Index].Enabled = FALSE
     ExplosionList.Explosion[Index].Hits.Length = -1
@@ -1141,7 +1148,9 @@ function ExplosionCollideSonec(ExplosionList ref as TExplosionList,Sonec ref as 
 
     for i = 0 to ExplosionList.Explosion.Length
         if Sonec.Health.State > 0 and ExplosionActiveArea(ExplosionList.Explosion[i])
-            ExplosionList.Explosion[i].MeasureChecks = ExplosionList.Explosion[i].MeasureChecks + 1
+            if ExplosionMeasureEnabled = TRUE and ExplosionList.Explosion[i].MeasureSession = ExplosionMeasureSession
+                ExplosionList.Explosion[i].MeasureChecks = ExplosionList.Explosion[i].MeasureChecks + 1
+            endif
             Hit = FALSE
             BestDistance = ExplosionList.Explosion[i].DesignRadius+1
             BestTime = 2
@@ -1163,8 +1172,12 @@ function ExplosionCollideSonec(ExplosionList ref as TExplosionList,Sonec ref as 
                 ExplosionList.Explosion[i].ContactDistance = BestDistance
                 ExplosionList.Explosion[i].ContactTime = BestTime
                 if ExplosionAcceptHit(ExplosionList.Explosion[i],DAMAGE_OBJECT_SONEC,0,0,Now)
-                    ExplosionList.Explosion[i].MeasureHits = ExplosionList.Explosion[i].MeasureHits + 1
-                    ExplosionList.Explosion[i].MeasureDamage = ExplosionList.Explosion[i].MeasureDamage + ExplosionContactDamage(ExplosionList.Explosion[i])
+                    if ExplosionMeasureEnabled = TRUE and ExplosionList.Explosion[i].MeasureSession = ExplosionMeasureSession
+                        ExplosionList.Explosion[i].MeasureHits = ExplosionList.Explosion[i].MeasureHits + 1
+                    endif
+                    if ExplosionMeasureEnabled = TRUE and ExplosionList.Explosion[i].MeasureSession = ExplosionMeasureSession
+                        ExplosionList.Explosion[i].MeasureDamage = ExplosionList.Explosion[i].MeasureDamage + ExplosionContactDamage(ExplosionList.Explosion[i])
+                    endif
                     local HealthBeforeHit as integer
     local DamageResult as TDamageResult
                     HealthBeforeHit = Sonec.Health.State
@@ -1196,7 +1209,9 @@ function ExplosionCollideChest(ExplosionList ref as TExplosionList,ChestList ref
 					ExplosionList.Explosion[i].TargetZone = 0
 					if ExplosionBoxHits(ExplosionList.Explosion[i],ChestList.Chest[k].CollisionData.Position1,ChestList.Chest[k].CollisionData.Position2)
 						if ExplosionAcceptHit(ExplosionList.Explosion[i],DAMAGE_OBJECT_CHEST,ChestList.Chest[k].FlameTargetId,0,Now)
-							ExplosionList.Explosion[i].MeasureChestHits = ExplosionList.Explosion[i].MeasureChestHits + 1
+							if ExplosionMeasureEnabled = TRUE and ExplosionList.Explosion[i].MeasureSession = ExplosionMeasureSession
+							    ExplosionList.Explosion[i].MeasureChestHits = ExplosionList.Explosion[i].MeasureChestHits + 1
+							endif
 							DamageApplyDelayedHealth(ChestList.Chest[k].Health,ExplosionContactDamage(ExplosionList.Explosion[i]),ExplosionList.Explosion[i].BulletData.DamageOrigin,DAMAGE_OBJECT_CHEST,ChestList.Chest[k].FlameTargetId)
 						endif
 					endif
@@ -1226,7 +1241,9 @@ function ExplosionCollideOrb(ExplosionList ref as TExplosionList,OrbList ref as 
 					ExplosionList.Explosion[i].TargetZone = 0
 					if ExplosionBoxHits(ExplosionList.Explosion[i],OrbList.Orb[k].CollisionData.Position1,OrbList.Orb[k].CollisionData.Position2)
 						if ExplosionAcceptHit(ExplosionList.Explosion[i],DAMAGE_OBJECT_ORB,OrbList.Orb[k].FlameTargetId,0,Now)
-							ExplosionList.Explosion[i].MeasureOrbHits = ExplosionList.Explosion[i].MeasureOrbHits + 1
+							if ExplosionMeasureEnabled = TRUE and ExplosionList.Explosion[i].MeasureSession = ExplosionMeasureSession
+							    ExplosionList.Explosion[i].MeasureOrbHits = ExplosionList.Explosion[i].MeasureOrbHits + 1
+							endif
 							DamageApplyDelayedHealth(OrbList.Orb[k].Health,ExplosionContactDamage(ExplosionList.Explosion[i]),ExplosionList.Explosion[i].BulletData.DamageOrigin,DAMAGE_OBJECT_ORB,OrbList.Orb[k].FlameTargetId)
 						endif
 					endif
@@ -1263,7 +1280,9 @@ function ExplosionCollideMine(ExplosionList ref as TExplosionList,MineList ref a
 					ExplosionList.Explosion[i].TargetZone = 0
 					if ExplosionCircleHits(ExplosionList.Explosion[i],MineList.Mine[k].ObjectData.Position,MineList.Mine[k].ObjectData.Radius)
 						if ExplosionAcceptHit(ExplosionList.Explosion[i],DamageTargetKind,MineList.Mine[k].FlameTargetId,0,Now)
-							ExplosionList.Explosion[i].MeasureMineHits = ExplosionList.Explosion[i].MeasureMineHits + 1
+							if ExplosionMeasureEnabled = TRUE and ExplosionList.Explosion[i].MeasureSession = ExplosionMeasureSession
+							    ExplosionList.Explosion[i].MeasureMineHits = ExplosionList.Explosion[i].MeasureMineHits + 1
+							endif
 							DamageApplyDelayedHealth(MineList.Mine[k].Health,ExplosionContactDamage(ExplosionList.Explosion[i]),ExplosionList.Explosion[i].BulletData.DamageOrigin,DamageTargetKind,MineList.Mine[k].FlameTargetId)
 						endif
 					endif

@@ -18,7 +18,11 @@ function ExplosionDebugInput(Game ref as TGame,Now as integer)
     if GAME_DEBUG_ENABLED = 0 then exitfunction
     if GetRawKeyPressed(121) = 1
         if GetRawKeyState(16) = 1
-            ExplosionDebugTraceEnabled = 1-ExplosionDebugTraceEnabled
+            if DiagnosticCsvAllowed = TRUE
+                ExplosionDebugTraceEnabled = 1-ExplosionDebugTraceEnabled
+            else
+                ExplosionDebugTraceEnabled = FALSE
+            endif
             ExplosionDebugVisible = TRUE
         else
             ExplosionDebugVisible = 1-ExplosionDebugVisible
@@ -141,7 +145,7 @@ function ExplosionDebugTraceHit(E ref as TExplosion,Kind as integer,Id as intege
     local Row as string
     local Distance as float
     local Fraction as float
-    if GAME_DEBUG_ENABLED = 0 or ExplosionDebugTraceEnabled = FALSE or ExplosionDebugTesting = TRUE then exitfunction
+    if DiagnosticCsvAllowed = FALSE or ExplosionDebugTraceEnabled = FALSE or ExplosionDebugTesting = TRUE then exitfunction
     SetFolder("/")
     if ExplosionDebugTraceStarted = FALSE
         FileID = OpenToWrite("sonec_explosion_diagnostics.csv",0)
@@ -274,17 +278,23 @@ function CollisionDebugWriteEvent(Now as integer)
     CollisionDebugApplied = CollisionDebugApplied+1
     if ProjectileEventTime < CollisionDebugLastTime then CollisionDebugReverse = CollisionDebugReverse+1
     CollisionDebugLastTime = ProjectileEventTime
-    if GAME_DEBUG_ENABLED = 0 or ExplosionDebugTraceEnabled = FALSE or ExplosionDebugTesting = TRUE then exitfunction
+    if DiagnosticCsvAllowed = FALSE or ExplosionDebugTraceEnabled = FALSE or ExplosionDebugTesting = TRUE then exitfunction
     SetFolder("/")
     if CollisionDebugTraceStarted = FALSE
         FileID = OpenToWrite("sonec_projectile_diagnostics.csv",0)
-        if FileID = 0 then exitfunction
+        if FileID = 0
+            ExplosionDebugTraceEnabled = FALSE
+            exitfunction
+        endif
         WriteLine(FileID,"round,sequence,update,now_ms,frame_start_ms,event_order,scan,contact_offset_ms,event_kind,source_slot,target_slot,target_zone,reverse_count")
         CloseFile(FileID)
         CollisionDebugTraceStarted = TRUE
     endif
     FileID = OpenToWrite("sonec_projectile_diagnostics.csv",1)
-    if FileID = 0 then exitfunction
+    if FileID = 0
+        ExplosionDebugTraceEnabled = FALSE
+        exitfunction
+    endif
     CollisionDebugSequence = CollisionDebugSequence+1
     Row = Str(DamageTraceRound)+","+Str(CollisionDebugSequence)+","+Str(ExplosionUpdateSerial)+","+Str(Now)+","+Str(ProjectileBoxStartMs)+","+Str(CollisionDebugApplied)+","+Str(CollisionDebugScans)+","+Str(ProjectileEventTime)+","+Str(ProjectileEventKind)+","+Str(ProjectileEventSource)+","+Str(ProjectileEventTarget)+","+Str(ProjectileEventZone)+","+Str(CollisionDebugReverse)
     WriteLine(FileID,Row)
@@ -679,4 +689,50 @@ function CollisionPerfDraw()
     Label$ = Label$+" | flak "+Str(CollisionPerfSum[3]/N,2)+"/"+Str(CollisionPerfPeak[3])
     SetTextString(CollisionPerfText,Label$)
     DrawText(CollisionPerfText)
+endfunction
+
+// All trace flags reset on each new round; file headers retain their existing
+// per-app lifetime. Browser diagnostics never acquire CSV permission.
+global DiagnosticCsvText as integer
+function DiagnosticCsvReset()
+    DamageTraceEnabled = FALSE
+    ExplosionDebugTraceEnabled = FALSE
+    SonecEdgeCsvEnabled = FALSE
+    ExplosionMeasureEnabled = FALSE
+    ExplosionMeasureSession = ExplosionMeasureSession+1
+endfunction
+
+function DiagnosticLegacyCsvToggle()
+    ExplosionDebugVisible = TRUE
+    if DiagnosticCsvAllowed = FALSE
+        SonecEdgeCsvEnabled = FALSE
+        ExplosionMeasureEnabled = FALSE
+        exitfunction
+    endif
+    if SonecEdgeCsvEnabled = TRUE or ExplosionMeasureEnabled = TRUE
+        SonecEdgeCsvEnabled = FALSE
+        ExplosionMeasureEnabled = FALSE
+    else
+        SonecEdgeCsvEnabled = TRUE
+        ExplosionMeasureEnabled = TRUE
+        ExplosionMeasureSession = ExplosionMeasureSession+1
+    endif
+endfunction
+
+function DiagnosticCsvDraw()
+    local Label$ as string
+    if ExplosionDebugVisible = FALSE and DamageTraceEnabled = FALSE and ExplosionDebugTraceEnabled = FALSE and SonecEdgeCsvEnabled = FALSE and ExplosionMeasureEnabled = FALSE then exitfunction
+    if DiagnosticCsvText = 0
+        DiagnosticCsvText = CreateText("")
+        SetTextSize(DiagnosticCsvText,12)
+        SetTextPosition(DiagnosticCsvText,8,194)
+        SetTextColor(DiagnosticCsvText,255,255,255,255)
+    endif
+    if DiagnosticCsvAllowed = FALSE
+        Label$ = "CSV BLOCKED on this platform | selftests / profiler available"
+    else
+        Label$ = "CSV 0 damage "+Str(DamageTraceEnabled)+" | Shift+F10 explosion/projectile "+Str(ExplosionDebugTraceEnabled)+" | Shift+F9 edge "+Str(SonecEdgeCsvEnabled)+" measure "+Str(ExplosionMeasureEnabled)
+    endif
+    SetTextString(DiagnosticCsvText,Label$)
+    DrawText(DiagnosticCsvText)
 endfunction

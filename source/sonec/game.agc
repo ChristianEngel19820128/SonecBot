@@ -121,6 +121,7 @@ function GameInit(Game ref as TGame,Now as integer)
 
 	local Position as TPosition
 
+	DiagnosticCsvReset()
 	DamageReset()
 	Game.IsPause = FALSE
 	Game.IsLost = FALSE
@@ -234,9 +235,7 @@ function SonecEdgeCsvWrite(Game ref as TGame,Now as integer)
 	local PlateVx as float
 	local PlateIndex as integer
 
-	if GAME_DEBUG_ENABLED = 0
-		exitfunction
-	endif
+	if DiagnosticCsvAllowed = FALSE or SonecEdgeCsvEnabled = FALSE then exitfunction
 
 	// FilePathSetAndCheck sets the app-local root even for a new file.
 	CsvPath.Path = "/"
@@ -246,6 +245,7 @@ function SonecEdgeCsvWrite(Game ref as TGame,Now as integer)
 	if SonecEdgeCsvStarted = FALSE
 		FileID = OpenToWrite("sonec_edge_diagnostics.csv",0)
 		if FileID = 0
+			SonecEdgeCsvEnabled = FALSE
 			exitfunction
 		endif
 		WriteLine(FileID,"time_ms,event,x,y,vx,vy,carry_x,balance_active,balance_target_x,balance_dx,collision_start_x,collision_end_x,chest_index,chest_x,chest_vx,stand,fall,fly,move,ground_contact,linked_plate,support_type,support_index,hop_impulse_y,move_start_x,move_start_y,pre_collision_vx,pre_collision_vy,post_collision_vx,post_collision_vy,hop_pre_vx,hop_pre_vy,hop_post_vx,hop_post_vy,hop_chest_index,hop_chest_left,hop_chest_right,alignment,world_x,screen_x,plate_x,plate_vx,move_start_vx,after_horizontal_vx,normal_jump,air_thrust_direction,top_contact_trace")
@@ -299,10 +299,12 @@ function SonecEdgeCsvWrite(Game ref as TGame,Now as integer)
 	CsvRow = CsvRow+","+Str(Game.Sonec.DebugCsvMoveStartVX)+","+Str(Game.Sonec.DebugCsvMoveAfterHorizontalVX)+","+Str(Game.Sonec.NormalJumpActive)+","+Str(Game.Sonec.AirThrustDirection)+","+Game.Sonec.DebugTopTrace
 
 	FileID = OpenToWrite("sonec_edge_diagnostics.csv",1)
-	if FileID > 0
-		WriteLine(FileID,CsvRow)
-		CloseFile(FileID)
+	if FileID = 0
+		SonecEdgeCsvEnabled = FALSE
+		exitfunction
 	endif
+	WriteLine(FileID,CsvRow)
+	CloseFile(FileID)
 endfunction
 
 function GameDo(Game ref as TGame,Now as integer)
@@ -448,7 +450,7 @@ function GameDo(Game ref as TGame,Now as integer)
 	SonecCollidePlate(Game.Sonec,Game.PlateList,SonecMechanicalList,Game.World,Game.Screen)
     DroneLaserResolve(Game.Sonec,Game.Shield,Game.Screen,Now)
     JumppodResolveContactTriggers(Game,Now)
-    SonecEdgeCsvWrite(Game,Now)
+    if SonecEdgeCsvEnabled = TRUE then SonecEdgeCsvWrite(Game,Now)
     FlashLifeCycle(Game.FlashList,Now)
 
     // All moving projectile paths must be ready before event collection.
