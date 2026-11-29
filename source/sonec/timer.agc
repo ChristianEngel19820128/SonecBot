@@ -85,3 +85,16 @@ function TimebasedCalc(Object ref as TTime)
 	
 endfunction Object.CalcRange
 
+// Transitional A/B bank. Legacy is selected only before a fresh diagnostic
+// round. Migrate consumers to the returned elapsed milliseconds first.
+global TimerLegacyMode as integer
+
+function TimeGetDelta(Object ref as TTime,Now as integer)
+    local Delta as integer
+    if TimerLegacyMode = TRUE
+        if TimeGet(Object,Now) > 0 then exitfunction Object.FullDifference
+        exitfunction 0
+    endif
+    Delta = Now-Object.Stamp
+    if Delta <= Object.Span then Delta = 0
+endfunction Delta

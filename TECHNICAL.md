@@ -646,3 +646,5 @@ Wolken-Paket H (experimentell): G plus vier vorberechnete absolute Löschgrenzen
 Wolken-Paket I (experimentell): H plus direkte FlatSpriteID im aktiven Element und Seed; ID nach Sprite-Build zugewiesen, Restore kopiert sie, Remove verschiebt sie mit. Ownership bleibt in separater Tabelle, Validator prüft Zuordnung; keine doppelte Freigabe. Laufzeit offen.
 
 Wolken-Paket J (experimentell): I plus einmalige Layer-Klassifikation für die unveränderten Pässe [0.25,1] und [1,1.75]; exakt 1 gehört weiterhin beiden an, außerhalb beider wird nicht gezeichnet. Zwei Durchläufe und relative Zeichenreihenfolge bleiben. Laufzeit offen; automatische Auswahl und Abschlussübersicht folgen.
+
+Timerpaket T1: zentrale lesende Integer-Abfrage TimeGetDelta, Delta=Now-Stamp, strikte Schwelle Delta>Span, kein Reset bei Abfrage. Übergangsweise alter TTime und TimeGet für noch nicht migrierte Aufrufer sowie Diagnose-Referenz; Legacy-Bank nur vor frischer Runde wechseln. Noch kein Laufzeittest.
