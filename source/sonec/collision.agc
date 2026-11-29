@@ -269,6 +269,7 @@ endfunction P
 
 // Frame-start geometry, keyed by stable identity rather than recycled slots.
 global ProjectileBoxPose as TProjectileBoxPose[-1]
+global ProjectileFlarakPose as TFlarak[-1]
 global ProjectileBoxStartMs as integer
 global ProjectileBoxEndMs as integer
 #constant PROJECTILE_TARGET_PLATE 1000
@@ -288,6 +289,10 @@ function CollisionCaptureBoxes(Game ref as TGame,Now as integer)
     local A as TPosition
     local B as TPosition
     ProjectileBoxPose.Length = -1
+    ProjectileFlarakPose.Length = -1
+    for k = 0 to FlarakList.Length
+        if FlarakList[k].Enabled = TRUE and FlarakList[k].Destroyed = FALSE then ProjectileFlarakPose.Insert(FlarakList[k])
+    next k
     ProjectileBoxStartMs = SonecDamageFrameStartMs
     ProjectileBoxEndMs = Now
     for k = 0 to Game.OrbList.Orb.Length
@@ -426,3 +431,124 @@ function CollisionGrenadeBoxEntry(Grenade ref as TGrenade,A as TPosition,B as TP
     local Entry as float
     Entry = CollisionMovingBoxEntry(Grenade.PreviousPosition,Grenade.ObjectData.Position,Grenade.SweepStartMs,Grenade.SweepEndMs,A,B,Grenade.ObjectData.Size.Height*0.5,Grenade.ObjectData.Size.Width*0.5,Kind,Id,Zone,Contact)
 endfunction Entry
+
+
+// Shared moving composite footprint. Preserve the MG center-point rule and
+// the grenade's existing rectangular footprint / 2px target sample grid.
+function CollisionFlarakEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1 as integer,HW as float,HH as float,F ref as TFlarak,World ref as TWorld,Contact ref as TProjectileContact)
+    local Old as TFlarak
+    local Pose as TFlarak
+    local P as TPosition
+    local Q as TPosition
+    local MinPos as TPosition
+    local MaxPos as TPosition
+    local T0 as float
+    local T1 as float
+    local U0 as float
+    local U1 as float
+    local U as float
+    local V as float
+    local TimeMs as float
+    local AngleDelta as float
+    local Travel as float
+    local Steps as integer
+    local k as integer
+    local ix as integer
+    local iy as integer
+    local Found as integer
+    local Slot as integer
+    local BestD as float
+    local Dist as float
+    local Entry as float
+    if F.Enabled = FALSE or F.Destroyed = TRUE then exitfunction -1.0
+    Old = F
+    Slot = -1
+    for k = 0 to ProjectileFlarakPose.Length
+        if ProjectileFlarakPose[k].FlameTargetId = F.FlameTargetId
+            Slot = k
+            Old = ProjectileFlarakPose[k]
+            exit
+        endif
+    next k
+    T0 = ProjectileBoxStartMs
+    T1 = ProjectileBoxEndMs
+    if AT0 > T0 then T0 = AT0
+    if AT1 < T1 then T1 = AT1
+    if Slot < 0 then T0 = ProjectileBoxEndMs
+    if T1 < T0 then exitfunction -1.0
+    U0 = 1
+    U1 = 1
+    if AT1 > AT0
+        U0 = (T0-AT0)/(AT1-AT0)
+        U1 = (T1-AT0)/(AT1-AT0)
+    endif
+    MinPos.x = Old.WorldX-46
+    if F.WorldX-46 < MinPos.x then MinPos.x = F.WorldX-46
+    MinPos.y = Old.WorldY-56
+    if F.WorldY-56 < MinPos.y then MinPos.y = F.WorldY-56
+    MaxPos.x = Old.WorldX+46
+    if F.WorldX+46 > MaxPos.x then MaxPos.x = F.WorldX+46
+    MaxPos.y = Old.WorldY+40
+    if F.WorldY+40 > MaxPos.y then MaxPos.y = F.WorldY+40
+    P = CollisionPositionAt(A0,A1,U0)
+    Q = CollisionPositionAt(A0,A1,U1)
+    Entry = CollisionBoxSweepEntry(P,Q,MinPos,MaxPos,HW,HH)
+    if Entry < 0 then exitfunction -1.0
+    AngleDelta = F.CurrentLauncherAngle-Old.CurrentLauncherAngle
+    while AngleDelta > 180
+        AngleDelta = AngleDelta-360
+    endwhile
+    while AngleDelta < -180
+        AngleDelta = AngleDelta+360
+    endwhile
+    Travel = abs(Q.x-P.x)+abs(Q.y-P.y)+abs(F.WorldX-Old.WorldX)+abs(F.WorldY-Old.WorldY)+abs(AngleDelta)*0.8+abs(F.CurrentFrame-Old.CurrentFrame)*4
+    Travel = Travel+abs(F.NowMs-Old.NowMs)*1.0*FLARAK_FLAK_RISE_PX/FLARAK_FLAK_RISE_MS
+    Steps = ceil(Travel/1.0)
+    if Steps < 1 then Steps = 1
+    for k = 0 to Steps
+        U = U0+(U1-U0)*k/Steps
+        TimeMs = T0+(T1-T0)*k/Steps
+        V = 1
+        if ProjectileBoxEndMs > ProjectileBoxStartMs then V = (TimeMs-ProjectileBoxStartMs)/(ProjectileBoxEndMs-ProjectileBoxStartMs)
+        Pose = F
+        Pose.WorldX = Old.WorldX+(F.WorldX-Old.WorldX)*V
+        Pose.WorldY = Old.WorldY+(F.WorldY-Old.WorldY)*V
+        Pose.CurrentLauncherAngle = Old.CurrentLauncherAngle+AngleDelta*V
+        Pose.CurrentFrame = floor(Old.CurrentFrame+(F.CurrentFrame-Old.CurrentFrame)*V+0.5)
+        Pose.NowMs = floor(Old.NowMs+(F.NowMs-Old.NowMs)*V+0.5)
+        P = CollisionPositionAt(A0,A1,U)
+        Found = FALSE
+        if HW = 0 and HH = 0
+            if FlarakPointHits(Pose,World,P.x,P.y)
+                Found = TRUE
+                Q = P
+            endif
+        else
+            BestD = 1000000000
+            // Only examine samples in the grenade's immediate rectangle.
+            for ix = ceil((P.x-HW-Pose.WorldX)/2.0) to floor((P.x+HW-Pose.WorldX)/2.0)
+                for iy = ceil((P.y-HH-Pose.WorldY)/2.0) to floor((P.y+HH-Pose.WorldY)/2.0)
+                    Q.x = Pose.WorldX+ix*2
+                    Q.y = Pose.WorldY+iy*2
+                    if FlarakPointHits(Pose,World,Q.x,Q.y)
+                        Dist = (Q.x-P.x)*(Q.x-P.x)+(Q.y-P.y)*(Q.y-P.y)
+                        if Dist < BestD
+                            BestD = Dist
+                            Contact.ContactPosition = Q
+                            Found = TRUE
+                        endif
+                    endif
+                next iy
+            next ix
+        endif
+        if Found = TRUE
+            Contact.Fraction = U
+            Contact.TimeMs = TimeMs
+            Contact.ProjectilePosition = P
+            Contact.TargetPosition.x = Pose.WorldX
+            Contact.TargetPosition.y = Pose.WorldY
+            if HW = 0 and HH = 0 then Contact.ContactPosition = P
+            exitfunction U
+        endif
+    next k
+endfunction -1.0

@@ -397,24 +397,13 @@ endfunction Entry
 // Earliest sampled center hit against the approved Flarak/Flak shapes.
 // Sample at <= 2px intervals to avoid tunneling through the narrow stem.
 function BulletFlarakSweepEntry(Bullet ref as TBullet,F ref as TFlarak,World ref as TWorld)
-    local DX as float
-    local DY as float
-    local Steps as integer
-    local StepIndex as integer
-    local T as float
-    local PX as float
-    local PY as float
-    DX = Bullet.ObjectData.Position.x-Bullet.PreviousPosition.x
-    DY = Bullet.ObjectData.Position.y-Bullet.PreviousPosition.y
-    Steps = Ceil(Sqrt(DX*DX+DY*DY)/2.0)
-    if Steps < 1 then Steps = 1
-    for StepIndex = 0 to Steps
-        T = StepIndex*1.0/Steps
-        PX = Bullet.PreviousPosition.x+DX*T
-        PY = Bullet.PreviousPosition.y+DY*T
-        if FlarakPointHits(F,World,PX,PY) then exitfunction T
-    next StepIndex
-endfunction -1
+    local Contact as TProjectileContact
+    local StartMs as integer
+    local Entry as float
+    StartMs = Bullet.SonecSweepStartMs
+    if Bullet.SonecSweepReady = FALSE and StartMs < SonecDamageFrameStartMs then StartMs = SonecDamageFrameStartMs
+    Entry = CollisionFlarakEntry(Bullet.PreviousPosition,Bullet.ObjectData.Position,StartMs,Bullet.SonecSweepEndMs,0,0,F,World,Contact)
+endfunction Entry
 
 function BulletCollidePlayerTargets(BulletList ref as TBulletList,OrbList ref as TOrbList,WalkerList ref as TWalkerList,MineList ref as TMineList,SimpleMineList ref as TMineList,ChestList ref as TChestList,Drone ref as TDrone,Game ref as TGame,Now as integer)
     local i as integer

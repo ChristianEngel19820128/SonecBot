@@ -167,33 +167,10 @@ endfunction Entry
 // Sweep against the same 2px sampled target footprint used by FlarakAreaHits.
 // A swept rectangle against each sampled point avoids skipping a target
 // between projectile positions without altering the approved silo geometry.
-function GrenadeFlarakEntry(Grenade ref as TGrenade,F ref as TFlarak,World ref as TWorld)
-    local MinPos as TPosition
-    local MaxPos as TPosition
-    local P as TPosition
-    local IX as integer
-    local IY as integer
+function GrenadeFlarakEntry(Grenade ref as TGrenade,F ref as TFlarak,World ref as TWorld,Contact ref as TProjectileContact)
     local Entry as float
-    local Best as float
-    if F.Enabled = FALSE or F.Destroyed = TRUE or F.CurrentFrame <= 1 then exitfunction -1.0
-    MinPos.x = F.WorldX-46
-    MinPos.y = F.WorldY-56
-    MaxPos.x = F.WorldX+46
-    MaxPos.y = F.WorldY+40
-    if GrenadeBoxEntry(Grenade,MinPos,MaxPos) < 0 then exitfunction -1.0
-    Best = 2
-    for IX = -23 to 23
-        P.x = F.WorldX+IX*2
-        for IY = -28 to 20
-            P.y = F.WorldY+IY*2
-            Entry = GrenadeBoxEntry(Grenade,P,P)
-            if Entry >= 0 and Entry < Best
-                if FlarakPointHits(F,World,P.x,P.y) then Best = Entry
-            endif
-        next IY
-    next IX
-    if Best <= 1 then exitfunction Best
-endfunction -1.0
+    Entry = CollisionFlarakEntry(Grenade.PreviousPosition,Grenade.ObjectData.Position,Grenade.SweepStartMs,Grenade.SweepEndMs,Grenade.ObjectData.Size.Height*0.5,Grenade.ObjectData.Size.Width*0.5,F,World,Contact)
+endfunction Entry
 
 // One earliest hit over every existing grenade target type. Stable tie order
 // retains legacy priority (bomb, rocket, orb, mines, chest, walker, drone,
@@ -318,9 +295,10 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
             endif
             for k = 0 to FlarakList.Length
                 if FlarakList[k].Enabled = TRUE and FlarakList[k].Destroyed = FALSE and WeaponDepthAllows(Game.GrenadeList.Grenade[i].WeaponDepth,Game.PlateList,FlarakList[k].PlateIndex,FALSE) = TRUE
-                    Entry = GrenadeFlarakEntry(Game.GrenadeList.Grenade[i],FlarakList[k],Game.World)
+                    Entry = GrenadeFlarakEntry(Game.GrenadeList.Grenade[i],FlarakList[k],Game.World,Contact)
                     if Entry >= 0 and Entry < BestEntry
                         BestEntry = Entry
+                        BestContact = Contact
                         BestType = 10
                         BestIndex = k
                     endif
@@ -371,7 +349,7 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
             if BestType > 0
                 Impact = CollisionPositionAt(Game.GrenadeList.Grenade[i].PreviousPosition,Game.GrenadeList.Grenade[i].ObjectData.Position,BestEntry)
                 BoxContact = FALSE
-                if BestType = 4 or BestType = 7 or BestType = 8 or BestType = 9 or BestType = 11 or BestType = 12 or BestType = 13 then BoxContact = TRUE
+                if BestType = 4 or BestType = 7 or BestType = 8 or BestType = 9 or BestType = 10 or BestType = 11 or BestType = 12 or BestType = 13 then BoxContact = TRUE
                 if BoxContact = TRUE then Impact = BestContact.ContactPosition
                 Damage = Game.GrenadeList.Grenade[i].BulletData.Damage
                 // Intercepted projectile and grenade each explode once.
