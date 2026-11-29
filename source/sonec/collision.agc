@@ -845,6 +845,39 @@ function CollisionEventCanReuse(Kind as integer,Zone as integer)
     endif
 endfunction FALSE
 
+// A plain bomb/platform impact consumes only its bomb and queues a
+// blast. The blast's damage is applied after the event phase. Reuse
+// candidates only if no active weapon could have targeted that bomb.
+// Enemy bullets test Sonec, mines and chests, never bombs.
+function CollisionEventBombReuseAllowed(Game ref as TGame,Kind as integer,Zone as integer,HasRocket as integer)
+    local k as integer
+    if Kind <> PROJECTILE_EVENT_BOMB_IMPACT or Zone <> 3 or HasRocket = TRUE then exitfunction FALSE
+    for k = 0 to Game.BulletList.Bullet.Length
+        if Game.BulletList.Bullet[k].Enabled = TRUE and Game.BulletList.Bullet[k].CollisionData.CollisionType <> TYPEENEMY then exitfunction FALSE
+    next k
+    for k = 0 to Game.GrenadeList.Grenade.Length
+        if Game.GrenadeList.Grenade[k].Enabled = TRUE then exitfunction FALSE
+    next k
+    for k = 0 to Game.FlameList.Flame.Length
+        if Game.FlameList.Flame[k].Enabled = TRUE then exitfunction FALSE
+    next k
+    for k = 0 to Game.PlasmaBlitzList.PlasmaBlitz.Length
+        if Game.PlasmaBlitzList.PlasmaBlitz[k].Enabled = TRUE then exitfunction FALSE
+    next k
+endfunction TRUE
+
+function CollisionEventCanReuseAfterReplay(Game ref as TGame,Kind as integer,Zone as integer)
+    local k as integer
+    local Allowed as integer
+    if CollisionEventCanReuse(Kind,Zone) then exitfunction TRUE
+    if Kind <> PROJECTILE_EVENT_BOMB_IMPACT or Zone <> 3 then exitfunction FALSE
+    // Keep mixed rocket/bomb phases on the conservative existing path.
+    for k = 0 to FlarakList.Length
+        if FlarakList[k].Rocket1.Active = TRUE or FlarakList[k].Rocket2.Active = TRUE then exitfunction FALSE
+    next k
+    Allowed = CollisionEventBombReuseAllowed(Game,Kind,Zone,FALSE)
+endfunction Allowed
+
 function CollisionEventPickCached()
     local i as integer
     ProjectileEventKind = 0
@@ -1003,7 +1036,7 @@ function CollisionResolveProjectileEvents(Game ref as TGame,Now as integer)
             exit
         endif
         CollisionDebugWriteEvent(Now)
-        Reuse = CollisionEventCanReuse(ProjectileEventKind,ProjectileEventZone)
+        Reuse = CollisionEventCanReuseAfterReplay(Game,ProjectileEventKind,ProjectileEventZone)
         if ProjectileEventCandidateIndex >= 0 and ProjectileEventCandidateIndex <= ProjectileEventCandidates.Length
             ProjectileEventCandidates[ProjectileEventCandidateIndex].Enabled = FALSE
         else

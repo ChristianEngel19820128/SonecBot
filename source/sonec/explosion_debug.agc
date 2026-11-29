@@ -1064,6 +1064,36 @@ function CollisionDebugWalkerPlacementTest()
     if WalkerFindSpawnOffset(Chests,Plate,4) <> CenterX then exitfunction FALSE
 endfunction TRUE
 
+// No live objects, sprites or damage: exercise the actual new guard.
+function CollisionDebugBombReuseGuardTest()
+    local G as TGame
+    G.BulletList.Bullet.Length = 1
+    G.GrenadeList.Grenade.Length = 0
+    G.FlameList.Flame.Length = 0
+    G.PlasmaBlitzList.PlasmaBlitz.Length = 0
+    G.BulletList.Bullet[0].Enabled = TRUE
+    G.BulletList.Bullet[0].CollisionData.CollisionType = TYPEENEMY
+    G.BulletList.Bullet[1].CollisionData.CollisionType = TYPEPLAYERONE
+    if CollisionEventBombReuseAllowed(G,PROJECTILE_EVENT_BOMB_IMPACT,3,FALSE) = FALSE then exitfunction FALSE
+    if CollisionEventBombReuseAllowed(G,PROJECTILE_EVENT_BOMB_IMPACT,1,FALSE) then exitfunction FALSE
+    if CollisionEventBombReuseAllowed(G,PROJECTILE_EVENT_BOMB_IMPACT,2,FALSE) then exitfunction FALSE
+    if CollisionEventBombReuseAllowed(G,PROJECTILE_EVENT_GRENADE,3,FALSE) then exitfunction FALSE
+    if CollisionEventBombReuseAllowed(G,PROJECTILE_EVENT_BOMB_IMPACT,3,TRUE) then exitfunction FALSE
+    G.BulletList.Bullet[1].Enabled = TRUE
+    if CollisionEventBombReuseAllowed(G,PROJECTILE_EVENT_BOMB_IMPACT,3,FALSE) then exitfunction FALSE
+    G.BulletList.Bullet[1].Enabled = FALSE
+    G.GrenadeList.Grenade[0].Enabled = TRUE
+    if CollisionEventBombReuseAllowed(G,PROJECTILE_EVENT_BOMB_IMPACT,3,FALSE) then exitfunction FALSE
+    G.GrenadeList.Grenade[0].Enabled = FALSE
+    G.FlameList.Flame[0].Enabled = TRUE
+    if CollisionEventBombReuseAllowed(G,PROJECTILE_EVENT_BOMB_IMPACT,3,FALSE) then exitfunction FALSE
+    G.FlameList.Flame[0].Enabled = FALSE
+    G.PlasmaBlitzList.PlasmaBlitz[0].Enabled = TRUE
+    if CollisionEventBombReuseAllowed(G,PROJECTILE_EVENT_BOMB_IMPACT,3,FALSE) then exitfunction FALSE
+    G.PlasmaBlitzList.PlasmaBlitz[0].Enabled = FALSE
+    if CollisionEventBombReuseAllowed(G,PROJECTILE_EVENT_BOMB_IMPACT,3,FALSE) = FALSE then exitfunction FALSE
+endfunction TRUE
+
 function CollisionDebugRunSelfTests()
     local A as TPosition
     local B as TPosition
@@ -1073,6 +1103,8 @@ function CollisionDebugRunSelfTests()
     local Contact as TProjectileContact
     local Entry as float
     local Passed as integer
+    local BombSlot as integer
+    local CacheOrderOK as integer
     local Saved as TProjectileBoxPose[-1]
     local SavedStart as integer
     local SavedEnd as integer
@@ -1329,6 +1361,32 @@ function CollisionDebugRunSelfTests()
     ProjectileEventCandidates[0].Enabled = FALSE
     CollisionEventPickCached()
     if ProjectileEventKind = 0 and ProjectileEventCandidateIndex = -1 then Passed = Passed+1
+    // 15 bomb impacts in one cache, deliberately out of time order.
+    // All exact-time ties must preserve collection/slot order.
+    ProjectileEventCandidates.Length = -1
+    ProjectileEventCollectCache = TRUE
+    ProjectileEventKind = 0
+    ProjectileEventMode = 1
+    for BombSlot = 0 to 14
+        Entry = CollisionEventAccept(PROJECTILE_EVENT_BOMB_IMPACT,BombSlot,0,3,100,200,(2-Mod(BombSlot,3))*0.25)
+    next BombSlot
+    ProjectileEventCollectCache = FALSE
+    CacheOrderOK = TRUE
+    for BombSlot = 0 to 14
+        CollisionEventPickCached()
+        // Fractions 0, .25, .5; inside each group slots ascend.
+        if ProjectileEventKind <> PROJECTILE_EVENT_BOMB_IMPACT or ProjectileEventSource <> 2-Floor(BombSlot/5.0)+Mod(BombSlot,5)*3
+            CacheOrderOK = FALSE
+            exit
+        endif
+        if ProjectileEventCandidateIndex < 0 or ProjectileEventCandidateIndex > ProjectileEventCandidates.Length
+            CacheOrderOK = FALSE
+            exit
+        endif
+        ProjectileEventCandidates[ProjectileEventCandidateIndex].Enabled = FALSE
+    next BombSlot
+    CollisionEventPickCached()
+    if CacheOrderOK = TRUE and ProjectileEventKind = 0 then Passed = Passed+1
     ProjectileEventCandidates.Length = -1
     ProjectileEventCandidateIndex = -1
     ProjectileEventCollectCache = FALSE
@@ -1349,7 +1407,8 @@ function CollisionDebugRunSelfTests()
     if CollisionDebugPlacementTest(FALSE) then Passed = Passed+1
     if CollisionDebugPlacementTest(TRUE) then Passed = Passed+1
     if CollisionDebugWalkerPlacementTest() then Passed = Passed+1
-    CollisionDebugSummary = Str(Passed)+"/70"
+    if CollisionDebugBombReuseGuardTest() then Passed = Passed+1
+    CollisionDebugSummary = Str(Passed)+"/72"
 endfunction
 
 
