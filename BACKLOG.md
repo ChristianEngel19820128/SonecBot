@@ -57,6 +57,8 @@ Bomber, Flarak, Jumppod einschließlich Landminen-Attrappe, Gefahren-/Erfahrungs
 
 ## Grafik und Präsentation
 
+- **Debug-HUD vereinheitlichen (29.11.2026):** Einheitliche kompakte, gut lesbare Schriftgröße, Zeilenabstände und zentrale Layoutverwaltung für Diagnosezeilen; vorhandene Anzeigen, Tasten und Messwerte erhalten, Überlappungen und Platzbedarf in Windows/HTML5 prüfen. Separates Diagnosepaket bei Gelegenheit, keine aktuelle Umsetzung.
+
 - **InnerSight (29.11.2026):** Zeitweise aktivierbare Sicht ohne störende rein dekorative Grafikebenen (z. B. Wolken). Energiebezug laut Entwicklerwunsch; vorläufige Lesart: Nutzung kostet Energie, genaue Funktion/Verbrauch, Dauer, Aktivierung und auszublendende Ebenen separat klären. Spielfunktion, keine bloße Debug-Anzeige; keine Implementierung oder Releasezusage.
 
 - **Intro-Fadenkreuz erst nach Mausklick aktivieren (29.11.2026):** Beim Eintritt in den Introbildschirm zunächst System-Mauszeiger sichtbar lassen und Software-Fadenkreuz ausblenden. Erst nach einem Mausklick innerhalb des Introbildschirms Fadenkreuz anzeigen und Systemcursor ausblenden. Gilt ausschließlich für das Intro; keine Änderung an Spielsteuerung oder anderen Bildschirmen. Bestehendes Paintball-Easter-Egg und Fadenkreuzgrafik erhalten. Backlog, noch kein Implementierungsauftrag.
