@@ -77,6 +77,8 @@ function CloudNew(Cloud ref as TCloud,ProtoCloud ref as TProtoCloud,World ref as
 	
 	Cloud.ObjectData.Size.Width = GetImageWidth(ProtoCloud.AnimCloud[Cloud.CloudType].Image.ID)*Cloud.SpriteData.Scale
 	Cloud.ObjectData.Size.Height = GetImageHeight(ProtoCloud.AnimCloud[Cloud.CloudType].Image.ID)*Cloud.SpriteData.Scale
+	// Half diagonal encloses the centered sprite at every rotation.
+	Cloud.DrawRadius = sqrt(Cloud.ObjectData.Size.Width*Cloud.ObjectData.Size.Width+Cloud.ObjectData.Size.Height*Cloud.ObjectData.Size.Height)*0.5+2.0
 	
 	if Position.x = 0 and Position.y = 0
 		Cloud.ObjectData.Position.x = World.Size.Width+(Cloud.ObjectData.Size.Width)
@@ -264,6 +266,13 @@ function CloudDraw(Cloud ref as TCloud,ProtoCloud ref as TProtoCloud,ScaleMin as
 	
 	if Cloud.Enabled = TRUE
 		if Cloud.SpriteData.Scale >= ScaleMin and Cloud.SpriteData.Scale <= ScaleMax
+			if RenderCloudCullDisabled = FALSE
+                if Cloud.SpriteData.Position.x+Cloud.DrawRadius < 0 or Cloud.SpriteData.Position.x-Cloud.DrawRadius > RenderViewWidth or Cloud.SpriteData.Position.y+Cloud.DrawRadius < 0 or Cloud.SpriteData.Position.y-Cloud.DrawRadius > RenderViewHeight
+                    if FramePerfEnabled = TRUE then RenderCloudSkipped = RenderCloudSkipped+1
+                    exitfunction
+                endif
+            endif
+            if FramePerfEnabled = TRUE then RenderCloudDrawn = RenderCloudDrawn+1
 			SpriteDraw(ProtoCloud.AnimCloud[Cloud.CloudType].Sprite,Cloud.SpriteData)
 		endif
 	endif

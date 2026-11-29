@@ -123,6 +123,7 @@ function GameInit(Game ref as TGame,Now as integer)
 
 	DiagnosticCsvReset()
     FramePerfReset()
+    RenderPerfResetLayers()
     DiagnosticNumberBank = FALSE
     CollisionPerfEnabled = FALSE
 	DamageReset()
@@ -329,11 +330,13 @@ function GameDo(Game ref as TGame,Now as integer)
         Game.Warning.Notice[0].PreviewUntilMs = Game.TouchdownUntilMs
         exitfunction
     endif
+    if FramePerfActive = TRUE then SimPerfBegin()
     GameTouchdownStart(Game,Now)
     ExplosionUpdateSerial = ExplosionUpdateSerial+1
     ExplosionDebugInput(Game,Now)
     CollisionPerfFrameBegin()
     ExplosionCapturePoses(Game)
+    if FramePerfActive = TRUE then SimPerfMark(0)
 	
 	BackgroundDo(Game.Background,Game.World,Now)
 	if CloudCountAll(Game.CloudList) < 50
@@ -342,11 +345,13 @@ function GameDo(Game ref as TGame,Now as integer)
 		endif
 	endif
 	CloudMoveAll(Game.CloudList,Game.World,Now)
+    if FramePerfActive = TRUE then SimPerfMark(1)
 	SonecDamageBegin(Now)
     CollisionPerfStart(0)
     CollisionCaptureBoxes(Game,Now)
     CollisionPerfEnd(0)
 	SonecMove(Game.Sonec,Game.ChestList,Game.World,Game.Screen,Now)
+    if FramePerfActive = TRUE then SimPerfMark(2)
 	
 	
 	if TowerCountAll(Game.TowerList) < 15
@@ -432,6 +437,7 @@ function GameDo(Game ref as TGame,Now as integer)
 	
 	SonecEnergyRegenerate(Game.Sonec,Now)
 	SonecHealthRegenerate(Game.Sonec,Now)
+    if FramePerfActive = TRUE then SimPerfMark(3)
 		
 	PlateMoveAll(Game.PlateList,Game.World,Now)
     FlarakDoAll(Game,Game.JetfireList,Game.ProtoJetfire,Game.World,Game.PlateList,Now)
@@ -450,11 +456,13 @@ function GameDo(Game ref as TGame,Now as integer)
 	ChestHealthRegenerate(Game.ChestList,Game,Now)
 	JumppodMoveAll(Game.PlateList,Now)
 	JumppodBuildMechanicalList(Game.ChestList,Game.PlateList)
+    if FramePerfActive = TRUE then SimPerfMark(4)
 	SonecCollidePlate(Game.Sonec,Game.PlateList,SonecMechanicalList,Game.World,Game.Screen)
     DroneLaserResolve(Game.Sonec,Game.Shield,Game.Screen,Now)
     JumppodResolveContactTriggers(Game,Now)
     if SonecEdgeCsvEnabled = TRUE then SonecEdgeCsvWrite(Game,Now)
     FlashLifeCycle(Game.FlashList,Now)
+    if FramePerfActive = TRUE then SimPerfMark(5)
 
     // All moving projectile paths must be ready before event collection.
     FlameLifeCycle(Game.FlameList,Now)
@@ -464,6 +472,7 @@ function GameDo(Game ref as TGame,Now as integer)
     GrenadeMoveall(Game.GrenadeList,Game.World,Now)
     PlasmaBlitzLifeCycle(Game.PlasmaBlitzList,Now)
     SonecRefreshPlasmaDepth(Game)
+    if FramePerfActive = TRUE then SimPerfMark(6)
     CollisionPerfStart(1)
     CollisionResolveProjectileEvents(Game,Now)
     CollisionPerfEnd(1)
@@ -500,7 +509,9 @@ function GameDo(Game ref as TGame,Now as integer)
     PlasmaBlitzCollideFlaraks(Game.PlasmaBlitzList,Game,Now)
 	JumppodCollidePlasma(Game,Now)
 	PlasmaBlitzCollisionTimerReset(Game.PlasmaBlitzList,Now)
+    if FramePerfActive = TRUE then SimPerfMark(7)
 	ExplosionProcessAll(Game,Now)
+    if FramePerfActive = TRUE then SimPerfMark(8)
 	// Visual effects after all destruction paths and platform removal.
 	SmokeDoAll(Now)
 	JumppodSmokeDoAll(Game.PlateList,Now)
@@ -518,6 +529,7 @@ function GameDo(Game ref as TGame,Now as integer)
 
 	SonecRefreshAnimations(Game.Sonec,Game.PlasmaBlitzList,Game.FlashList,Game.World)
 	Game.IsLost = Game.Sonec.IsLost
+    if FramePerfActive = TRUE then SimPerfFinish()
 	
 endfunction
 
@@ -594,8 +606,15 @@ function SonecCollisionDebugDraw(Sonec ref as TSonec,World ref as TWorld)
 endfunction
 
 function GameDraw(Game ref as TGame)
-	BackgroundDraw(Game.Background,Game.ProtoBackground)
-	CloudDrawAll(Game.CloudList,Game.ProtoCloud,0.25,1)
+    RenderViewWidth = GetVirtualWidth()
+    RenderViewHeight = GetVirtualHeight()
+    if FramePerfEnabled = TRUE
+        RenderCloudDrawn = 0
+        RenderCloudSkipped = 0
+        RenderCloudActive = CloudCountAll(Game.CloudList)
+    endif
+    if RenderSkyHidden = FALSE then BackgroundDraw(Game.Background,Game.ProtoBackground)
+    if RenderCloudHidden = FALSE then CloudDrawAll(Game.CloudList,Game.ProtoCloud,0.25,1)
 	TowerDrawAll(Game.TowerList,Game.ProtoTower)
 	
 	
@@ -614,10 +633,10 @@ function GameDraw(Game ref as TGame)
     BomberBombDraw(Game.Bomber,Game.ProtoBomber,Game.World)
 	BomberDraw(Game.Bomber,Game.ProtoBomber,Game.World)
 	WalkerDrawAll(Game.WalkerList,Game.ProtoWalker,Game.World)
-	SmokeDrawAll(Game.World)
+	if RenderParticlesHidden = FALSE then SmokeDrawAll(Game.World)
 	
 	InenergieDraw(Game.Inenergie,Game.ProtoInenergie)
-	JetfireDrawAll(Game.JetfireList,Game.ProtoJetfire,Game.World)
+	if RenderParticlesHidden = FALSE then JetfireDrawAll(Game.JetfireList,Game.ProtoJetfire,Game.World)
 	FlameDrawAll(Game.FlameList,Game.ProtoFlame)
 	BulletDrawAll(Game.BulletList,Game.ProtoBullet)
 	GrenadeDrawAll(Game.GrenadeList,Game.ProtoGrenade)
@@ -636,7 +655,7 @@ function GameDraw(Game ref as TGame)
 	ExplosionDrawAll(Game.ExplosionList,Game.ProtoExplosion)
     ExplosionDebugDraw(Game)
 
-	CloudDrawAll(Game.CloudList,Game.ProtoCloud,1,1.75)
+	if RenderCloudHidden = FALSE then CloudDrawAll(Game.CloudList,Game.ProtoCloud,1,1.75)
 	// Local feedback for successful upgrades, independent of the FIFO notice queue.
 	WarningPickupStarDraw(Game.Warning,Game.Sonec)
 

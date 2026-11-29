@@ -801,6 +801,7 @@ function FramePerfReset()
     FramePerfSlow34 = 0
     FramePerfSlow50 = 0
     FramePerfHudFrames = 0
+    SimPerfReset()
     for i = 0 to 5
         FramePerfPhase[i] = 0
         FramePerfSum[i] = 0
@@ -932,10 +933,140 @@ endfunction
 function DiagnosticNumberBankDraw()
     if DiagnosticNumberBank = FALSE then exitfunction
     if DiagnosticNumberBankText = 0
-        DiagnosticNumberBankText = CreateText("M: diagnostic bank ON | 1/P profiler | 2 geometry | 3 tests | 4/5/6 blasts | 7/8 CSV")
+        DiagnosticNumberBankText = CreateText("M bank ON | 1/P profiler | 2 geom | 3 tests | 4/5/6 blasts | 7/8 CSV | 9/0/N/C render")
         SetTextSize(DiagnosticNumberBankText,12)
         SetTextPosition(DiagnosticNumberBankText,8,266)
         SetTextColor(DiagnosticNumberBankText,255,220,100,255)
     endif
     DrawText(DiagnosticNumberBankText)
+endfunction
+
+
+// Diagnostic render switches are draw-only; simulation and RNG are untouched.
+global RenderCloudHidden as integer
+global RenderSkyHidden as integer
+global RenderParticlesHidden as integer
+global RenderCloudCullDisabled as integer
+global RenderViewWidth as float
+global RenderViewHeight as float
+global RenderCloudActive as integer
+global RenderCloudDrawn as integer
+global RenderCloudSkipped as integer
+global SimPerfStamp as integer
+global SimPerfFrames as integer
+global SimPerfPhase as integer[9]
+global SimPerfSum as float[9]
+global SimPerfPeak as integer[9]
+global SimPerfWorst as integer[9]
+global SimPerfWorstTotal as integer
+global SimPerfHudLastMs as integer
+global SimPerfHudFrames as integer
+global SimPerfHudA as integer
+global SimPerfHudB as integer
+global SimPerfHudC as integer
+global SimPerfHudD as integer
+
+function RenderPerfResetLayers()
+    RenderCloudHidden = FALSE
+    RenderSkyHidden = FALSE
+    RenderParticlesHidden = FALSE
+    RenderCloudCullDisabled = FALSE
+    RenderCloudActive = 0
+    RenderCloudDrawn = 0
+    RenderCloudSkipped = 0
+endfunction
+
+function RenderPerfToggle(Kind as integer)
+    if Kind = 0 then RenderCloudHidden = 1-RenderCloudHidden
+    if Kind = 1 then RenderSkyHidden = 1-RenderSkyHidden
+    if Kind = 2 then RenderParticlesHidden = 1-RenderParticlesHidden
+    if Kind = 3 then RenderCloudCullDisabled = 1-RenderCloudCullDisabled
+    // New A/B configuration gets a clean sample window.
+    FramePerfReset()
+    CollisionPerfEnabled = FALSE
+endfunction
+
+function SimPerfReset()
+    local i as integer
+    SimPerfFrames = 0
+    SimPerfWorstTotal = 0
+    SimPerfHudFrames = 0
+    for i = 0 to 9
+        SimPerfPhase[i] = 0
+        SimPerfSum[i] = 0
+        SimPerfPeak[i] = 0
+        SimPerfWorst[i] = 0
+    next i
+endfunction
+
+function SimPerfBegin()
+    SimPerfStamp = GetMilliseconds()
+endfunction
+
+function SimPerfMark(Phase as integer)
+    local T as integer
+    T = GetMilliseconds()
+    SimPerfPhase[Phase] = T-SimPerfStamp
+    if SimPerfPhase[Phase] < 0 then SimPerfPhase[Phase] = 0
+    SimPerfStamp = T
+endfunction
+
+function SimPerfFinish()
+    local i as integer
+    local Total as integer
+    SimPerfMark(9)
+    SimPerfFrames = SimPerfFrames+1
+    for i = 0 to 9
+        Total = Total+SimPerfPhase[i]
+        SimPerfSum[i] = SimPerfSum[i]+SimPerfPhase[i]
+        if SimPerfPhase[i] > SimPerfPeak[i] then SimPerfPeak[i] = SimPerfPhase[i]
+    next i
+    if Total > SimPerfWorstTotal
+        SimPerfWorstTotal = Total
+        for i = 0 to 9
+            SimPerfWorst[i] = SimPerfPhase[i]
+        next i
+    endif
+endfunction
+
+function SimPerfLabel(Phase as integer)
+    local S as string
+    S = Str(SimPerfSum[Phase]/SimPerfFrames,2)+"/"+Str(SimPerfPeak[Phase])+"/"+Str(SimPerfWorst[Phase])
+endfunction S
+
+function SimPerfDraw(Now as integer)
+    local S as string
+    if FramePerfEnabled = FALSE or SimPerfFrames <= 0 then exitfunction
+    if SimPerfHudA = 0
+        SimPerfHudA = CreateText("")
+        SimPerfHudB = CreateText("")
+        SimPerfHudC = CreateText("")
+        SimPerfHudD = CreateText("")
+        SetTextSize(SimPerfHudA,12)
+        SetTextSize(SimPerfHudB,12)
+        SetTextSize(SimPerfHudC,12)
+        SetTextSize(SimPerfHudD,12)
+        SetTextPosition(SimPerfHudA,8,284)
+        SetTextPosition(SimPerfHudB,8,302)
+        SetTextPosition(SimPerfHudC,8,320)
+        SetTextPosition(SimPerfHudD,8,338)
+    endif
+    if SimPerfHudFrames = 0 or Now-SimPerfHudLastMs >= 250
+        S = "Sim ms avg/max/worst ("+Str(SimPerfFrames)+") worst total "+Str(SimPerfWorstTotal)
+        S = S+" | prep "+SimPerfLabel(0)+" cloud "+SimPerfLabel(1)+" move "+SimPerfLabel(2)
+        SetTextString(SimPerfHudA,S)
+        S = "world "+SimPerfLabel(3)+" platform/AI "+SimPerfLabel(4)+" mech "+SimPerfLabel(5)+" shot move "+SimPerfLabel(6)
+        SetTextString(SimPerfHudB,S)
+        S = "weapon hits "+SimPerfLabel(7)+" explosions "+SimPerfLabel(8)+" effects "+SimPerfLabel(9)
+        SetTextString(SimPerfHudC,S)
+        S = "Render M bank: 9 cloud "+Str(1-RenderCloudHidden)+" 0 sky "+Str(1-RenderSkyHidden)+" N smoke/jet "+Str(1-RenderParticlesHidden)+" C cull "+Str(1-RenderCloudCullDisabled)
+        S = S+" | clouds active/draw/skip "+Str(RenderCloudActive)+"/"+Str(RenderCloudDrawn)+"/"+Str(RenderCloudSkipped)
+        SetTextString(SimPerfHudD,S)
+        SimPerfHudLastMs = Now
+        SimPerfHudFrames = SimPerfFrames
+    endif
+    DrawText(SimPerfHudA)
+    DrawText(SimPerfHudB)
+    DrawText(SimPerfHudC)
+    DrawText(SimPerfHudD)
 endfunction

@@ -303,6 +303,10 @@ repeat
             if GetKeyPressed(KEY_3) = 1 then ExplosionDebugStartSelfTests()
             if GetKeyPressed(KEY_7) = 1 then DiagnosticLegacyCsvToggle()
             if GetKeyPressed(KEY_8) = 1 then DiagnosticExplosionCsvToggle()
+            if GetKeyPressed(KEY_9) = 1 then RenderPerfToggle(0)
+            if GetKeyPressed(KEY_0) = 1 then RenderPerfToggle(1)
+            if GetKeyPressed(KEY_N) = 1 then RenderPerfToggle(2)
+            if GetKeyPressed(KEY_C) = 1 then RenderPerfToggle(3)
         else
 		if GetKeyPressed(KEY_0) = 1 then DamageTraceToggle()
 		if GetKeyPressed(KEY_9) = 1
@@ -420,6 +424,7 @@ repeat
                 CollisionPerfDraw(Now)
                 DiagnosticCsvDraw()
                 FramePerfDraw(Now)
+                SimPerfDraw(Now)
                 DiagnosticNumberBankDraw()
             endif
 			if Game.IsPause = TRUE

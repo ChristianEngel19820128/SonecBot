@@ -933,6 +933,7 @@ type TProtoCloud
 endtype
 
 type TCloud
+	DrawRadius as float
 	Enabled as integer
 	CloudType as integer
 	SpriteData as TSpriteData
