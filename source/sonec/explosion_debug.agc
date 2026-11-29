@@ -270,6 +270,69 @@ function ExplosionDebugClippedFlarakTest(Variant as integer)
     if ExplosionFlarakHits(E,F,W) then exitfunction FALSE
 endfunction TRUE
 
+// Exercise all four sublattices, including contacts missed by the first
+// coarse pass, and compare ordinary blasts with the unchanged 2px reference.
+function ExplosionDebugAdaptiveFlarakTest(Variant as integer)
+    local E as TExplosion
+    local F as TFlarak
+    local W as TWorld
+    local FrameIndex as integer
+    local AngleIndex as integer
+    local CaseIndex as integer
+    local ModeIndex as integer
+    local Expected as integer
+    local HitCount as integer
+    local MissCount as integer
+    F.Enabled = TRUE
+    F.Variant = Variant
+    F.WorldX = 123.25
+    F.WorldY = 80.5
+    F.FlakRiseStartMs = 1000
+    F.NowMs = 1500
+    F.CurrentFrame = 5
+    F.CurrentLauncherAngle = 0
+    E.DamageMaxY = F.WorldY+10
+    E.ImpactPlateLeftX = F.WorldX-10
+    E.ImpactPlateRightX = F.WorldX+10
+    E.ObjectData.Radius = 0.25
+    for ModeIndex = 0 to 1
+        E.LimitDamageBelowY = ModeIndex
+        E.Profile.DamageMode = EXPLOSION_MODE_AREA
+        if ModeIndex = 1 then E.Profile.DamageMode = EXPLOSION_MODE_BOMB
+        for CaseIndex = 0 to 3
+            E.ObjectData.Position.x = F.WorldX+floor(CaseIndex/2.0)*2
+            E.ObjectData.Position.y = F.WorldY+(CaseIndex-floor(CaseIndex/2.0)*2)*2
+            if ExplosionFlarakHits(E,F,W) = FALSE then exitfunction FALSE
+        next CaseIndex
+        // Between lattice points: no hit even though inside the continuous shape.
+        E.ObjectData.Position.x = F.WorldX+1
+        E.ObjectData.Position.y = F.WorldY+1
+        if ExplosionFlarakHits(E,F,W) then exitfunction FALSE
+    next ModeIndex
+    E.LimitDamageBelowY = FALSE
+    E.Profile.DamageMode = EXPLOSION_MODE_AREA
+    for FrameIndex = 1 to 5
+        F.CurrentFrame = FrameIndex
+        for AngleIndex = 0 to 3
+            F.CurrentLauncherAngle = AngleIndex*45
+            F.NowMs = 1000+AngleIndex*250
+            for CaseIndex = 0 to 7
+                E.ObjectData.Position.x = F.WorldX+(CaseIndex-4)*9
+                E.ObjectData.Position.y = F.WorldY+(CaseIndex-3)*5
+                E.ObjectData.Radius = 1+CaseIndex*3
+                Expected = FlarakAreaHits(F,W,E.ObjectData.Position.x,E.ObjectData.Position.y,E.ObjectData.Radius,E.ObjectData.Radius,TRUE)
+                if ExplosionFlarakHits(E,F,W) <> Expected then exitfunction FALSE
+                if Expected = TRUE
+                    HitCount = HitCount+1
+                else
+                    MissCount = MissCount+1
+                endif
+            next CaseIndex
+        next AngleIndex
+    next FrameIndex
+    if HitCount = 0 or MissCount = 0 then exitfunction FALSE
+endfunction TRUE
+
 // Local synthetic geometry and histories; no live HP or explosion insertion.
 function ExplosionDebugRunSelfTests()
     local E as TExplosion
@@ -345,7 +408,9 @@ function ExplosionDebugRunSelfTests()
     ExplosionDebugTesting = FALSE
     if ExplosionDebugClippedFlarakTest(FLARAK_VARIANT_ROCKET) then Passed = Passed+1
     if ExplosionDebugClippedFlarakTest(FLARAK_VARIANT_FLAK) then Passed = Passed+1
-    ExplosionDebugSummary = Str(Passed)+"/20"
+    if ExplosionDebugAdaptiveFlarakTest(FLARAK_VARIANT_ROCKET) then Passed = Passed+1
+    if ExplosionDebugAdaptiveFlarakTest(FLARAK_VARIANT_FLAK) then Passed = Passed+1
+    ExplosionDebugSummary = Str(Passed)+"/22"
 endfunction
 
 
@@ -775,7 +840,7 @@ function ExplosionDebugDrawResults()
     else
         SetTextString(ExplosionDebugResultText,"B03: "+ExplosionDebugSummary+" | B03e: "+CollisionDebugSummary)
     endif
-    if ExplosionDebugSummary = "20/20" and CollisionDebugSummary = "67/67"
+    if ExplosionDebugSummary = "22/22" and CollisionDebugSummary = "67/67"
         SetTextColor(ExplosionDebugResultText,100,255,100,255)
     else
         SetTextColor(ExplosionDebugResultText,255,255,255,255)

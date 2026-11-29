@@ -1135,9 +1135,18 @@ endfunction FALSE
 
 // Keep both legacy predicates independently: squared-distance area gate
 // and CalcRadius/platform protection can round differently at the edge.
-function ExplosionClippedFlarakHits(E ref as TExplosion,F ref as TFlarak)
+function ExplosionAreaFlarakHits(E ref as TExplosion,F ref as TFlarak)
     local IX as integer
     local IY as integer
+    local PassIndex as integer
+    local OffsetX as integer
+    local OffsetY as integer
+    local GridX as integer
+    local GridY as integer
+    local StartIX as integer
+    local StartIY as integer
+    local LastGridX as integer
+    local LastGridY as integer
     local MinIX as integer
     local MaxIX as integer
     local MinIY as integer
@@ -1160,6 +1169,8 @@ function ExplosionClippedFlarakHits(E ref as TExplosion,F ref as TFlarak)
     FlarakPreparePointGeometry(F,G)
     if G.Active = FALSE then exitfunction FALSE
     RadiusSquared = R*R
+    // An unclipped explosion only needs the original area predicate.
+    if E.LimitDamageBelowY = FALSE then DamageFound = TRUE
     MinIX = -23
     MaxIX = 23
     MinIY = -28
@@ -1181,23 +1192,44 @@ function ExplosionClippedFlarakHits(E ref as TExplosion,F ref as TFlarak)
             MaxIY = 8
         endif
     endif
-    for IX = MinIX to MaxIX
-        P.x = F.WorldX+IX*2
-        for IY = MinIY to MaxIY
-            P.y = F.WorldY+IY*2
-            if FlarakPreparedPointHits(G,P.x,P.y)
-                if AreaFound = FALSE
+    // Four disjoint 4px sublattices exactly partition the old 2px raster.
+    // First try the coarse grid. A miss is never final until all remaining
+    // points have been checked. Keep independent witnesses across passes.
+    for PassIndex = 0 to 3
+        OffsetX = floor(PassIndex/2.0)
+        OffsetY = PassIndex-OffsetX*2
+        StartIX = MinIX+OffsetX
+        StartIY = MinIY+OffsetY
+        LastGridX = floor((MaxIX-StartIX)/2.0)
+        LastGridY = floor((MaxIY-StartIY)/2.0)
+        for GridX = 0 to LastGridX
+            IX = StartIX+GridX*2
+            P.x = F.WorldX+IX*2
+            for GridY = 0 to LastGridY
+                IY = StartIY+GridY*2
+                P.y = F.WorldY+IY*2
+                if DamageFound = TRUE
+                    // Normal explosion, or clipped damage already proven.
+                    // Preserve the original AABB and squared-radius checks.
                     if P.x >= CX-R and P.x <= CX+R and P.y >= CY-R and P.y <= CY+R
-                        if (P.x-CX)*(P.x-CX)+(P.y-CY)*(P.y-CY) <= RadiusSquared then AreaFound = TRUE
+                        if (P.x-CX)*(P.x-CX)+(P.y-CY)*(P.y-CY) <= RadiusSquared
+                            if FlarakPreparedPointHits(G,P.x,P.y) then exitfunction TRUE
+                        endif
+                    endif
+                else
+                    if FlarakPreparedPointHits(G,P.x,P.y)
+                        if AreaFound = FALSE
+                            if P.x >= CX-R and P.x <= CX+R and P.y >= CY-R and P.y <= CY+R
+                                if (P.x-CX)*(P.x-CX)+(P.y-CY)*(P.y-CY) <= RadiusSquared then AreaFound = TRUE
+                            endif
+                        endif
+                        if ExplosionPointHits(E,P) then DamageFound = TRUE
+                        if AreaFound = TRUE and DamageFound = TRUE then exitfunction TRUE
                     endif
                 endif
-                if DamageFound = FALSE
-                    if ExplosionPointHits(E,P) then DamageFound = TRUE
-                endif
-                if AreaFound = TRUE and DamageFound = TRUE then exitfunction TRUE
-            endif
-        next IY
-    next IX
+            next GridY
+        next GridX
+    next PassIndex
 endfunction FALSE
 
 function ExplosionFlarakHits(E ref as TExplosion,F ref as TFlarak,World ref as TWorld)
@@ -1208,11 +1240,7 @@ function ExplosionFlarakHits(E ref as TExplosion,F ref as TFlarak,World ref as T
         Found = ExplosionWaveFlarak(E,F,World)
         exitfunction Found
     endif
-    if E.LimitDamageBelowY = TRUE
-        Found = ExplosionClippedFlarakHits(E,F)
-        exitfunction Found
-    endif
-    Found = FlarakAreaHits(F,World,E.ObjectData.Position.x,E.ObjectData.Position.y,R,R,TRUE)
+    Found = ExplosionAreaFlarakHits(E,F)
 endfunction Found
 
 function ExplosionCollideSonec(ExplosionList ref as TExplosionList,Sonec ref as TSonec,Shield ref as TShield,Now as integer)
