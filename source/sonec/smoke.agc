@@ -69,7 +69,7 @@ global SmokeLoadedCount as integer
 global SmokeSessionID as integer
 global SmokeVisualSeed as integer
 
-// V3-only experiment: 0 old smoke images, 1 exact cloud textures,
+// Smoke resource/draw modes: 0 old smoke images, 1 exact cloud textures,
 // 2 same cloud textures with a quantized transform pool,
 // 3 exact cloud textures with the identical pool allocated but unused,
 // 4 exact cloud draw with the full pool lookup performed but not drawn,
@@ -84,7 +84,7 @@ global SmokeVisualSeed as integer
 // 13 same cloud step pool as mode 9, without continuous angle updates,
 // 14 same as mode 13, with a precomputed reciprocal lifetime,
 // 15 same as mode 14, with flat motion input fields,
-// 16 same as mode 15, with an ordered dense particle array.
+// 16 ordered dense particle array (Q, also the ordinary game default).
 global SmokeExperimentMode as integer
 global SmokeExperimentFailed as integer
 global SmokeExperimentCount as integer
@@ -337,6 +337,20 @@ function SmokeExperimentSet(ProtoCloud ref as TProtoCloud,ModeIndex as integer)
     SmokeExperimentBuildMs = GetMilliseconds()-StartMs
 endfunction
 
+// Select the shared smoke resource bank only at a round boundary, after
+// SmokeInit has removed all particles holding IDs from the previous bank.
+// Keep a successful Q bank across ordinary restarts. A failed Q allocation
+// falls back to the original bank until an explicit switch away and back.
+function SmokePrepareRound(ProtoCloud ref as TProtoCloud,ModeIndex as integer)
+    if ModeIndex = 0
+        if SmokeExperimentMode <> 0 or SmokeExperimentFailed = TRUE then SmokeExperimentClear()
+        exitfunction
+    endif
+    if SmokeExperimentMode = ModeIndex then exitfunction
+    if SmokeExperimentMode = 0 and SmokeExperimentFailed = TRUE then exitfunction
+    SmokeExperimentSet(ProtoCloud,ModeIndex)
+endfunction
+
 // Dedicated 16-bit full-period visual PRNG, with exact integer intermediates
 // below 2^24. It never advances AGK's gameplay Random() sequence.
 function SmokeRandomInt(MinValue as integer,MaxValue as integer)
@@ -392,6 +406,7 @@ endfunction
 function SmokeInit()
     SmokeDeleteAll()
     SmokeVisualSeed = 12345
+    SmokeExperimentLookupID = 0
 endfunction
 
 // Called once at the source's destruction event, not on each update.

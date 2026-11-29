@@ -1990,7 +1990,6 @@ global DiagnosticBasePreviousCull as integer
 // Exit before entering other diagnostics. Their normal GameInit follows.
 function DiagnosticGameplaySmokeLeave()
     if DiagnosticGameplaySmokeMode = 0 then exitfunction
-    SmokeExperimentClear()
     DiagnosticGameplaySmokeMode = 0
     FramePerfEnabled = DiagnosticGameplaySmokePreviousPerf
     CollisionPerfEnabled = DiagnosticGameplaySmokePreviousCollision
@@ -2001,7 +2000,7 @@ function DiagnosticGameplaySmokeLeave()
     FramePerfReset()
 endfunction
 
-// K in ordinary play: original -> Q -> off. Restart the round so no
+// K in ordinary play: original -> Q -> off (production Q). Restart so no
 // particles with old cache IDs or disabled slots enter the dense path.
 function DiagnosticGameplaySmokeCycle(Game ref as TGame,Now as integer)
     if GAME_DEBUG_ENABLED = 0 or DiagnosticStressLevel > 0 or DiagnosticBaseLevel > 0 then exitfunction
@@ -2012,11 +2011,9 @@ function DiagnosticGameplaySmokeCycle(Game ref as TGame,Now as integer)
         DiagnosticGameplaySmokePreviousSky = RenderSkyHidden
         DiagnosticGameplaySmokePreviousParticles = RenderParticlesHidden
         DiagnosticGameplaySmokePreviousCull = RenderCloudCullDisabled
-        SmokeExperimentClear()
         DiagnosticGameplaySmokeMode = 1
     else
         if DiagnosticGameplaySmokeMode = 1
-            SmokeExperimentSet(Game.ProtoCloud,16)
             DiagnosticGameplaySmokeMode = 2
         else
             DiagnosticGameplaySmokeLeave()
@@ -2364,6 +2361,13 @@ function DiagnosticNumberBankDraw()
             if SmokeExperimentFailed = TRUE then LabelText = "GAME smoke Q POOL FAILED (original fallback)"
         endif
         LabelText = LabelText+" | "+Str(FramePerfIntervalSum/1000.0,1)+"s | M bank + K next/off"
+    endif
+    if DiagnosticBaseLevel = 0 and DiagnosticStressLevel = 0 and DiagnosticGameplaySmokeMode = 0
+        if SmokeExperimentMode = 16
+            LabelText = "GAME standard Q "+Str(SmokeExperimentPoolCount)+" build "+Str(SmokeExperimentBuildMs)+"ms ID "+Str(SmokeExperimentLookupID)+" | K A/B | B stress | V base"
+        else
+            if SmokeExperimentFailed = TRUE then LabelText = "GAME standard Q POOL FAILED (original fallback) | K A/B"
+        endif
     endif
     if LabelText <> DiagnosticStressHudString
         SetTextString(DiagnosticNumberBankText,LabelText)

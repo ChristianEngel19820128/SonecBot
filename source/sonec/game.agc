@@ -147,6 +147,15 @@ function GameInit(Game ref as TGame,Now as integer)
 	ChestInit(Game.ChestList)
 	JumppodInit(Now)
 	SmokeInit()
+    // V3 owns its selected A-Q bank. Other fixtures retain the original
+    // baseline; ordinary play and the Q comparison use the production bank.
+    if DiagnosticBaseLevel <> 3
+        if DiagnosticBaseLevel > 0 or DiagnosticStressLevel > 0 or DiagnosticGameplaySmokeMode = 1
+            SmokePrepareRound(Game.ProtoCloud,0)
+        else
+            SmokePrepareRound(Game.ProtoCloud,16)
+        endif
+    endif
 	JetfireInit(Game.JetfireList)
 	EnergieInit(Game.EnergieList)
 	SonecInit(Game.Sonec,Game.ProtoSonec,Game.World,Game.Screen,Now)
