@@ -230,38 +230,12 @@ endfunction
 
 // Find the free 80px footprint nearest the platform center, avoiding chests.
 function FlarakFindFreeOffsetX(Plate ref as TPlate,PlateIndex as integer,ChestList ref as TChestList)
-    local Candidate as integer
-    local MaxLeft as integer
-    local ChestIndex as integer
-    local Blocked as integer
-    local BestLeft as integer
-    local BestDistance as float
-    local Distance as float
-    local ChestLeft as float
-    local ChestRight as float
-    MaxLeft = Floor(Plate.ObjectData.Size.Width-FLARAK_TEST_CELL_W)
-    BestLeft = -1
-    BestDistance = Plate.ObjectData.Size.Width+1
-    for Candidate = 0 to MaxLeft
-        Blocked = FALSE
-        for ChestIndex = 0 to ChestList.Chest.Length
-            if ChestList.Chest[ChestIndex].Enabled = TRUE and ChestList.Chest[ChestIndex].CollisionData.Index = PlateIndex
-                ChestLeft = ChestList.Chest[ChestIndex].CollisionData.Position.x
-                ChestRight = ChestLeft+ChestList.Chest[ChestIndex].ObjectData.Size.Width
-                if Candidate < ChestRight and Candidate+FLARAK_TEST_CELL_W > ChestLeft
-                    Blocked = TRUE
-                endif
-            endif
-        next ChestIndex
-        if Blocked = FALSE
-            Distance = Abs(Candidate+FLARAK_TEST_CELL_W*0.5-Plate.ObjectData.Size.Width*0.5)
-            if Distance < BestDistance
-                BestDistance = Distance
-                BestLeft = Candidate
-            endif
-        endif
-    next Candidate
-endfunction BestLeft
+    local S as TPlatePlacement
+    local Best as integer
+    PlatePlacementInit(S,Plate.ObjectData.Size.Width,0,Floor(Plate.ObjectData.Size.Width-FLARAK_TEST_CELL_W),0,FLARAK_TEST_CELL_W,FLARAK_TEST_CELL_W*0.5)
+    PlatePlacementAddChests(S,ChestList,PlateIndex)
+    Best = PlatePlacementBest(S)
+endfunction Best
 
 function FlarakSpawn(PlateList ref as TPlateList,ChestList ref as TChestList,PlateIndex as integer,NowMs as integer)
     local F as TFlarak

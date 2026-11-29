@@ -130,51 +130,28 @@ endfunction
 // Reserve full sprite cell widths for placement, including wrecks.
 // Mechanical and damage rectangles remain independent of this reserve.
 function JumppodFreeCenter(Plate ref as TPlate,PlateIndex as integer,ChestList ref as TChestList)
-    local Candidate as integer
+    local S as TPlatePlacement
     local k as integer
-    local Blocked as integer
-    local LeftX as float
-    local RightX as float
     local OtherLeft as float
     local OtherRight as float
-    local Best as float
-    local Dist as float
-    local BestDist as float
-    Best = -1
-    BestDist = Plate.ObjectData.Size.Width+1
-    for Candidate = Ceil(JUMPPOD_CELL_W*0.5) to Floor(Plate.ObjectData.Size.Width-JUMPPOD_CELL_W*0.5)
-        LeftX = Candidate-JUMPPOD_CELL_W*0.5
-        RightX = Candidate+JUMPPOD_CELL_W*0.5
-        Blocked = FALSE
-        for k = 0 to ChestList.Chest.Length
-            if ChestList.Chest[k].Enabled = TRUE and ChestList.Chest[k].CollisionData.Index = PlateIndex
-                OtherLeft = ChestList.Chest[k].CollisionData.Position.x
-                OtherRight = OtherLeft+ChestList.Chest[k].ObjectData.Size.Width
-                if LeftX < OtherRight and RightX > OtherLeft then Blocked = TRUE
-            endif
-        next k
-        for k = 0 to FlarakList.Length
-            if FlarakList[k].Enabled = TRUE and FlarakList[k].PlateIndex = PlateIndex and FlarakCarrierMatches(FlarakList[k],Plate) = TRUE
-                OtherLeft = FlarakList[k].PlateOffsetX-FLARAK_TEST_CELL_W*0.5
-                OtherRight = OtherLeft+FLARAK_TEST_CELL_W
-                if LeftX < OtherRight and RightX > OtherLeft then Blocked = TRUE
-            endif
-        next k
-        for k = 0 to JumppodList.Length
-            if JumppodList[k].Enabled = TRUE and JumppodList[k].PlateIndex = PlateIndex
-                OtherLeft = JumppodList[k].OffsetX-JUMPPOD_CELL_W*0.5
-                OtherRight = OtherLeft+JUMPPOD_CELL_W
-                if LeftX < OtherRight and RightX > OtherLeft then Blocked = TRUE
-            endif
-        next k
-        if Blocked = FALSE
-            Dist = Abs(Candidate-Plate.ObjectData.Size.Width*0.5)
-            if Dist < BestDist
-                Best = Candidate
-                BestDist = Dist
-            endif
+    local Best as integer
+    PlatePlacementInit(S,Plate.ObjectData.Size.Width,Ceil(JUMPPOD_CELL_W*0.5),Floor(Plate.ObjectData.Size.Width-JUMPPOD_CELL_W*0.5),-JUMPPOD_CELL_W*0.5,JUMPPOD_CELL_W*0.5,0)
+    PlatePlacementAddChests(S,ChestList,PlateIndex)
+    for k = 0 to FlarakList.Length
+        if FlarakList[k].Enabled = TRUE and FlarakList[k].PlateIndex = PlateIndex and FlarakCarrierMatches(FlarakList[k],Plate) = TRUE
+            OtherLeft = FlarakList[k].PlateOffsetX-FLARAK_TEST_CELL_W*0.5
+            OtherRight = OtherLeft+FLARAK_TEST_CELL_W
+            PlatePlacementBlock(S,OtherLeft,OtherRight)
         endif
-    next Candidate
+    next k
+    for k = 0 to JumppodList.Length
+        if JumppodList[k].Enabled = TRUE and JumppodList[k].PlateIndex = PlateIndex
+            OtherLeft = JumppodList[k].OffsetX-JUMPPOD_CELL_W*0.5
+            OtherRight = OtherLeft+JUMPPOD_CELL_W
+            PlatePlacementBlock(S,OtherLeft,OtherRight)
+        endif
+    next k
+    Best = PlatePlacementBest(S)
 endfunction Best
 
 function JumppodSpawnOnPlate(Game ref as TGame,PlateIndex as integer,Now as integer)

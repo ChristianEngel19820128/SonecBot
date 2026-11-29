@@ -524,6 +524,181 @@ endfunction TRUE
 
 // Synthetic checks call the production geometry and arbitration functions.
 // No live targets, HP, sprite creation or event pass execution.
+// Exact former pixelwise placement functions, for selftests only.
+function CollisionDebugFlarakPlacementReference(Plate ref as TPlate,PlateIndex as integer,ChestList ref as TChestList)
+    local Candidate as integer
+    local MaxLeft as integer
+    local ChestIndex as integer
+    local Blocked as integer
+    local BestLeft as integer
+    local BestDistance as float
+    local Distance as float
+    local ChestLeft as float
+    local ChestRight as float
+    MaxLeft = Floor(Plate.ObjectData.Size.Width-FLARAK_TEST_CELL_W)
+    BestLeft = -1
+    BestDistance = Plate.ObjectData.Size.Width+1
+    for Candidate = 0 to MaxLeft
+        Blocked = FALSE
+        for ChestIndex = 0 to ChestList.Chest.Length
+            if ChestList.Chest[ChestIndex].Enabled = TRUE and ChestList.Chest[ChestIndex].CollisionData.Index = PlateIndex
+                ChestLeft = ChestList.Chest[ChestIndex].CollisionData.Position.x
+                ChestRight = ChestLeft+ChestList.Chest[ChestIndex].ObjectData.Size.Width
+                if Candidate < ChestRight and Candidate+FLARAK_TEST_CELL_W > ChestLeft
+                    Blocked = TRUE
+                endif
+            endif
+        next ChestIndex
+        if Blocked = FALSE
+            Distance = Abs(Candidate+FLARAK_TEST_CELL_W*0.5-Plate.ObjectData.Size.Width*0.5)
+            if Distance < BestDistance
+                BestDistance = Distance
+                BestLeft = Candidate
+            endif
+        endif
+    next Candidate
+endfunction BestLeft
+
+function CollisionDebugPodPlacementReference(Plate ref as TPlate,PlateIndex as integer,ChestList ref as TChestList)
+    local Candidate as integer
+    local k as integer
+    local Blocked as integer
+    local LeftX as float
+    local RightX as float
+    local OtherLeft as float
+    local OtherRight as float
+    local Best as float
+    local Dist as float
+    local BestDist as float
+    Best = -1
+    BestDist = Plate.ObjectData.Size.Width+1
+    for Candidate = Ceil(JUMPPOD_CELL_W*0.5) to Floor(Plate.ObjectData.Size.Width-JUMPPOD_CELL_W*0.5)
+        LeftX = Candidate-JUMPPOD_CELL_W*0.5
+        RightX = Candidate+JUMPPOD_CELL_W*0.5
+        Blocked = FALSE
+        for k = 0 to ChestList.Chest.Length
+            if ChestList.Chest[k].Enabled = TRUE and ChestList.Chest[k].CollisionData.Index = PlateIndex
+                OtherLeft = ChestList.Chest[k].CollisionData.Position.x
+                OtherRight = OtherLeft+ChestList.Chest[k].ObjectData.Size.Width
+                if LeftX < OtherRight and RightX > OtherLeft then Blocked = TRUE
+            endif
+        next k
+        for k = 0 to FlarakList.Length
+            if FlarakList[k].Enabled = TRUE and FlarakList[k].PlateIndex = PlateIndex and FlarakCarrierMatches(FlarakList[k],Plate) = TRUE
+                OtherLeft = FlarakList[k].PlateOffsetX-FLARAK_TEST_CELL_W*0.5
+                OtherRight = OtherLeft+FLARAK_TEST_CELL_W
+                if LeftX < OtherRight and RightX > OtherLeft then Blocked = TRUE
+            endif
+        next k
+        for k = 0 to JumppodList.Length
+            if JumppodList[k].Enabled = TRUE and JumppodList[k].PlateIndex = PlateIndex
+                OtherLeft = JumppodList[k].OffsetX-JUMPPOD_CELL_W*0.5
+                OtherRight = OtherLeft+JUMPPOD_CELL_W
+                if LeftX < OtherRight and RightX > OtherLeft then Blocked = TRUE
+            endif
+        next k
+        if Blocked = FALSE
+            Dist = Abs(Candidate-Plate.ObjectData.Size.Width*0.5)
+            if Dist < BestDist
+                Best = Candidate
+                BestDist = Dist
+            endif
+        endif
+    next Candidate
+endfunction Best
+
+function CollisionDebugPlacementCases(PodMode as integer)
+    local Plate as TPlate
+    local Chests as TChestList
+    local C as TChest
+    local F as TFlarak
+    local J as TJumppod
+    local WidthIndex as integer
+    local CaseIndex as integer
+    local k as integer
+    local Expected as float
+    local Actual as float
+    local Hits as integer
+    local Misses as integer
+    Plate.Enabled = TRUE
+    Plate.WeaponDepthId = 70001
+    for WidthIndex = 0 to 6
+        Plate.ObjectData.Size.Width = 79+WidthIndex*53.25
+        if WidthIndex = 1 then Plate.ObjectData.Size.Width = 80
+        if WidthIndex = 2 then Plate.ObjectData.Size.Width = 81
+        for CaseIndex = 0 to 9
+            Chests.Chest.Length = -1
+            FlarakList.Length = -1
+            JumppodList.Length = -1
+            // Empty, fully blocked, exact fit, fractional/touching edges,
+            // overlapping and unsorted intervals, both chest colors,
+            // disabled entries and entries on another platform.
+            for k = 0 to CaseIndex-1
+                C.Enabled = TRUE
+                C.IsBackground = FALSE
+                C.CollisionData.Index = 4
+                C.CollisionData.Position.x = Plate.ObjectData.Size.Width*0.5-13.25+k*23.5
+                C.ObjectData.Size.Width = 12.5+k*7
+                if k = 1 then C.IsBackground = TRUE
+                if k = 2 then C.Enabled = FALSE
+                if k = 3 then C.CollisionData.Index = 5
+                if k = 4 then C.CollisionData.Position.x = 0
+                if k = 5 then C.CollisionData.Position.x = 80
+                if k = 6 then C.ObjectData.Size.Width = Plate.ObjectData.Size.Width
+                if k = 7 then C.CollisionData.Position.x = 79.99999
+                Chests.Chest.Insert(C)
+            next k
+            if PodMode = TRUE and CaseIndex >= 3
+                F.Enabled = TRUE
+                F.PlateIndex = 4
+                F.CarrierPlateId = Plate.WeaponDepthId
+                F.PlateOffsetX = Plate.ObjectData.Size.Width-40
+                FlarakList.Insert(F)
+                F.CarrierPlateId = Plate.WeaponDepthId+1
+                F.PlateOffsetX = 40
+                FlarakList.Insert(F)
+                F.CarrierPlateId = Plate.WeaponDepthId
+                F.PlateIndex = 5
+                FlarakList.Insert(F)
+                J.Enabled = TRUE
+                J.PlateIndex = 4
+                J.OffsetX = 40
+                if CaseIndex >= 5 then JumppodList.Insert(J)
+                J.PlateIndex = 5
+                JumppodList.Insert(J)
+                J.PlateIndex = 4
+                J.Enabled = FALSE
+                JumppodList.Insert(J)
+            endif
+            if PodMode = TRUE
+                Expected = CollisionDebugPodPlacementReference(Plate,4,Chests)
+                Actual = JumppodFreeCenter(Plate,4,Chests)
+            else
+                Expected = CollisionDebugFlarakPlacementReference(Plate,4,Chests)
+                Actual = FlarakFindFreeOffsetX(Plate,4,Chests)
+            endif
+            if Expected <> Actual then exitfunction FALSE
+            if Actual >= 0
+                Hits = Hits+1
+            else
+                Misses = Misses+1
+            endif
+        next CaseIndex
+    next WidthIndex
+    if Hits = 0 or Misses = 0 then exitfunction FALSE
+endfunction TRUE
+
+function CollisionDebugPlacementTest(PodMode as integer)
+    local SavedFlaraks as TFlarak[-1]
+    local SavedPods as TJumppod[-1]
+    local Passed as integer
+    SavedFlaraks = FlarakList
+    SavedPods = JumppodList
+    Passed = CollisionDebugPlacementCases(PodMode)
+    FlarakList = SavedFlaraks
+    JumppodList = SavedPods
+endfunction Passed
+
 function CollisionDebugRunSelfTests()
     local A as TPosition
     local B as TPosition
@@ -806,7 +981,9 @@ function CollisionDebugRunSelfTests()
     if CollisionDebugPreparedPointTest(FLARAK_VARIANT_ROCKET) then Passed = Passed+1
     if CollisionDebugPreparedPointTest(FLARAK_VARIANT_FLAK) then Passed = Passed+1
     if CollisionDebugExplosionEligibleTest() then Passed = Passed+1
-    CollisionDebugSummary = Str(Passed)+"/67"
+    if CollisionDebugPlacementTest(FALSE) then Passed = Passed+1
+    if CollisionDebugPlacementTest(TRUE) then Passed = Passed+1
+    CollisionDebugSummary = Str(Passed)+"/69"
 endfunction
 
 
@@ -840,7 +1017,7 @@ function ExplosionDebugDrawResults()
     else
         SetTextString(ExplosionDebugResultText,"B03: "+ExplosionDebugSummary+" | B03e: "+CollisionDebugSummary)
     endif
-    if ExplosionDebugSummary = "22/22" and CollisionDebugSummary = "67/67"
+    if ExplosionDebugSummary = "22/22" and CollisionDebugSummary = "69/69"
         SetTextColor(ExplosionDebugResultText,100,255,100,255)
     else
         SetTextColor(ExplosionDebugResultText,255,255,255,255)

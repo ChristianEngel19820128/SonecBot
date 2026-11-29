@@ -3,6 +3,134 @@
 // 
 //----------------------------------------------------------------------
 
+// Shared one-dimensional placement solver. Intervals contain forbidden
+// integer ANCHORS, not fixed-width cells. Strict overlap/touching rules
+// are evaluated with the same float expressions as the original scans.
+type TPlateBlockedRange
+    FirstX as integer
+    LastX as integer
+endtype
+
+type TPlatePlacement
+    MinX as integer
+    MaxX as integer
+    LeftOffset as float
+    RightOffset as float
+    CenterOffset as float
+    PlateWidth as float
+    Blocked as TPlateBlockedRange[-1]
+    BestX as integer
+    BestDistance as float
+endtype
+
+function PlatePlacementInit(S ref as TPlatePlacement,Width as float,MinX as integer,MaxX as integer,LeftOffset as float,RightOffset as float,CenterOffset as float)
+    S.MinX = MinX
+    S.MaxX = MaxX
+    S.PlateWidth = Width
+    S.LeftOffset = LeftOffset
+    S.RightOffset = RightOffset
+    S.CenterOffset = CenterOffset
+    S.Blocked.Length = -1
+    S.BestX = -1
+    S.BestDistance = Width+1
+endfunction
+
+function PlatePlacementBlock(S ref as TPlatePlacement,OtherLeft as float,OtherRight as float)
+    local Lo as integer
+    local Hi as integer
+    local MidX as integer
+    local Edge as float
+    local R as TPlateBlockedRange
+    local k as integer
+    if S.MinX > S.MaxX then exitfunction
+    // First integer whose right edge is strictly beyond OtherLeft.
+    // Binary search preserves exact original comparisons even at rounded
+    // fractional chest edges (no epsilon or changed touching rule).
+    Lo = S.MinX
+    Hi = S.MaxX+1
+    while Lo < Hi
+        MidX = Lo+Floor((Hi-Lo)/2.0)
+        Edge = MidX+S.RightOffset
+        if Edge > OtherLeft
+            Hi = MidX
+        else
+            Lo = MidX+1
+        endif
+    endwhile
+    R.FirstX = Lo
+    // First integer whose left edge is at or beyond OtherRight.
+    Lo = S.MinX
+    Hi = S.MaxX+1
+    while Lo < Hi
+        MidX = Lo+Floor((Hi-Lo)/2.0)
+        Edge = MidX+S.LeftOffset
+        if Edge >= OtherRight
+            Hi = MidX
+        else
+            Lo = MidX+1
+        endif
+    endwhile
+    R.LastX = Lo-1
+    if R.FirstX > R.LastX then exitfunction
+    // Maintain sorted intervals; only entries belonging to this carrier
+    // are inserted. Overlapping intervals are merged by the gap scan.
+    S.Blocked.Insert(R)
+    k = S.Blocked.Length
+    while k > 0
+        if S.Blocked[k-1].FirstX <= R.FirstX then exit
+        S.Blocked[k] = S.Blocked[k-1]
+        k = k-1
+    endwhile
+    S.Blocked[k] = R
+endfunction
+
+function PlatePlacementAddChests(S ref as TPlatePlacement,ChestList ref as TChestList,PlateIndex as integer)
+    local k as integer
+    local OtherLeft as float
+    local OtherRight as float
+    for k = 0 to ChestList.Chest.Length
+        if ChestList.Chest[k].Enabled = TRUE and ChestList.Chest[k].CollisionData.Index = PlateIndex
+            OtherLeft = ChestList.Chest[k].CollisionData.Position.x
+            OtherRight = OtherLeft+ChestList.Chest[k].ObjectData.Size.Width
+            PlatePlacementBlock(S,OtherLeft,OtherRight)
+        endif
+    next k
+endfunction
+
+function PlatePlacementGap(S ref as TPlatePlacement,FirstX as integer,LastX as integer)
+    local Ideal as float
+    local Candidate as integer
+    local Distance as float
+    local k as integer
+    if FirstX > LastX then exitfunction
+    Ideal = S.PlateWidth*0.5-S.CenterOffset
+    // Only floor/ceil of the ideal anchor, clamped to the free interval,
+    // can minimize distance. Visit the left candidate first on ties.
+    for k = 0 to 1
+        Candidate = Floor(Ideal)
+        if k = 1 then Candidate = Ceil(Ideal)
+        if Candidate < FirstX then Candidate = FirstX
+        if Candidate > LastX then Candidate = LastX
+        Distance = Abs(Candidate+S.CenterOffset-S.PlateWidth*0.5)
+        if Distance < S.BestDistance
+            S.BestDistance = Distance
+            S.BestX = Candidate
+        endif
+    next k
+endfunction
+
+function PlatePlacementBest(S ref as TPlatePlacement)
+    local k as integer
+    local CursorX as integer
+    CursorX = S.MinX
+    for k = 0 to S.Blocked.Length
+        if CursorX < S.Blocked[k].FirstX then PlatePlacementGap(S,CursorX,S.Blocked[k].FirstX-1)
+        if CursorX <= S.Blocked[k].LastX then CursorX = S.Blocked[k].LastX+1
+        if CursorX > S.MaxX then exit
+    next k
+    PlatePlacementGap(S,CursorX,S.MaxX)
+endfunction S.BestX
+
 function ProtoPlateLoad(ProtoPlate ref as TProtoPlate,File as TFilePath)
 	
 	local i as integer
