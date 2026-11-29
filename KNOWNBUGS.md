@@ -24,3 +24,5 @@ Nachtest 29.11.: Windows nur geringfügige Rest-Ruckler; HTML5 sehr deutliche Ve
 Weitere konkrete Ursache gefunden: zwei alte CSV-Diagnosen automatisch aktiv (Edge je Update, Explosionsmessung Windows je Explosion). Freigegebene Korrektur: zentral Windows-only und opt-in, Browser-Sperre vor Datenaufbereitung/I/O; Laufzeitnachweis offen. Zusammenhang mit Rucklern nicht quantifiziert.
 
 Nachtest 66b42c8: 82/82 Selbsttests, Windows-HUD CSV-Flags 0, Flammen-/Flak-Spitzen 2/1 ms. HTML5 Rest-Ruckler; lokaler VSync-aus/Rate-75-Versuch laut Entwickler nur 45 FPS, VSync reaktiviert. Ursache nicht isoliert; Game-Loop-Profilierung empfohlen. CSV-Dateizeitstempel/HTML5-BLOCKED-Anzeige noch nicht separat bestätigt.
+
+Game-Loop-Nachtest 048c6c5: Windows laut Entwickler flüssig (2837 Intervalle, max 19 ms), HTML5 lokal phasenweise Ruckler (1255 Intervalle, max 90 ms, sim im längsten Intervall 74 ms). HTML5 CSV BLOCKED bestätigt. Rendering ebenfalls deutlich teurer; Ursachen noch nicht isoliert. Weitere Teilphasen-/Renderlayer-Diagnose vorgeschlagen, keine Codeänderung.
