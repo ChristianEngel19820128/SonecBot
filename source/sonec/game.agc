@@ -122,6 +122,8 @@ function GameInit(Game ref as TGame,Now as integer)
 	local Position as TPosition
 
 	DiagnosticCsvReset()
+    FramePerfReset()
+    CollisionPerfEnabled = FALSE
 	DamageReset()
 	Game.IsPause = FALSE
 	Game.IsLost = FALSE

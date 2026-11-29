@@ -15,31 +15,32 @@ function ExplosionDebugInput(Game ref as TGame,Now as integer)
     local Best as integer
     local Distance as float
     local BestDistance as float
+    local AreaPressed as integer
+    local WavePressed as integer
+    local BombPressed as integer
     if GAME_DEBUG_ENABLED = 0 then exitfunction
-    if GetRawKeyPressed(121) = 1
-        if GetRawKeyState(16) = 1
-            if DiagnosticCsvAllowed = TRUE
-                ExplosionDebugTraceEnabled = 1-ExplosionDebugTraceEnabled
-            else
-                ExplosionDebugTraceEnabled = FALSE
-            endif
-            ExplosionDebugVisible = TRUE
-        else
-            ExplosionDebugVisible = 1-ExplosionDebugVisible
-        endif
-    endif
     if ExplosionDebugVisible = FALSE then exitfunction
-    // Shift+F10 is handled separately from the plain geometry toggle.
+    if GetKeyState(KEY_SHIFT) = 1
+        AreaPressed = GetKeyPressed(KEY_4)
+        WavePressed = GetKeyPressed(KEY_5)
+        BombPressed = GetKeyPressed(KEY_6)
+    endif
+    if Device$ = "windows"
+        if GetRawKeyPressed(122) = 1
+            if GetKeyState(KEY_SHIFT) = 1
+                WavePressed = TRUE
+            else
+                AreaPressed = TRUE
+            endif
+        endif
+        if GetRawKeyPressed(123) = 1 then BombPressed = TRUE
+    endif
+    if AreaPressed = FALSE and WavePressed = FALSE and BombPressed = FALSE then exitfunction
     P.x = GetPointerX()
     P.y = GetPointerY()+Game.World.Position.y
-    if GetRawKeyPressed(122) = 1
-        if GetRawKeyState(16) = 1
-            ExplosionAddProfile(Game,5,P,Now,Origin,ExplosionConfig.Wave)
-        else
-            ExplosionAddProfile(Game,1,P,Now,Origin,ExplosionConfig.Area)
-        endif
-    endif
-    if GetRawKeyPressed(123) = 1
+    if AreaPressed = TRUE then ExplosionAddProfile(Game,1,P,Now,Origin,ExplosionConfig.Area)
+    if WavePressed = TRUE then ExplosionAddProfile(Game,5,P,Now,Origin,ExplosionConfig.Wave)
+    if BombPressed = TRUE
         Best = -1
         BestDistance = 999999
         for i = 0 to Game.PlateList.Plate.Length
@@ -98,7 +99,7 @@ function ExplosionDebugDraw(Game ref as TGame)
         SetTextSize(ExplosionDebugText,12)
         SetTextPosition(ExplosionDebugText,8,120)
     endif
-    SetTextString(ExplosionDebugText,"B03 F10 geometry | F11 area | Shift+F11 wave | F12 bomb | JSON "+Str(ExplosionConfigLoaded)+" fallback "+Str(ExplosionConfigFallbacks)+" | wave frames "+Str(Game.ProtoExplosion.AnimExplosion[5].Length+1)+" graphic "+Str(ExplosionConfig.Wave.Graphic))
+    SetTextString(ExplosionDebugText,"B03 Shift+2 geometry | Shift+4 area | +5 wave | +6 bomb | JSON "+Str(ExplosionConfigLoaded)+" fallback "+Str(ExplosionConfigFallbacks)+" | wave frames "+Str(Game.ProtoExplosion.AnimExplosion[5].Length+1)+" graphic "+Str(ExplosionConfig.Wave.Graphic))
     DrawText(ExplosionDebugText)
     for i = 0 to Game.ExplosionList.Explosion.Length
         if Game.ExplosionList.Explosion[i].Enabled = TRUE
@@ -593,6 +594,7 @@ global ExplosionDebugResultText as integer
 global ExplosionDebugEventText as integer
 
 function ExplosionDebugStartSelfTests()
+    FramePerfPreviousValid = FALSE
     ExplosionDebugRunSelfTests()
     CollisionDebugRunSelfTests()
     ExplosionDebugVisible = TRUE
@@ -611,7 +613,7 @@ function ExplosionDebugDrawResults()
         SetTextColor(ExplosionDebugEventText,255,255,255,255)
     endif
     if ExplosionDebugSummary = ""
-        SetTextString(ExplosionDebugResultText,"F9: run B03 / B03e selftests")
+        SetTextString(ExplosionDebugResultText,"Shift+3: run B03 / B03e selftests")
     else
         SetTextString(ExplosionDebugResultText,"B03: "+ExplosionDebugSummary+" | B03e: "+CollisionDebugSummary)
     endif
@@ -620,10 +622,9 @@ function ExplosionDebugDrawResults()
     else
         SetTextColor(ExplosionDebugResultText,255,255,255,255)
     endif
-    SetTextString(ExplosionDebugEventText,"Shift+F10 CSV "+Str(ExplosionDebugTraceEnabled)+" | events "+Str(CollisionDebugApplied)+" scans "+Str(CollisionDebugScans)+" cached "+Str(CollisionDebugCacheReuses)+" replay errors "+Str(CollisionDebugReplayFailed)+" reverse "+Str(CollisionDebugReverse))
+    SetTextString(ExplosionDebugEventText,"Shift+8 CSV "+Str(ExplosionDebugTraceEnabled)+" | events "+Str(CollisionDebugApplied)+" scans "+Str(CollisionDebugScans)+" cached "+Str(CollisionDebugCacheReuses)+" replay errors "+Str(CollisionDebugReplayFailed)+" reverse "+Str(CollisionDebugReverse))
     DrawText(ExplosionDebugResultText)
     DrawText(ExplosionDebugEventText)
-    CollisionPerfDraw()
 endfunction
 
 
@@ -636,15 +637,18 @@ global CollisionPerfSum as float[3]
 global CollisionPerfPeak as integer[3]
 global CollisionPerfLast as integer[3]
 global CollisionPerfText as integer
+global CollisionPerfTextLastMs as integer
+global CollisionPerfTextFrames as integer
 
 function CollisionPerfFrameBegin()
     local i as integer
-    if GAME_DEBUG_ENABLED = 0 or ExplosionDebugVisible = FALSE
+    if GAME_DEBUG_ENABLED = 0 or (ExplosionDebugVisible = FALSE and FramePerfEnabled = FALSE)
         CollisionPerfEnabled = FALSE
         exitfunction
     endif
     if CollisionPerfEnabled = FALSE
         CollisionPerfFrames = 0
+        CollisionPerfTextFrames = 0
         for i = 0 to 3
             CollisionPerfSum[i] = 0
             CollisionPerfPeak[i] = 0
@@ -672,10 +676,11 @@ function CollisionPerfFrameEnd()
     if CollisionPerfEnabled = TRUE then CollisionPerfFrames = CollisionPerfFrames+1
 endfunction
 
-function CollisionPerfDraw()
+function CollisionPerfDraw(Now as integer)
     local N as integer
     local Label$ as string
-    if ExplosionDebugVisible = FALSE or CollisionPerfFrames <= 0 then exitfunction
+    if ExplosionDebugVisible = FALSE and FramePerfEnabled = FALSE then exitfunction
+    if CollisionPerfFrames <= 0 then exitfunction
     N = CollisionPerfFrames
     if CollisionPerfText = 0
         CollisionPerfText = CreateText("")
@@ -683,11 +688,15 @@ function CollisionPerfDraw()
         SetTextPosition(CollisionPerfText,8,176)
         SetTextColor(CollisionPerfText,255,255,255,255)
     endif
+    if CollisionPerfTextFrames = 0 or N < CollisionPerfTextFrames or Now-CollisionPerfTextLastMs >= 250
     Label$ = "B03e ms avg/max ("+Str(N)+") pose "+Str(CollisionPerfSum[0]/N,2)+"/"+Str(CollisionPerfPeak[0])
     Label$ = Label$+" | events "+Str(CollisionPerfSum[1]/N,2)+"/"+Str(CollisionPerfPeak[1])
     Label$ = Label$+" | flame "+Str(CollisionPerfSum[2]/N,2)+"/"+Str(CollisionPerfPeak[2])
     Label$ = Label$+" | flak "+Str(CollisionPerfSum[3]/N,2)+"/"+Str(CollisionPerfPeak[3])
     SetTextString(CollisionPerfText,Label$)
+        CollisionPerfTextFrames = N
+        CollisionPerfTextLastMs = Now
+    endif
     DrawText(CollisionPerfText)
 endfunction
 
@@ -700,6 +709,15 @@ function DiagnosticCsvReset()
     SonecEdgeCsvEnabled = FALSE
     ExplosionMeasureEnabled = FALSE
     ExplosionMeasureSession = ExplosionMeasureSession+1
+endfunction
+
+function DiagnosticExplosionCsvToggle()
+    ExplosionDebugVisible = TRUE
+    if DiagnosticCsvAllowed = FALSE
+        ExplosionDebugTraceEnabled = FALSE
+        exitfunction
+    endif
+    ExplosionDebugTraceEnabled = 1-ExplosionDebugTraceEnabled
 endfunction
 
 function DiagnosticLegacyCsvToggle()
@@ -721,7 +739,7 @@ endfunction
 
 function DiagnosticCsvDraw()
     local Label$ as string
-    if ExplosionDebugVisible = FALSE and DamageTraceEnabled = FALSE and ExplosionDebugTraceEnabled = FALSE and SonecEdgeCsvEnabled = FALSE and ExplosionMeasureEnabled = FALSE then exitfunction
+    if ExplosionDebugVisible = FALSE and FramePerfEnabled = FALSE and DamageTraceEnabled = FALSE and ExplosionDebugTraceEnabled = FALSE and SonecEdgeCsvEnabled = FALSE and ExplosionMeasureEnabled = FALSE then exitfunction
     if DiagnosticCsvText = 0
         DiagnosticCsvText = CreateText("")
         SetTextSize(DiagnosticCsvText,12)
@@ -731,8 +749,177 @@ function DiagnosticCsvDraw()
     if DiagnosticCsvAllowed = FALSE
         Label$ = "CSV BLOCKED on this platform | selftests / profiler available"
     else
-        Label$ = "CSV 0 damage "+Str(DamageTraceEnabled)+" | Shift+F10 explosion/projectile "+Str(ExplosionDebugTraceEnabled)+" | Shift+F9 edge "+Str(SonecEdgeCsvEnabled)+" measure "+Str(ExplosionMeasureEnabled)
+        Label$ = "CSV 0 damage "+Str(DamageTraceEnabled)+" | Shift+8 explosion/projectile "+Str(ExplosionDebugTraceEnabled)+" | Shift+7 edge "+Str(SonecEdgeCsvEnabled)+" measure "+Str(ExplosionMeasureEnabled)
     endif
     SetTextString(DiagnosticCsvText,Label$)
     DrawText(DiagnosticCsvText)
+endfunction
+
+
+// Opt-in CPU-side gameplay loop profiler; fixed counters, no file I/O.
+// Phase indices: input, GameDo, GameAnimate, GameDraw, HUD/other, Swap.
+global FramePerfEnabled as integer
+global FramePerfActive as integer
+global FramePerfPreviousValid as integer
+global FramePerfPreviousStart as integer
+global FramePerfStartMs as integer
+global FramePerfStamp as integer
+global FramePerfPhase as integer[5]
+global FramePerfSum as float[5]
+global FramePerfPeak as integer[5]
+global FramePerfWorstPhase as integer[5]
+global FramePerfCompleted as integer
+global FramePerfIntervals as integer
+global FramePerfIntervalSum as float
+global FramePerfIntervalPeak as integer
+global FramePerfGapSum as float
+global FramePerfGapPeak as integer
+global FramePerfWorstGap as integer
+global FramePerfSlow20 as integer
+global FramePerfSlow34 as integer
+global FramePerfSlow50 as integer
+global FramePerfLastHudMs as integer
+global FramePerfHudFrames as integer
+global FramePerfHudA as integer
+global FramePerfHudB as integer
+global FramePerfHudC as integer
+
+function FramePerfReset()
+    local i as integer
+    FramePerfActive = FALSE
+    FramePerfPreviousValid = FALSE
+    FramePerfCompleted = 0
+    FramePerfIntervals = 0
+    FramePerfIntervalSum = 0
+    FramePerfIntervalPeak = 0
+    FramePerfGapSum = 0
+    FramePerfGapPeak = 0
+    FramePerfWorstGap = 0
+    FramePerfSlow20 = 0
+    FramePerfSlow34 = 0
+    FramePerfSlow50 = 0
+    FramePerfHudFrames = 0
+    for i = 0 to 5
+        FramePerfPhase[i] = 0
+        FramePerfSum[i] = 0
+        FramePerfPeak[i] = 0
+        FramePerfWorstPhase[i] = 0
+    next i
+endfunction
+
+function FramePerfToggle()
+    if GAME_DEBUG_ENABLED = 0 then exitfunction
+    FramePerfEnabled = 1-FramePerfEnabled
+    FramePerfReset()
+    if FramePerfEnabled = TRUE then CollisionPerfEnabled = FALSE
+endfunction
+
+function FramePerfBegin(IsLost as integer,IsPause as integer)
+    local i as integer
+    local Delta as integer
+    local Gap as integer
+    FramePerfActive = FALSE
+    if FramePerfEnabled = FALSE or IsLost = TRUE or IsPause = TRUE
+        FramePerfPreviousValid = FALSE
+        exitfunction
+    endif
+    FramePerfStartMs = GetMilliseconds()
+    if FramePerfPreviousValid = TRUE
+        Delta = FramePerfStartMs-FramePerfPreviousStart
+        if Delta >= 0
+            Gap = Delta
+            for i = 0 to 5
+                Gap = Gap-FramePerfPhase[i]
+            next i
+            if Gap < 0 then Gap = 0
+            FramePerfIntervals = FramePerfIntervals+1
+            FramePerfIntervalSum = FramePerfIntervalSum+Delta
+            FramePerfGapSum = FramePerfGapSum+Gap
+            if Gap > FramePerfGapPeak then FramePerfGapPeak = Gap
+            if Delta > 20 then FramePerfSlow20 = FramePerfSlow20+1
+            if Delta > 34 then FramePerfSlow34 = FramePerfSlow34+1
+            if Delta > 50 then FramePerfSlow50 = FramePerfSlow50+1
+            if Delta > FramePerfIntervalPeak
+                FramePerfIntervalPeak = Delta
+                FramePerfWorstGap = Gap
+                for i = 0 to 5
+                    FramePerfWorstPhase[i] = FramePerfPhase[i]
+                next i
+            endif
+        endif
+    endif
+    for i = 0 to 5
+        FramePerfPhase[i] = 0
+    next i
+    FramePerfStamp = FramePerfStartMs
+    FramePerfPreviousValid = FALSE
+    FramePerfActive = TRUE
+endfunction
+
+function FramePerfMark(Phase as integer)
+    local T as integer
+    T = GetMilliseconds()
+    FramePerfPhase[Phase] = T-FramePerfStamp
+    if FramePerfPhase[Phase] < 0 then FramePerfPhase[Phase] = 0
+    FramePerfStamp = T
+endfunction
+
+function FramePerfFinish(IsLost as integer,IsPause as integer)
+    local i as integer
+    if FramePerfActive = FALSE then exitfunction
+    if IsLost = TRUE or IsPause = TRUE
+        FramePerfActive = FALSE
+        FramePerfPreviousValid = FALSE
+        exitfunction
+    endif
+    FramePerfMark(5)
+    FramePerfCompleted = FramePerfCompleted+1
+    for i = 0 to 5
+        FramePerfSum[i] = FramePerfSum[i]+FramePerfPhase[i]
+        if FramePerfPhase[i] > FramePerfPeak[i] then FramePerfPeak[i] = FramePerfPhase[i]
+    next i
+    FramePerfPreviousStart = FramePerfStartMs
+    FramePerfPreviousValid = TRUE
+    FramePerfActive = FALSE
+endfunction
+
+function FramePerfPhaseLabel(Phase as integer)
+    local Label$ as string
+    Label$ = Str(FramePerfSum[Phase]/FramePerfCompleted,2)+"/"+Str(FramePerfPeak[Phase])
+endfunction Label$
+
+function FramePerfDraw(Now as integer)
+    local Label$ as string
+    if FramePerfEnabled = FALSE or FramePerfCompleted <= 0 or FramePerfIntervals <= 0 then exitfunction
+    if FramePerfHudA = 0
+        FramePerfHudA = CreateText("")
+        FramePerfHudB = CreateText("")
+        FramePerfHudC = CreateText("")
+        SetTextSize(FramePerfHudA,12)
+        SetTextSize(FramePerfHudB,12)
+        SetTextSize(FramePerfHudC,12)
+        SetTextPosition(FramePerfHudA,8,212)
+        SetTextPosition(FramePerfHudB,8,230)
+        SetTextPosition(FramePerfHudC,8,248)
+        SetTextColor(FramePerfHudA,255,255,255,255)
+        SetTextColor(FramePerfHudB,255,255,255,255)
+        SetTextColor(FramePerfHudC,255,255,255,255)
+    endif
+    if FramePerfHudFrames = 0 or Now-FramePerfLastHudMs >= 250
+        Label$ = "Shift+1 loop ("+Str(FramePerfIntervals)+") frame ms avg/max "+Str(FramePerfIntervalSum/FramePerfIntervals,2)+"/"+Str(FramePerfIntervalPeak)
+        Label$ = Label$+" | >20/34/50 ms "+Str(FramePerfSlow20)+"/"+Str(FramePerfSlow34)+"/"+Str(FramePerfSlow50)
+        SetTextString(FramePerfHudA,Label$)
+        Label$ = "ms avg/max input "+FramePerfPhaseLabel(0)+" sim "+FramePerfPhaseLabel(1)+" anim "+FramePerfPhaseLabel(2)
+        Label$ = Label$+" draw "+FramePerfPhaseLabel(3)+" hud "+FramePerfPhaseLabel(4)+" swap "+FramePerfPhaseLabel(5)
+        Label$ = Label$+" gap "+Str(FramePerfGapSum/FramePerfIntervals,2)+"/"+Str(FramePerfGapPeak)
+        SetTextString(FramePerfHudB,Label$)
+        Label$ = "Worst loop phases ms: input "+Str(FramePerfWorstPhase[0])+" sim "+Str(FramePerfWorstPhase[1])+" anim "+Str(FramePerfWorstPhase[2])
+        Label$ = Label$+" draw "+Str(FramePerfWorstPhase[3])+" hud "+Str(FramePerfWorstPhase[4])+" swap "+Str(FramePerfWorstPhase[5])+" gap "+Str(FramePerfWorstGap)
+        SetTextString(FramePerfHudC,Label$)
+        FramePerfLastHudMs = Now
+        FramePerfHudFrames = FramePerfCompleted
+    endif
+    DrawText(FramePerfHudA)
+    DrawText(FramePerfHudB)
+    DrawText(FramePerfHudC)
 endfunction

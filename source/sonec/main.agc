@@ -277,13 +277,29 @@ repeat
 	// 5 tower A/B, 6 platform A/B, 7 drone A/B, 8 Flak bullet HUD.
 	// 9 toggles Flarak/Flak collision proposals; 0 toggles B01 damage CSV.
 	if Game.IsLost = FALSE and GAME_DEBUG_ENABLED = 1
-		if GetRawKeyPressed(120) = 1
-			if GetRawKeyState(16) = 1
-				DiagnosticLegacyCsvToggle()
-			else
-				ExplosionDebugStartSelfTests()
-			endif
-		endif
+        if Device$ = "windows"
+            if GetRawKeyPressed(120) = 1
+                if GetKeyState(KEY_SHIFT) = 1
+                    DiagnosticLegacyCsvToggle()
+                else
+                    ExplosionDebugStartSelfTests()
+                endif
+            endif
+            if GetRawKeyPressed(121) = 1
+                if GetKeyState(KEY_SHIFT) = 1
+                    DiagnosticExplosionCsvToggle()
+                else
+                    ExplosionDebugVisible = 1-ExplosionDebugVisible
+                endif
+            endif
+        endif
+        if GetKeyState(KEY_SHIFT) = 1
+            if GetKeyPressed(KEY_1) = 1 then FramePerfToggle()
+            if GetKeyPressed(KEY_2) = 1 then ExplosionDebugVisible = 1-ExplosionDebugVisible
+            if GetKeyPressed(KEY_3) = 1 then ExplosionDebugStartSelfTests()
+            if GetKeyPressed(KEY_7) = 1 then DiagnosticLegacyCsvToggle()
+            if GetKeyPressed(KEY_8) = 1 then DiagnosticExplosionCsvToggle()
+        else
 		if GetKeyPressed(KEY_0) = 1 then DamageTraceToggle()
 		if GetKeyPressed(KEY_9) = 1
 			if FlarakCollisionDebugVisible = 0
@@ -350,8 +366,10 @@ repeat
 				PlateMotionEveryFrameEnabled = 0
 			endif
 		endif
+        endif
 	endif
 
+    FramePerfBegin(Game.IsLost,Game.IsPause)
 	if Game.IsLost = TRUE
         // Browsers require a user gesture before audio can begin.
         if Device$ <> "html5" or GetPointerPressed() = 1 or GetRawLastKey() > 0
@@ -384,14 +402,20 @@ repeat
 			if Game.IsPause = FALSE
 				GameInput(Game,Keys,Options,CurrentNow)
 				GameActionInput(Game,Keys,CurrentNow)
-				GameDo(Game,CurrentNow)		
+                if FramePerfActive = TRUE then FramePerfMark(0)
+				GameDo(Game,CurrentNow)
+                if FramePerfActive = TRUE then FramePerfMark(1)
 				GameAnimate(Game,CurrentNow)
+                if FramePerfActive = TRUE then FramePerfMark(2)
 			endif		
 			GameDraw(Game)
+            if FramePerfActive = TRUE then FramePerfMark(3)
 			if GAME_DEBUG_ENABLED = 1 then DamageTraceDraw()
             if GAME_DEBUG_ENABLED = 1
                 ExplosionDebugDrawResults()
+                CollisionPerfDraw(Now)
                 DiagnosticCsvDraw()
+                FramePerfDraw(Now)
             endif
 			if Game.IsPause = TRUE
 				Drawtext(Pause)
@@ -413,7 +437,9 @@ repeat
 		IntroCrossDraw(Intro)
 	endif
 
+    if FramePerfActive = TRUE then FramePerfMark(4)
 	Swap()
+    if FramePerfActive = TRUE then FramePerfFinish(Game.IsLost,Game.IsPause)
 	
 	endif
 
