@@ -1,6 +1,6 @@
 # SonecBot – Ideen für vielleicht später
 
-**Stand:** 28. November 2026  
+**Stand:** 29. November 2026  
 **Status:** Unverbindliche Sammlung; ohne feste Reihenfolge, Termin oder Implementierungsfreigabe.
 
 Die beschlossenen Real-Alpha-Grundversionen stehen in [REAL_ALPHA_ROADMAP.md](REAL_ALPHA_ROADMAP.md), nächste Schritte in [TODO.md](TODO.md).
@@ -54,6 +54,8 @@ Bomber, Flarak, Jumppod einschließlich Landminen-Attrappe, Gefahren-/Erfahrungs
 - **Overload-Schutz bei Ersatzenergie:** Keine zusätzliche oder beschleunigte Gesundheitsschädigung durch Fallback-Gutschriften. Der aktuelle Typ-0-Code prüft `Energy.State > 1.5 * Energy.StateMax`, zieht Gesundheit ab und setzt den Energiewert zurück; das ist eine Schwelle mit Rücksetzung, nicht der Nachweis eines unbegrenzten Overload-Speichers. Bestehende Overload-Mechanik und etwaige weitere Schadenspfade beim Balancing vollständig prüfen. Sicherer Ersatznutzen bei voller Energie ist noch offen; keine unbeabsichtigte Todesfalle und keine Erhöhung der bisherigen Schadensrate/-höhe.
 
 ## Grafik und Präsentation
+
+- **InnerSight (29.11.2026):** Zeitweise aktivierbare Sicht ohne störende rein dekorative Grafikebenen (z. B. Wolken). Energiebezug laut Entwicklerwunsch; vorläufige Lesart: Nutzung kostet Energie, genaue Funktion/Verbrauch, Dauer, Aktivierung und auszublendende Ebenen separat klären. Spielfunktion, keine bloße Debug-Anzeige; keine Implementierung oder Releasezusage.
 
 - **Fadenkreuz im Hauptmenü:** Statt des System-Mauszeigers ein eigenes Fadenkreuz anzeigen; vorhandenes Paintball-Easter-Egg bei der Gestaltung berücksichtigen. Nur Idee, noch keine Implementierung.
 - **Halbtransparente Einschusslöcher:** Bei Treffern auf den Hintergrund dezente Spuren zeigen; später Sichtbarkeit, Lebensdauer und Begrenzung der Anzahl festlegen. Nur Idee, noch keine Implementierung.
