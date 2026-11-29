@@ -311,6 +311,11 @@ function FlarakFireBullet(F ref as TFlarak,Game ref as TGame,NowMs as integer)
         Game.BulletList.Bullet[NewBulletIndex].BulletData.DamageOrigin.OwnerId = F.FlameTargetId
     endif
     BulletSetModification(Game.BulletList,NewBulletIndex,BULLET_MOD_EXPLOSIVE,NowMs)
+    if DiagnosticStressLevel > 0 and NewBulletIndex >= 0
+        // Fixed within the normal fuse range, for comparable bursts.
+        Game.BulletList.Bullet[NewBulletIndex].ExplodeAtMs = NowMs+BULLET_EXPLOSIVE_FUSE_MIN_MS
+        DiagnosticStressShots = DiagnosticStressShots+1
+    endif
     if FramePerfActive = TRUE
         DetailPerfEnd(29)
         if NewBulletIndex >= 0 then DetailPerfShotCounts[0] = DetailPerfShotCounts[0]+1
@@ -722,6 +727,10 @@ function FlarakDo(F ref as TFlarak,Game ref as TGame,JetfireList ref as TJetfire
     local TargetSide as integer
     local FlakTargetInArc as integer
     if F.Enabled = FALSE or F.Destroyed = TRUE then exitfunction
+    if DiagnosticStressLevel > 0
+        DiagnosticStressFlakDo(F,Game,NowMs)
+        exitfunction
+    endif
     F.NowMs = NowMs
     DeltaMs = NowMs-F.LastUpdateMs
     if DeltaMs < 0 then DeltaMs = 0

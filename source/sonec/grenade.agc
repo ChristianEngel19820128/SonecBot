@@ -200,7 +200,7 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
             BestEntry = 2
             BestType = 0
             BestIndex = -1
-            for k = 0 to BOMBER_BOMB_COUNT-1
+            for k = 0 to Game.Bomber.Bomb.Length
                 if Game.Bomber.Bomb[k].Enabled = TRUE
                     Entry = CollisionTimedCircleEntry(Game.GrenadeList.Grenade[i].PreviousPosition,Game.GrenadeList.Grenade[i].ObjectData.Position,Game.GrenadeList.Grenade[i].SweepStartMs,Game.GrenadeList.Grenade[i].SweepEndMs,Game.Bomber.Bomb[k].PreviousPosition,Game.Bomber.Bomb[k].Position,Game.Bomber.Bomb[k].SweepStartMs,Game.Bomber.Bomb[k].LastMoveMs,BOMBER_BOMB_SHOT_RADIUS+Game.GrenadeList.Grenade[i].ObjectData.Radius)
                     if Entry >= 0 and Entry < BestEntry

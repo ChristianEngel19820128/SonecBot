@@ -122,6 +122,7 @@ function GameInit(Game ref as TGame,Now as integer)
 	local Position as TPosition
 
 	DiagnosticCsvReset()
+    DiagnosticStressResetRound()
     // Continue the active profiling session and render A/B settings.
     FramePerfActive = FALSE
     FramePerfPreviousValid = FALSE
@@ -338,13 +339,13 @@ function GameDo(Game ref as TGame,Now as integer)
     if FramePerfActive = TRUE then SimPerfBegin()
     GameTouchdownStart(Game,Now)
     ExplosionUpdateSerial = ExplosionUpdateSerial+1
-    ExplosionDebugInput(Game,Now)
+    if DiagnosticStressLevel = 0 then ExplosionDebugInput(Game,Now)
     CollisionPerfFrameBegin()
     ExplosionCapturePoses(Game)
     if FramePerfActive = TRUE then SimPerfMark(0)
 	
 	BackgroundDo(Game.Background,Game.World,Now)
-	if CloudCountAll(Game.CloudList) < 50
+	if DiagnosticStressLevel = 0 and CloudCountAll(Game.CloudList) < 50
 		if random(0,10000) < 50
 			CloudCreate(Game.CloudList,Game.ProtoCloud,Game.World,Now)
 		endif
@@ -362,7 +363,7 @@ function GameDo(Game ref as TGame,Now as integer)
 	if FramePerfActive = TRUE then DetailPerfStart(0)
 	TowerActive = TowerCountAll(Game.TowerList)
     if FramePerfActive = TRUE then DetailPerfTowerActive = TowerActive
-	if TowerActive < 15
+	if DiagnosticStressLevel = 0 and TowerActive < 15
 		if random(0,10000) < 75
 			if FramePerfActive = TRUE then DetailPerfStart(13)
 			TowerAdd(Game.TowerList,Game.ProtoTower,Game.World,Now)
@@ -377,7 +378,7 @@ function GameDo(Game ref as TGame,Now as integer)
 		
 	PlateActive = PlateCountAll(Game.PlateList)
     if FramePerfActive = TRUE then DetailPerfPlateActive = PlateActive
-	if PlateActive < 10
+	if DiagnosticStressLevel = 0 and PlateActive < 10
 		if random(0,10000) < 35
 			if FramePerfActive = TRUE then DetailPerfStart(15)
 			Index = PlateAdd(Game.PlateList,Game.ProtoPlate,Game.World,Now)
@@ -416,13 +417,13 @@ function GameDo(Game ref as TGame,Now as integer)
         DetailPerfEnd(0)
         DetailPerfStart(1)
     endif
-	if EnergieCountAll(Game.EnergieList) < 15
+	if DiagnosticStressLevel = 0 and EnergieCountAll(Game.EnergieList) < 15
 		if random(0,10000) < 15
 			EnergieCreate(Game.EnergieList,Game.ProtoEnergie,Game.World,Now)
 		endif
 	endif
 	
-	if OrbCountAll(Game.OrbList) < 5
+	if DiagnosticStressLevel = 0 and OrbCountAll(Game.OrbList) < 5
 		if random(0,10000) < 15
 			OrbAdd(Game.OrbList,Game.ProtoOrb,Game.World,Now)
 		endif
@@ -433,20 +434,21 @@ function GameDo(Game ref as TGame,Now as integer)
         DetailPerfStart(2)
     endif
 	// S3 simple formations run on the pause-aware virtual game clock.
-	SimpleMineSpawnDo(Game,Now)
+	if DiagnosticStressLevel = 0 then SimpleMineSpawnDo(Game,Now)
 	// D4b temporary scheduler; remove this call when Chat B owns spawning.
-	DroneAutoSpawnDo(Game.Drone,Game.Screen,Game.World,Game.Sonec,Now)
+	if DiagnosticStressLevel = 0 then DroneAutoSpawnDo(Game.Drone,Game.Screen,Game.World,Game.Sonec,Now)
 	DroneMove(Game.Drone,Game.Screen,Game.Sonec,Game.Shield,Game.Inenergie,Now)
 	DroneJetfireDo(Game.Drone,Game.JetfireList,Game.ProtoJetfire,Game.World,Now)
 	WarningUpdate(Game.Warning,Now)
-	BomberDo(Game.Bomber,Game.ProtoBomber,Game.Warning,Game.JetfireList,Game.ProtoJetfire,Game.World,Game.Screen,Now)
+	if DiagnosticStressLevel = 0 then BomberDo(Game.Bomber,Game.ProtoBomber,Game.Warning,Game.JetfireList,Game.ProtoJetfire,Game.World,Game.Screen,Now)
+    if DiagnosticStressLevel > 0 then DiagnosticStressRelease(Game,Now)
     BomberBombDo(Game.Bomber,Game.ProtoBomber,Game.World,Game.Screen,Now)
 	
     if FramePerfActive = TRUE
         DetailPerfEnd(2)
         DetailPerfStart(3)
     endif
-	if MineCountAll(Game.MineList) < 15
+	if DiagnosticStressLevel = 0 and MineCountAll(Game.MineList) < 15
 		if random(0,10000) < 5
 			for i = 0 to random(0,15)
 				MineAdd(Game.MineList,Game.ProtoMine,Game.World,Now)

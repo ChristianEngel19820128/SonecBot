@@ -1554,13 +1554,207 @@ endfunction
 
 // Persistent visual indication of the alternate bank, even when neither
 // the geometry overlay nor the profiler is enabled.
+// B03: deterministic diagnostic fixture, never armed during ordinary play.
+// B in the M bank starts a fresh round and cycles light/medium/high/off.
+global DiagnosticStressLevel as integer
+global DiagnosticStressReady as integer
+global DiagnosticStressFailed as integer
+global DiagnosticStressDone as integer
+global DiagnosticStressStartMs as integer
+global DiagnosticStressSpawned as integer
+global DiagnosticStressBombs as integer
+global DiagnosticStressShots as integer
+global DiagnosticStressSwitched as integer
+global DiagnosticStressPreviousPerf as integer
+global DiagnosticStressHudString as string
+
+function DiagnosticStressResetRound()
+    DiagnosticStressReady = FALSE
+    DiagnosticStressFailed = FALSE
+    DiagnosticStressDone = FALSE
+    DiagnosticStressStartMs = 0
+    DiagnosticStressSpawned = 0
+    DiagnosticStressBombs = 0
+    DiagnosticStressShots = 0
+endfunction
+
+function DiagnosticStressLeave()
+    DiagnosticStressLevel = 0
+    FramePerfEnabled = DiagnosticStressPreviousPerf
+    FramePerfReset()
+    DiagnosticStressResetRound()
+endfunction
+
+function DiagnosticStressCycle(Game ref as TGame,Now as integer)
+    if GAME_DEBUG_ENABLED = 0 then exitfunction
+    if DiagnosticStressLevel = 0 then DiagnosticStressPreviousPerf = FramePerfEnabled
+    DiagnosticStressLevel = DiagnosticStressLevel+1
+    if DiagnosticStressLevel > 3
+        DiagnosticStressLeave()
+    else
+        FramePerfEnabled = TRUE
+        CollisionPerfEnabled = FALSE
+        FramePerfReset()
+    endif
+    GameInit(Game,Now)
+    DiagnosticStressSwitched = TRUE
+endfunction
+
+// Create a real platform using the production initializer, then override
+// only diagnostic geometry and motion. All collision/draw fields agree.
+function DiagnosticStressPlate(Game ref as TGame,ProtoIndex as integer,CenterX as float,SurfaceY as integer,Now as integer)
+    local Plate as TPlate
+    local Slot as integer
+    PlateNew(Plate,Game.ProtoPlate,Game.World,SurfaceY,Now)
+    Plate.ProtoIndex = ProtoIndex
+    Plate.ObjectData.Size.Width = GetImageWidth(Game.ProtoPlate.AnimPlate[ProtoIndex].Image.ID)
+    Plate.ObjectData.Size.Height = GetImageHeight(Game.ProtoPlate.AnimPlate[ProtoIndex].Image.ID)
+    Plate.ObjectData.Position.x = CenterX-Plate.ObjectData.Size.Width*0.5
+    if Plate.ObjectData.Position.x < 0 then Plate.ObjectData.Position.x = 0
+    if Plate.ObjectData.Position.x+Plate.ObjectData.Size.Width > Game.World.Size.Width then Plate.ObjectData.Position.x = Game.World.Size.Width-Plate.ObjectData.Size.Width
+    Plate.ObjectData.Position.y = SurfaceY
+    Plate.ObjectData.MoveSpeed.x = 0
+    Plate.ObjectData.MoveSpeed.y = 0
+    Plate.YShift.Enabled = FALSE
+    Plate.CollisionMoveStart = Plate.ObjectData.Position
+    Plate.CollisionData.Position1 = Plate.ObjectData.Position
+    Plate.CollisionData.Position2.x = Plate.ObjectData.Position.x+Plate.ObjectData.Size.Width
+    Plate.CollisionData.Position2.y = Plate.ObjectData.Position.y+Plate.ObjectData.Size.Height
+    SpritePositionCalc(Plate.SpriteData.Position,Plate.ObjectData.Position,Game.World.Position)
+    Game.PlateList.Plate.Insert(Plate)
+    Slot = Game.PlateList.Plate.Length
+    Game.PlateList.FirstFree = Slot+1
+endfunction Slot
+
+function DiagnosticStressPrepare(Game ref as TGame,Now as integer)
+    local k as integer
+    local ProtoIndex as integer
+    local PlateWidth as float
+    local BestWidth as float
+    local Slot as integer
+    local BeforeCount as integer
+    local FlakSlot as integer
+    local FlakCount as integer
+    local SurfaceY as integer
+    // Choose one actual loaded asset that fits both halves of the screen.
+    ProtoIndex = -1
+    BestWidth = Game.World.Size.Width
+    for k = 0 to Game.ProtoPlate.AnimPlate.Length
+        if Game.ProtoPlate.AnimPlate[k].Image.ID > 0
+            PlateWidth = GetImageWidth(Game.ProtoPlate.AnimPlate[k].Image.ID)
+            if PlateWidth >= FLARAK_TEST_CELL_W+20 and PlateWidth <= Game.World.Size.Width*0.45 and PlateWidth < BestWidth
+                BestWidth = PlateWidth
+                ProtoIndex = k
+            endif
+        endif
+    next k
+    if ProtoIndex < 0 or Game.ProtoBomber.Bomb.Sprite.ID <= 0 or Game.World.Size.Height < 500
+        DiagnosticStressFailed = TRUE
+        exitfunction
+    endif
+    GameTouchdownStart(Game,Now)
+    // No unrelated randomly initialized clouds or scheduled spawns in fixture.
+    Game.CloudList.Cloud.Length = -1
+    Game.CloudList.FirstFree = 0
+    FlakCount = DiagnosticStressLevel*2-1
+    // Fixed support under the ordinary Sonec spawn, separate from targets.
+    Slot = DiagnosticStressPlate(Game,ProtoIndex,Game.Screen.Width*0.25,180,Now)
+    // Five identical target platforms at all three levels; vary only Flaks
+    // and bombs. Vertical spacing keeps each bomb above its own platform.
+    for k = 0 to 4
+        SurfaceY = 100+k*80
+        Slot = DiagnosticStressPlate(Game,ProtoIndex,Game.Screen.Width*0.75,SurfaceY,Now)
+        if k < FlakCount
+            BeforeCount = FlarakList.Length
+            FlarakSpawn(Game.PlateList,Game.ChestList,Slot,Now)
+            if FlarakList.Length <> BeforeCount+1
+                DiagnosticStressFailed = TRUE
+                exitfunction
+            endif
+            FlakSlot = FlarakList.Length
+            FlarakList[FlakSlot].Variant = FLARAK_VARIANT_FLAK
+            FlarakList[FlakSlot].CurrentFrame = 5
+            FlarakList[FlakSlot].State = FLARAK_READY
+            FlarakList[FlakSlot].FlakRiseStartMs = Now-FLARAK_FLAK_RISE_MS
+            FlarakList[FlakSlot].FlakNextShotMs = Now+250
+            FlarakList[FlakSlot].FlakShotsFired = 0
+            FlarakList[FlakSlot].FlakVolleyAngle = -35
+            FlarakList[FlakSlot].CurrentLauncherAngle = -35
+            DiagnosticStressSpawned = DiagnosticStressSpawned+1
+        endif
+    next k
+    Game.Bomber.FlameTargetId = FlameNewTargetId()
+    DiagnosticStressStartMs = Now
+    DiagnosticStressReady = TRUE
+    // Setup is outside the sampled interval; use a fresh profiler session.
+    FramePerfEnabled = TRUE
+    FramePerfReset()
+endfunction
+
+function DiagnosticStressFlakDo(F ref as TFlarak,Game ref as TGame,Now as integer)
+    F.NowMs = Now
+    F.LastUpdateMs = Now
+    if DiagnosticStressReady = FALSE or DiagnosticStressDone = TRUE then exitfunction
+    // One synchronized four-shot burst per station. Use the real weapon
+    // creation path, with its existing bullet motion, collision and fuses.
+    if F.FlakShotsFired < 4 and Now >= F.FlakNextShotMs
+        FlarakFireBullet(F,Game,Now)
+        F.FlakShotsFired = F.FlakShotsFired+1
+        F.FlakNextShotMs = Now+FLARAK_FLAK_SHOT_GAP_MS
+    endif
+endfunction
+
+function DiagnosticStressRelease(Game ref as TGame,Now as integer)
+    local k as integer
+    local FlakSlot as integer
+    local PlateSlot as integer
+    local ShiftX as float
+    if DiagnosticStressReady = FALSE or DiagnosticStressDone = TRUE or DiagnosticStressBombs > 0 then exitfunction
+    if Now-DiagnosticStressStartMs < 250 then exitfunction
+    // All requested bombs start on the same update, near each target.
+    // Their test-only initial velocity is fixed; subsequent movement,
+    // impact arbitration and explosion processing are the production code.
+    for k = 0 to Game.Bomber.Bomb.Length
+        FlakSlot = Mod(k,DiagnosticStressSpawned)
+        PlateSlot = FlarakList[FlakSlot].PlateIndex
+        ShiftX = (Floor(k*1.0/DiagnosticStressSpawned)-2)*12
+        Game.Bomber.Bomb[k].Enabled = TRUE
+        DamageOriginStart(Game.Bomber.Bomb[k].DamageOrigin,DAMAGE_OBJECT_BOMBER,Game.Bomber.FlameTargetId,DAMAGE_SOURCE_BOMB)
+        Game.Bomber.Bomb[k].Position.x = FlarakList[FlakSlot].WorldX+ShiftX
+        Game.Bomber.Bomb[k].Position.y = Game.PlateList.Plate[PlateSlot].CollisionData.Position1.y-48
+        Game.Bomber.Bomb[k].PreviousPosition = Game.Bomber.Bomb[k].Position
+        Game.Bomber.Bomb[k].Velocity.x = 0
+        Game.Bomber.Bomb[k].Velocity.y = 0.12
+        Game.Bomber.Bomb[k].LastMoveMs = Now
+        Game.Bomber.Bomb[k].SweepStartMs = Now
+        Game.Bomber.Bomb[k].SpriteData.Angle = 0
+        DiagnosticStressBombs = DiagnosticStressBombs+1
+    next k
+    Game.Bomber.BombCount = DiagnosticStressBombs
+endfunction
+
 function DiagnosticNumberBankDraw()
-    if DiagnosticNumberBank = FALSE then exitfunction
+    local LabelText as string
+    local StatusText as string
+    if DiagnosticNumberBank = FALSE and DiagnosticStressLevel = 0 then exitfunction
     if DiagnosticNumberBankText = 0
-        DiagnosticNumberBankText = CreateText("M bank ON | 1/P profiler | 2 geom | 3 tests | 4/5/6 blasts | 7/8 CSV | 9/0/N/C render")
+        DiagnosticNumberBankText = CreateText("")
         SetTextSize(DiagnosticNumberBankText,12)
         SetTextPosition(DiagnosticNumberBankText,8,266)
         SetTextColor(DiagnosticNumberBankText,255,220,100,255)
+    endif
+    LabelText = "M bank ON | 1/P profiler | 2 geom | 3 tests | 4/5/6 blasts | 7/8 CSV | 9/0/N/C render | B stress"
+    if DiagnosticStressLevel > 0
+        StatusText = "setup"
+        if DiagnosticStressReady = TRUE then StatusText = "running"
+        if DiagnosticStressDone = TRUE then StatusText = "done"
+        if DiagnosticStressFailed = TRUE then StatusText = "setup FAILED"
+        LabelText = "STRESS "+Str(DiagnosticStressLevel)+"/3 "+StatusText+" | flak "+Str(DiagnosticStressSpawned)+"/"+Str(DiagnosticStressLevel*2-1)
+        LabelText = LabelText+" bombs "+Str(DiagnosticStressBombs)+"/"+Str(DiagnosticStressLevel*5)+" shots "+Str(DiagnosticStressShots)+" | M bank + B: next/off"
+    endif
+    if LabelText <> DiagnosticStressHudString
+        SetTextString(DiagnosticNumberBankText,LabelText)
+        DiagnosticStressHudString = LabelText
     endif
     DrawText(DiagnosticNumberBankText)
 endfunction

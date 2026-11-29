@@ -272,6 +272,7 @@ repeat
 		// There is only one sample while paused; -1 means no paired read.
 		MotionDebugClockReadGapMs = -1
 	endif
+	DiagnosticStressSwitched = FALSE
 	// Debug keys 1-8 work in Windows and HTML5 (click the browser canvas first).
 	// 1 Walker, 2 platforms, 3 K1d outlines, 4 pixel snap,
 	// 5 tower A/B, 6 platform A/B, 7 drone A/B, 8 Flak bullet HUD.
@@ -298,6 +299,7 @@ repeat
         if GetKeyPressed(KEY_P) = 1 then FramePerfToggle()
         if GetKeyPressed(KEY_M) = 1 then DiagnosticNumberBank = 1-DiagnosticNumberBank
         if DiagnosticNumberBank = TRUE
+            if GetKeyPressed(KEY_B) = 1 then DiagnosticStressCycle(Game,CurrentNow)
             if GetKeyPressed(KEY_1) = 1 then FramePerfToggle()
             if GetKeyPressed(KEY_2) = 1 then ExplosionDebugVisible = 1-ExplosionDebugVisible
             if GetKeyPressed(KEY_3) = 1 then ExplosionDebugStartSelfTests()
@@ -377,6 +379,14 @@ repeat
         endif
 	endif
 
+    if DiagnosticStressLevel > 0 and Game.IsLost = FALSE and Game.IsPause = FALSE and CurrentNow >= Game.TouchdownUntilMs
+        if DiagnosticStressReady = FALSE and DiagnosticStressFailed = FALSE then DiagnosticStressPrepare(Game,CurrentNow)
+        if DiagnosticStressFailed = TRUE then Game.IsPause = TRUE
+        if DiagnosticStressReady = TRUE and DiagnosticStressDone = FALSE and CurrentNow-DiagnosticStressStartMs >= 5000
+            DiagnosticStressDone = TRUE
+            Game.IsPause = TRUE
+        endif
+    endif
     FramePerfBegin(Game.IsLost,Game.IsPause,CurrentNow,Game.TouchdownUntilMs)
 	if Game.IsLost = TRUE
         // Browsers require a user gesture before audio can begin.
@@ -391,6 +401,7 @@ repeat
 				cx = vx/2
 				cy = vy/2
 			endif
+			if DiagnosticStressLevel > 0 then DiagnosticStressLeave()
 			GameInit(Game,CurrentNow)
 		endif
 		IntroDraw(Intro)
@@ -400,7 +411,7 @@ repeat
 			Game.IsLost = TRUE
 			Game.IsPause = FALSE
 		else
-			if InputActionPressed(Keys,Game.JoystickIndex,ACTION_START) = 1
+			if DiagnosticStressSwitched = FALSE and InputActionPressed(Keys,Game.JoystickIndex,ACTION_START) = 1
 				if Game.IsPause = FALSE
 					Game.IsPause = TRUE
 				else
@@ -408,8 +419,10 @@ repeat
 				endif
 			endif
 			if Game.IsPause = FALSE
-				GameInput(Game,Keys,Options,CurrentNow)
-				GameActionInput(Game,Keys,CurrentNow)
+				if DiagnosticStressLevel = 0
+					GameInput(Game,Keys,Options,CurrentNow)
+					GameActionInput(Game,Keys,CurrentNow)
+				endif
                 if FramePerfActive = TRUE then FramePerfMark(0)
 				GameDo(Game,CurrentNow)
                 if FramePerfActive = TRUE then FramePerfMark(1)

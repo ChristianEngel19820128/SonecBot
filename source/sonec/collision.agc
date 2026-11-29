@@ -905,7 +905,7 @@ function CollisionEventPass(Game ref as TGame,Now as integer)
     local k as integer
     local HasBomb as integer
     local HasRocket as integer
-    for k = 0 to BOMBER_BOMB_COUNT-1
+    for k = 0 to Game.Bomber.Bomb.Length
         if Game.Bomber.Bomb[k].Enabled = TRUE
             HasBomb = TRUE
             exit

@@ -58,7 +58,9 @@ function BomberInit(Bomber ref as TBomber,Now as integer)
     Bomber.LastJetX = 0
     Bomber.BombCount = 0
     Bomber.NextBombAtMs = 0
-    for i = 0 to BOMBER_BOMB_COUNT-1
+    Bomber.Bomb.Length = BOMBER_BOMB_COUNT-1
+    if DiagnosticStressLevel > 0 then Bomber.Bomb.Length = DiagnosticStressLevel*5-1
+    for i = 0 to Bomber.Bomb.Length
         Bomber.Bomb[i].Enabled = FALSE
         Bomber.Bomb[i].LastMoveMs = Now
         Bomber.Bomb[i].SweepStartMs = Now
@@ -160,7 +162,7 @@ function BomberDo(Bomber ref as TBomber,ProtoBomber ref as TProtoBomber,Warning 
     // This avoids clearing live bombs when the next flight resets bomb slots.
     if Bomber.Phase = 3
         ActiveBombs = 0
-        for i = 0 to BOMBER_BOMB_COUNT-1
+        for i = 0 to Bomber.Bomb.Length
             if Bomber.Bomb[i].Enabled = TRUE then ActiveBombs = ActiveBombs+1
         next i
         if ActiveBombs = 0
@@ -247,7 +249,7 @@ function BomberBombDo(Bomber ref as TBomber,ProtoBomber ref as TProtoBomber,Worl
         endif
     endif
 
-    for i = 0 to BOMBER_BOMB_COUNT-1
+    for i = 0 to Bomber.Bomb.Length
         if Bomber.Bomb[i].Enabled = TRUE
             // A closed/zero-duration update must not replay the prior sweep.
             Bomber.Bomb[i].SweepStartMs = Bomber.Bomb[i].LastMoveMs
@@ -270,7 +272,7 @@ endfunction
 // Cull after direct contacts and all interception passes.
 function BomberBombCullAll(Bomber ref as TBomber,World ref as TWorld)
     local i as integer
-    for i = 0 to BOMBER_BOMB_COUNT-1
+    for i = 0 to Bomber.Bomb.Length
         if Bomber.Bomb[i].Enabled = TRUE
             if Bomber.Bomb[i].Position.y > World.Size.Height+32 or Bomber.Bomb[i].Position.x < -32 then Bomber.Bomb[i].Enabled = FALSE
         endif
@@ -315,7 +317,7 @@ function BomberBombCollidePlasmaBlitz(Bomber ref as TBomber,PlasmaBlitzList ref 
     if FirstSlot < 0 or LastSlot > PlasmaBlitzList.PlasmaBlitz.Length then exitfunction
     for i = FirstSlot to LastSlot
         if PlasmaBlitzList.PlasmaBlitz[i].Enabled = TRUE and CollisionEventSourceAllowed(PROJECTILE_EVENT_PLASMA_BOMB,i)
-            for k = 0 to BOMBER_BOMB_COUNT-1
+            for k = 0 to Bomber.Bomb.Length
                 if Bomber.Bomb[k].Enabled = TRUE
                     Entry = CollisionTimedAreaEntry(Bomber.Bomb[k].PreviousPosition,Bomber.Bomb[k].Position,Bomber.Bomb[k].SweepStartMs,Bomber.Bomb[k].LastMoveMs,PlasmaBlitzList.PlasmaBlitz[i].CreatedMs,PlasmaBlitzList.PlasmaBlitz[i].CollisionData.Position1,PlasmaBlitzList.PlasmaBlitz[i].CollisionData.Position2,BOMBER_BOMB_SHOT_RADIUS)
                     if CollisionEventAccept(PROJECTILE_EVENT_PLASMA_BOMB,i,k,0,Bomber.Bomb[k].SweepStartMs,Bomber.Bomb[k].LastMoveMs,Entry)
@@ -348,7 +350,7 @@ function BomberBombCollideFlames(Bomber ref as TBomber,FlameList ref as TFlameLi
     for i = FirstSlot to LastSlot
         if FlameList.Flame[i].Enabled = TRUE and CollisionEventSourceAllowed(PROJECTILE_EVENT_FLAME_BOMB,i)
             Radius = FlameCollisionRadius(FlameList.Flame[i])+BOMBER_BOMB_SHOT_RADIUS
-            for k = 0 to BOMBER_BOMB_COUNT-1
+            for k = 0 to Bomber.Bomb.Length
                 if FlameList.Flame[i].Enabled = TRUE and Bomber.Bomb[k].Enabled = TRUE
                     Entry = CollisionTimedCircleEntry(FlameList.Flame[i].PreviousPosition,FlameList.Flame[i].ObjectData.Position,FlameList.Flame[i].SweepStartMs,FlameList.Flame[i].SweepEndMs,Bomber.Bomb[k].PreviousPosition,Bomber.Bomb[k].Position,Bomber.Bomb[k].SweepStartMs,Bomber.Bomb[k].LastMoveMs,Radius)
                     if CollisionEventAccept(PROJECTILE_EVENT_FLAME_BOMB,i,k,0,FlameList.Flame[i].SweepStartMs,FlameList.Flame[i].SweepEndMs,Entry)
@@ -384,7 +386,7 @@ function BomberBombCollideBullets(Bomber ref as TBomber,BulletList ref as TBulle
             Radius = BOMBER_BOMB_SHOT_RADIUS+BulletList.Bullet[i].ObjectData.Radius
             BestEntry = 2.0
             BestIndex = -1
-            for k = 0 to BOMBER_BOMB_COUNT-1
+            for k = 0 to Bomber.Bomb.Length
                 if Bomber.Bomb[k].Enabled = TRUE
                     Entry = CollisionTimedCircleEntry(BulletList.Bullet[i].PreviousPosition,BulletList.Bullet[i].ObjectData.Position,StartMs,BulletList.Bullet[i].SonecSweepEndMs,Bomber.Bomb[k].PreviousPosition,Bomber.Bomb[k].Position,Bomber.Bomb[k].SweepStartMs,Bomber.Bomb[k].LastMoveMs,Radius)
                     if Entry >= 0 and Entry < BestEntry
@@ -487,8 +489,8 @@ function BomberBombCollideAll(Bomber ref as TBomber,Game ref as TGame,Now as int
     local FirstSlot as integer
     local LastSlot as integer
     FirstSlot = CollisionEventLoopFirst()
-    LastSlot = CollisionEventLoopLast(BOMBER_BOMB_COUNT-1)
-    if FirstSlot < 0 or LastSlot > BOMBER_BOMB_COUNT-1 then exitfunction
+    LastSlot = CollisionEventLoopLast(Bomber.Bomb.Length)
+    if FirstSlot < 0 or LastSlot > Bomber.Bomb.Length then exitfunction
     for i = FirstSlot to LastSlot
         if Bomber.Bomb[i].Enabled = TRUE and CollisionEventSourceAllowed(PROJECTILE_EVENT_BOMB_IMPACT,i)
             BestType = 0
@@ -643,7 +645,7 @@ endfunction
 function BomberBombDraw(Bomber ref as TBomber,ProtoBomber ref as TProtoBomber,World ref as TWorld)
     local i as integer
     if ProtoBomber.Bomb.Sprite.ID > 0
-        for i = 0 to BOMBER_BOMB_COUNT-1
+        for i = 0 to Bomber.Bomb.Length
             if Bomber.Bomb[i].Enabled = TRUE
                 SpritePositionCalc(Bomber.Bomb[i].SpriteData.Position,Bomber.Bomb[i].Position,World.Position)
                 SpriteDraw(ProtoBomber.Bomb.Sprite,Bomber.Bomb[i].SpriteData)

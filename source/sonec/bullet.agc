@@ -496,7 +496,7 @@ function BulletCollidePlayerTargets(BulletList ref as TBulletList,OrbList ref as
             StartMs = BulletList.Bullet[i].SonecSweepStartMs
             if BulletList.Bullet[i].SonecSweepReady = FALSE and StartMs < SonecDamageFrameStartMs then StartMs = SonecDamageFrameStartMs
             // Preserve old tie priority: intercepted bombs, rockets, then bodies.
-            for k = 0 to BOMBER_BOMB_COUNT-1
+            for k = 0 to Game.Bomber.Bomb.Length
                 if Game.Bomber.Bomb[k].Enabled = TRUE
                     Entry = CollisionTimedCircleEntry(BulletList.Bullet[i].PreviousPosition,BulletList.Bullet[i].ObjectData.Position,StartMs,BulletList.Bullet[i].SonecSweepEndMs,Game.Bomber.Bomb[k].PreviousPosition,Game.Bomber.Bomb[k].Position,Game.Bomber.Bomb[k].SweepStartMs,Game.Bomber.Bomb[k].LastMoveMs,BOMBER_BOMB_SHOT_RADIUS+BulletList.Bullet[i].ObjectData.Radius)
                     if Entry >= 0 and Entry < BestEntry
