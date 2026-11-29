@@ -110,6 +110,8 @@ Legacy-Grafiken (`rakstellung.png`, `spacejet.png`, `falle.bmp`) sind Vorlagen, 
 
 ### Gefahrenbudget und Erholung – offen
 
+Die derzeitige normale Gegner-Spawnlogik ist laut Entwickler (29.11.2026) ausschließlich provisorische Testlogik, einschließlich des beobachteten Bomberauftretens beim Überfliegen des Mondes. Sie wird bei Umsetzung der Wellensteuerung und Gefahrenbudgetverwaltung ersetzt; keine feste Mond-Spawnregel für das spätere Spiel. Der separate B03-Lasttest ist Diagnosewerkzeug und keine Balancingvorgabe.
+
 `G` ist die aktuelle Gefahr aus aktiven Gegnerkosten, `B` das momentan erlaubte Budget, `P` der Preis eines gewürfelten Gegners oder einer gesamten Formation.
 
 - Das Budget wächst innerhalb einer Belastungsphase zum Levelmaximum; anschließend folgt eine begrenzte Erholungsphase mit niedrigerem Budget.
