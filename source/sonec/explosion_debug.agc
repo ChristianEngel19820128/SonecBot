@@ -16,10 +16,13 @@ function ExplosionDebugInput(Game ref as TGame,Now as integer)
     local Distance as float
     local BestDistance as float
     if GAME_DEBUG_ENABLED = 0 then exitfunction
+    if GetRawKeyPressed(120) = 1
+        ExplosionDebugRunSelfTests()
+        CollisionDebugRunSelfTests()
+        ExplosionDebugVisible = TRUE
+    endif
     if GetRawKeyPressed(121) = 1
         if GetRawKeyState(16) = 1
-            ExplosionDebugRunSelfTests()
-            CollisionDebugRunSelfTests()
             ExplosionDebugTraceEnabled = 1-ExplosionDebugTraceEnabled
             ExplosionDebugVisible = TRUE
         else
@@ -98,7 +101,7 @@ function ExplosionDebugDraw(Game ref as TGame)
     endif
     SetTextString(ExplosionDebugText,"B03 F10 geometry | F11 area | Shift+F11 wave | F12 bomb | JSON "+Str(ExplosionConfigLoaded)+" fallback "+Str(ExplosionConfigFallbacks)+" | wave frames "+Str(Game.ProtoExplosion.AnimExplosion[5].Length+1)+" graphic "+Str(ExplosionConfig.Wave.Graphic))
     DrawText(ExplosionDebugText)
-    Print("B03 Shift+F10 CSV "+Str(ExplosionDebugTraceEnabled)+" #"+Str(ExplosionDebugTraceSequence)+" | selftest "+ExplosionDebugSummary)
+    Print("B03 F9 selftests | Shift+F10 CSV "+Str(ExplosionDebugTraceEnabled)+" #"+Str(ExplosionDebugTraceSequence)+" | selftest "+ExplosionDebugSummary)
     Print("B03e selftest "+CollisionDebugSummary+" | events "+Str(CollisionDebugApplied)+" scans "+Str(CollisionDebugScans)+" replay errors "+Str(CollisionDebugReplayFailed)+" reverse "+Str(CollisionDebugReverse))
     for i = 0 to Game.ExplosionList.Explosion.Length
         if Game.ExplosionList.Explosion[i].Enabled = TRUE
