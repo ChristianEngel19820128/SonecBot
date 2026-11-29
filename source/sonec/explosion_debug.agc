@@ -339,8 +339,8 @@ endfunction TRUE
 function ExplosionDebugRasterWindowTest()
     local W as TRasterAxisWindow2
     local Origin as float
-    local Lower as float
-    local Upper as float
+    local LowerBound as float
+    local UpperBound as float
     local P as float
     local i as integer
     local j as integer
@@ -352,15 +352,15 @@ function ExplosionDebugRasterWindowTest()
         if i = 3 then Origin = 999999.5
         if i = 4 then Origin = -999999.5
         for j = -35 to 35
-            Lower = Origin+j
-            Upper = Lower+Abs(j)*0.25
+            LowerBound = Origin+j
+            UpperBound = LowerBound+Abs(j)*0.25
             W.FirstIndex = -23
             W.LastIndex = 23
-            RasterClipAxis2(W,Origin,Lower,Upper)
+            RasterClipAxis2(W,Origin,LowerBound,UpperBound)
             for k = -23 to 23
                 P = Origin+k*2
                 Expected = FALSE
-                if P >= Lower and P <= Upper then Expected = TRUE
+                if P >= LowerBound and P <= UpperBound then Expected = TRUE
                 Actual = FALSE
                 if k >= W.FirstIndex and k <= W.LastIndex then Actual = TRUE
                 if Expected <> Actual then exitfunction FALSE

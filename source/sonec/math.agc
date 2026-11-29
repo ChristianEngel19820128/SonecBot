@@ -169,22 +169,22 @@ type TRasterAxisWindow2
     LastIndex as integer
 endtype
 
-function RasterClipAxis2(Window ref as TRasterAxisWindow2,Origin as float,Lower as float,Upper as float)
+function RasterClipAxis2(Window ref as TRasterAxisWindow2,Origin as float,LowerBound as float,UpperBound as float)
     local Lo as integer
     local Hi as integer
     local MidIndex as integer
     local Point as float
     if Window.FirstIndex > Window.LastIndex then exitfunction
     // Invalid/uncertain inputs: leave the original raster intact.
-    if Lower <= Upper
+    if LowerBound <= UpperBound
         Point = Origin+Window.FirstIndex*2
-        if Point < Lower
+        if Point < LowerBound
             Lo = Window.FirstIndex
             Hi = Window.LastIndex+1
             while Lo < Hi
                 MidIndex = Lo+Floor((Hi-Lo)/2.0)
                 Point = Origin+MidIndex*2
-                if Point < Lower
+                if Point < LowerBound
                     Lo = MidIndex+1
                 else
                     Hi = MidIndex
@@ -194,13 +194,13 @@ function RasterClipAxis2(Window ref as TRasterAxisWindow2,Origin as float,Lower 
         endif
         if Window.FirstIndex > Window.LastIndex then exitfunction
         Point = Origin+Window.LastIndex*2
-        if Point > Upper
+        if Point > UpperBound
             Lo = Window.FirstIndex
             Hi = Window.LastIndex+1
             while Lo < Hi
                 MidIndex = Lo+Floor((Hi-Lo)/2.0)
                 Point = Origin+MidIndex*2
-                if Point <= Upper
+                if Point <= UpperBound
                     Lo = MidIndex+1
                 else
                     Hi = MidIndex
