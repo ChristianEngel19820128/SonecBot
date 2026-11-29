@@ -31,6 +31,19 @@ function FlameNewTargetId()
 	FlameTargetSerial = FlameTargetSerial+1
 endfunction FlameTargetSerial
 
+// Read-only cooldown check before costly geometry. Never reserve a hit
+// until actual contact is confirmed by the existing FlameCanDamage gate.
+function FlameDamageReady(Flame ref as TFlame,TargetId as integer,Now as integer)
+    local i as integer
+    if TargetId <= 0 then exitfunction FALSE
+    for i = 0 to Flame.HitList.Length
+        if Flame.HitList[i].TargetId = TargetId
+            if Now < Flame.HitList[i].NextHitMs then exitfunction FALSE
+            exitfunction TRUE
+        endif
+    next i
+endfunction TRUE
+
 function FlameCanDamage(Flame ref as TFlame,TargetId as integer,Now as integer)
 	local i as integer
 	local Hit as TFlameHit
@@ -216,11 +229,13 @@ function FlameCollideOrbs(FlameList ref as TFlameList,OrbList ref as TOrbList,No
 			FlameRadius = FlameCollisionRadius(FlameList.Flame[i])
 			for k = 0 to OrbList.Orb.Length
 				if OrbList.Orb[k].Enabled = TRUE
-					if CollisionFlameOrbHits(FlameList.Flame[i],OrbList.Orb[k])
-						if FlameCanDamage(FlameList.Flame[i],OrbList.Orb[k].FlameTargetId,Now) = TRUE
-							DamageApplyDelayedHealth(OrbList.Orb[k].Health,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin,DAMAGE_OBJECT_ORB,OrbList.Orb[k].FlameTargetId)
-							ColorSet(OrbList.Orb[k].SpriteData.Color,255,0,0,255)
-						endif
+					if FlameDamageReady(FlameList.Flame[i],OrbList.Orb[k].FlameTargetId,Now) = TRUE
+					    if CollisionFlameOrbHits(FlameList.Flame[i],OrbList.Orb[k])
+					    	if FlameCanDamage(FlameList.Flame[i],OrbList.Orb[k].FlameTargetId,Now) = TRUE
+					    		DamageApplyDelayedHealth(OrbList.Orb[k].Health,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin,DAMAGE_OBJECT_ORB,OrbList.Orb[k].FlameTargetId)
+					    		ColorSet(OrbList.Orb[k].SpriteData.Color,255,0,0,255)
+					    	endif
+					    endif
 					endif
 				endif
 			next k
@@ -245,11 +260,13 @@ function FlameCollideMine(FlameList ref as TFlameList,MineList ref as TMineList,
 			FlameRadius = FlameCollisionRadius(FlameList.Flame[i])
 			for k = 0 to MineList.Mine.Length
 				if MineList.Mine[k].Enabled = TRUE
-					if CollisionFlameMineHits(FlameList.Flame[i],MineList.Mine[k])
-						if FlameCanDamage(FlameList.Flame[i],MineList.Mine[k].FlameTargetId,Now) = TRUE
-							DamageApplyDelayedHealth(MineList.Mine[k].Health,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin,MineKind,MineList.Mine[k].FlameTargetId)
-							ColorSet(MineList.Mine[k].SpriteData.Color,255,0,0,255)
-						endif
+					if FlameDamageReady(FlameList.Flame[i],MineList.Mine[k].FlameTargetId,Now) = TRUE
+					    if CollisionFlameMineHits(FlameList.Flame[i],MineList.Mine[k])
+					    	if FlameCanDamage(FlameList.Flame[i],MineList.Mine[k].FlameTargetId,Now) = TRUE
+					    		DamageApplyDelayedHealth(MineList.Mine[k].Health,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin,MineKind,MineList.Mine[k].FlameTargetId)
+					    		ColorSet(MineList.Mine[k].SpriteData.Color,255,0,0,255)
+					    	endif
+					    endif
 					endif
 				endif
 			next k
@@ -277,11 +294,13 @@ function FlameCollideChest(FlameList ref as TFlameList,ChestList ref as TChestLi
 			for k = 0 to ChestList.Chest.Length
 				if ChestList.Chest[k].Enabled = TRUE and WeaponDepthAllows(FlameList.Flame[i].WeaponDepth,PlateList,ChestList.Chest[k].CollisionData.Index,ChestList.Chest[k].IsBackground) = TRUE
 					// Closest point on the chest AABB to the flame-circle center.
-					if CollisionFlameBoxHits(FlameList.Flame[i],ChestList.Chest[k].CollisionData.Position1,ChestList.Chest[k].CollisionData.Position2,DAMAGE_OBJECT_CHEST,ChestList.Chest[k].FlameTargetId,0,FALSE)
-						if FlameCanDamage(FlameList.Flame[i],ChestList.Chest[k].FlameTargetId,Now) = TRUE
-							DamageApplyDelayedHealth(ChestList.Chest[k].Health,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin,DAMAGE_OBJECT_CHEST,ChestList.Chest[k].FlameTargetId)
-							ColorSet(ChestList.Chest[k].SpriteData.Color,255,0,0,255)
-						endif
+					if FlameDamageReady(FlameList.Flame[i],ChestList.Chest[k].FlameTargetId,Now) = TRUE
+					    if CollisionFlameBoxHits(FlameList.Flame[i],ChestList.Chest[k].CollisionData.Position1,ChestList.Chest[k].CollisionData.Position2,DAMAGE_OBJECT_CHEST,ChestList.Chest[k].FlameTargetId,0,FALSE)
+					    	if FlameCanDamage(FlameList.Flame[i],ChestList.Chest[k].FlameTargetId,Now) = TRUE
+					    		DamageApplyDelayedHealth(ChestList.Chest[k].Health,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin,DAMAGE_OBJECT_CHEST,ChestList.Chest[k].FlameTargetId)
+					    		ColorSet(ChestList.Chest[k].SpriteData.Color,255,0,0,255)
+					    	endif
+					    endif
 					endif
 				endif
 			next k
@@ -308,12 +327,14 @@ function FlameCollideWalkers(FlameList ref as TFlameList,WalkerList ref as TWalk
 			Radius = FlameCollisionRadius(FlameList.Flame[i])
 			for k = 0 to WalkerList.Walker.Length
 				if WalkerList.Walker[k].Enabled = TRUE and FlameList.Flame[i].Enabled = TRUE and WeaponDepthAllows(FlameList.Flame[i].WeaponDepth,PlateList,WalkerList.Walker[k].PlateIndex,FALSE) = TRUE
-					if CollisionFlameBoxHits(FlameList.Flame[i],WalkerList.Walker[k].WalkerCollisionData.Tower.Position1,WalkerList.Walker[k].WalkerCollisionData.Tower.Position2,DAMAGE_OBJECT_WALKER,WalkerList.Walker[k].FlameTargetId,0,FALSE)
-						if FlameCanDamage(FlameList.Flame[i],WalkerList.Walker[k].FlameTargetId,Now) = TRUE
-							DamageApplyDelayedHealth(WalkerList.Walker[k].Health,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin,DAMAGE_OBJECT_WALKER,WalkerList.Walker[k].FlameTargetId)
-							WalkerList.Walker[k].HitFlashUntil = Now + 150
-							ColorSet(WalkerList.Walker[k].WalkerSpriteData.Tower.Color,255,0,0,255)
-						endif
+					if FlameDamageReady(FlameList.Flame[i],WalkerList.Walker[k].FlameTargetId,Now) = TRUE
+					    if CollisionFlameBoxHits(FlameList.Flame[i],WalkerList.Walker[k].WalkerCollisionData.Tower.Position1,WalkerList.Walker[k].WalkerCollisionData.Tower.Position2,DAMAGE_OBJECT_WALKER,WalkerList.Walker[k].FlameTargetId,0,FALSE)
+					    	if FlameCanDamage(FlameList.Flame[i],WalkerList.Walker[k].FlameTargetId,Now) = TRUE
+					    		DamageApplyDelayedHealth(WalkerList.Walker[k].Health,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin,DAMAGE_OBJECT_WALKER,WalkerList.Walker[k].FlameTargetId)
+					    		WalkerList.Walker[k].HitFlashUntil = Now + 150
+					    		ColorSet(WalkerList.Walker[k].WalkerSpriteData.Tower.Color,255,0,0,255)
+					    	endif
+					    endif
 					endif
 				endif
 			next k
@@ -336,9 +357,11 @@ function FlameCollideFlaraks(FlameList ref as TFlameList,Game ref as TGame,Now a
             R = FlameCollisionRadius(FlameList.Flame[i])
             for k = 0 to FlarakList.Length
                 if FlameList.Flame[i].Enabled = TRUE and FlarakList[k].Enabled = TRUE and FlarakList[k].Destroyed = FALSE and WeaponDepthAllows(FlameList.Flame[i].WeaponDepth,Game.PlateList,FlarakList[k].PlateIndex,FALSE) = TRUE
-                    if CollisionFlameFlarakHits(FlameList.Flame[i],FlarakList[k],Game.World)
-                        if FlameCanDamage(FlameList.Flame[i],FlarakList[k].FlameTargetId,Now) = TRUE
-                            FlarakApplyDamage(FlarakList[k],Game,FlameList.Flame[i].BulletData.Damage,Now,FlameList.Flame[i].BulletData.DamageOrigin)
+                    if FlameDamageReady(FlameList.Flame[i],FlarakList[k].FlameTargetId,Now) = TRUE
+                        if CollisionFlameFlarakHits(FlameList.Flame[i],FlarakList[k],Game.World)
+                            if FlameCanDamage(FlameList.Flame[i],FlarakList[k].FlameTargetId,Now) = TRUE
+                                FlarakApplyDamage(FlarakList[k],Game,FlameList.Flame[i].BulletData.Damage,Now,FlameList.Flame[i].BulletData.DamageOrigin)
+                            endif
                         endif
                     endif
                 endif
@@ -358,9 +381,11 @@ function FlameCollideDrone(FlameList ref as TFlameList,Drone ref as TDrone,Now a
             MinPos.y = Drone.Position.y-15
             MaxPos.x = Drone.Position.x+23
             MaxPos.y = Drone.Position.y+15
-            if CollisionFlameBoxHits(FlameList.Flame[i],MinPos,MaxPos,DAMAGE_OBJECT_DRONE,Drone.FlameTargetId,0,FALSE)
-                if FlameCanDamage(FlameList.Flame[i],Drone.FlameTargetId,Now) = TRUE
-                    DroneTakeDamage(Drone,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin)
+            if FlameDamageReady(FlameList.Flame[i],Drone.FlameTargetId,Now) = TRUE
+                if CollisionFlameBoxHits(FlameList.Flame[i],MinPos,MaxPos,DAMAGE_OBJECT_DRONE,Drone.FlameTargetId,0,FALSE)
+                    if FlameCanDamage(FlameList.Flame[i],Drone.FlameTargetId,Now) = TRUE
+                        DroneTakeDamage(Drone,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin)
+                    endif
                 endif
             endif
         endif

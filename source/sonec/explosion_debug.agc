@@ -311,6 +311,7 @@ function CollisionDebugRunSelfTests()
     local SavedTime as float
     local SavedApplied as integer
     local M as TMine
+    local TestFlame as TFlame
     local F as TFlarak
     local W as TWorld
     local SavedFlarak as TFlarak[-1]
@@ -489,6 +490,17 @@ function CollisionDebugRunSelfTests()
     B.y = 0
     Entry = CollisionFlarakEntry(A,B,100,200,2,2,F,W,Contact,TRUE)
     if Entry < 0 then Passed = Passed+1
+    // 37-44: cooldown preview must be read-only, target-local and
+    // identical to the existing commit gate at the interval boundary.
+    TestFlame.HitList.Length = -1
+    if FlameDamageReady(TestFlame,0,100) = FALSE then Passed = Passed+1
+    if FlameDamageReady(TestFlame,1,100) = TRUE and TestFlame.HitList.Length = -1 then Passed = Passed+1
+    if FlameCanDamage(TestFlame,1,100) then Passed = Passed+1
+    if FlameDamageReady(TestFlame,1,199) = FALSE then Passed = Passed+1
+    if FlameDamageReady(TestFlame,2,199) = TRUE and TestFlame.HitList.Length = 0 then Passed = Passed+1
+    if FlameDamageReady(TestFlame,1,200) = TRUE and TestFlame.HitList[0].NextHitMs = 200 then Passed = Passed+1
+    if FlameCanDamage(TestFlame,1,200) then Passed = Passed+1
+    if FlameDamageReady(TestFlame,1,299) = FALSE and FlameDamageReady(TestFlame,1,300) = TRUE then Passed = Passed+1
     ProjectileFlarakPose = SavedFlarak
     ProjectileBoxPose = Saved
     ProjectileBoxStartMs = SavedStart
@@ -500,7 +512,7 @@ function CollisionDebugRunSelfTests()
     ProjectileEventZone = SavedZone
     ProjectileEventTime = SavedTime
     ProjectileEventApplied = SavedApplied
-    CollisionDebugSummary = Str(Passed)+"/36"
+    CollisionDebugSummary = Str(Passed)+"/44"
 endfunction
 
 
@@ -533,7 +545,7 @@ function ExplosionDebugDrawResults()
     else
         SetTextString(ExplosionDebugResultText,"B03: "+ExplosionDebugSummary+" | B03e: "+CollisionDebugSummary)
     endif
-    if ExplosionDebugSummary = "18/18" and CollisionDebugSummary = "36/36"
+    if ExplosionDebugSummary = "18/18" and CollisionDebugSummary = "44/44"
         SetTextColor(ExplosionDebugResultText,100,255,100,255)
     else
         SetTextColor(ExplosionDebugResultText,255,255,255,255)
