@@ -2051,6 +2051,7 @@ function DiagnosticBaseResetRound()
 endfunction
 
 function DiagnosticBaseLeave()
+    CloudBenchmarkMode = 0
     CloudDenseExperiment = FALSE
     DiagnosticBaseCloudChurn = FALSE
     CloudIndividualExperiment = FALSE
@@ -2086,6 +2087,7 @@ function DiagnosticBaseCycle(Game ref as TGame,Now as integer)
         DiagnosticBasePreviousParticles = RenderParticlesHidden
         DiagnosticBasePreviousCull = RenderCloudCullDisabled
     endif
+    CloudBenchmarkMode = 0
     CloudDenseExperiment = FALSE
     DiagnosticBaseCloudChurn = FALSE
     CloudIndividualExperiment = FALSE
@@ -2222,6 +2224,7 @@ function DiagnosticBasePrepare(Game ref as TGame,Now as integer)
             Game.CloudList.Cloud[CloudIndex].ObjectData.MoveAlignment.y = Mod(k+1,2)
             Game.CloudList.Cloud[CloudIndex].ObjectData.RotationAlignment = Mod(k,2)
             Game.CloudList.Cloud[CloudIndex].ObjectData.Rotation = 0.005
+            if CloudBenchmarkMode >= 1 then CloudFlatInit(Game.CloudList.Cloud[CloudIndex])
             DiagnosticBaseCloudSeed[k] = Game.CloudList.Cloud[CloudIndex]
         next k
         if CloudCountAll(Game.CloudList) <> DIAGNOSTIC_BASE_CLOUD_COUNT
@@ -2290,6 +2293,7 @@ function DiagnosticBaseCloudRestore(Game ref as TGame,SeedIndex as integer,Now a
     Cloud.ObjectData.Position.y = Game.World.Position.y+Game.Screen.Height*(Floor(SeedIndex/6.0)+0.5)/5.0
     TimeReset(Cloud.ObjectData.MoveTimer,Now)
     SpritePositionCalc(Cloud.SpriteData.Position,Cloud.ObjectData.Position,Game.World.Position)
+    if CloudBenchmarkMode >= 1 then CloudFlatInit(Cloud)
     CloudInsertPrepared(Game.CloudList,Game.ProtoCloud,Cloud)
 endfunction
 
@@ -2299,12 +2303,19 @@ function DiagnosticBaseRecycleDenseClouds(Game ref as TGame,Now as integer)
     local k as integer
     local ScreenY as float
     local Recycle as integer
+    local PosX as float
     k = 0
     while k <= Game.CloudList.Cloud.Length
         Recycle = FALSE
-        ScreenY = Game.CloudList.Cloud[k].ObjectData.Position.y-Game.World.Position.y
+        if CloudBenchmarkMode >= 1
+            ScreenY = Game.CloudList.Cloud[k].FlatY-Game.World.Position.y
+            PosX = Game.CloudList.Cloud[k].FlatX
+        else
+            ScreenY = Game.CloudList.Cloud[k].ObjectData.Position.y-Game.World.Position.y
+            PosX = Game.CloudList.Cloud[k].ObjectData.Position.x
+        endif
         if ScreenY < 0 or ScreenY > Game.Screen.Height then Recycle = TRUE
-        if Game.CloudList.Cloud[k].ObjectData.Position.x < 0 or Game.CloudList.Cloud[k].ObjectData.Position.x > Game.Screen.Width then Recycle = TRUE
+        if PosX < 0 or PosX > Game.Screen.Width then Recycle = TRUE
         if Recycle = TRUE
             CloudDenseRemoveAt(Game.CloudList,k)
         else

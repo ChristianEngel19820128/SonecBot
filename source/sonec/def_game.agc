@@ -935,6 +935,23 @@ endtype
 type TCloud
 	// V2 seed identity is independent of the current array index.
 	FixtureSlot as integer
+	// Experimental flat hot state; reference data remains for A-D.
+	FlatX as float
+	FlatY as float
+	FlatScreenY as float
+	FlatSpeedX as float
+	FlatSpeedY as float
+	FlatMaxX as float
+	FlatMaxY as float
+	FlatAccelX as float
+	FlatAccelY as float
+	FlatAngle as float
+	FlatRotation as float
+	FlatScale as float
+	FlatAlignX as integer
+	FlatAlignY as integer
+	FlatRotationAlign as integer
+	FlatTimer as TTime
 	DeleteMarginX as float
 	DeleteMarginY as float
 	DrawRadius as float
