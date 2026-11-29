@@ -689,3 +689,84 @@ function CollisionFlameFlarakHits(Flame ref as TFlame,F ref as TFlarak,World ref
     Entry = CollisionFlarakEntry(Flame.PreviousPosition,Flame.ObjectData.Position,Flame.SweepStartMs,Flame.SweepEndMs,R,R,F,World,Contact,TRUE)
     if Entry >= 0 then exitfunction TRUE
 endfunction FALSE
+
+
+// Projectile event arbitration. All candidate passes are read-only while
+// scanning; only the selected source/target pair may mutate state on replay.
+// Re-scan after a consumed event to avoid stale target candidates.
+#constant PROJECTILE_EVENT_BOMB_IMPACT 1
+#constant PROJECTILE_EVENT_ROCKET_IMPACT 2
+#constant PROJECTILE_EVENT_ENEMY_BULLET 3
+#constant PROJECTILE_EVENT_PLAYER_BULLET 4
+#constant PROJECTILE_EVENT_GRENADE 5
+#constant PROJECTILE_EVENT_FLAME_BOMB 6
+#constant PROJECTILE_EVENT_FLAME_ROCKET 7
+#constant PROJECTILE_EVENT_PLASMA_BOMB 8
+#constant PROJECTILE_EVENT_PLASMA_ROCKET 9
+global ProjectileEventMode as integer
+global ProjectileEventKind as integer
+global ProjectileEventSource as integer
+global ProjectileEventTarget as integer
+global ProjectileEventZone as integer
+global ProjectileEventTime as float
+global ProjectileEventApplied as integer
+global ProjectileEventFirstScan as integer
+
+function CollisionEventSourceAllowed(Kind as integer,Source as integer)
+    if ProjectileEventMode <> 2 then exitfunction TRUE
+    if ProjectileEventKind = Kind and ProjectileEventSource = Source then exitfunction TRUE
+endfunction FALSE
+
+function CollisionEventAccept(Kind as integer,Source as integer,Target as integer,Zone as integer,StartMs as integer,EndMs as integer,Entry as float)
+    local T as float
+    if Entry < 0 or Entry > 1 then exitfunction FALSE
+    if ProjectileEventMode = 0 then exitfunction TRUE
+    T = (StartMs-ProjectileBoxStartMs)*1.0+(EndMs-StartMs)*Entry
+    if ProjectileEventMode = 1
+        // Strict comparison preserves pass/slot order for exact ties.
+        if ProjectileEventKind = 0 or T < ProjectileEventTime
+            ProjectileEventKind = Kind
+            ProjectileEventSource = Source
+            ProjectileEventTarget = Target
+            ProjectileEventZone = Zone
+            ProjectileEventTime = T
+        endif
+        exitfunction FALSE
+    endif
+    if ProjectileEventApplied = FALSE and ProjectileEventKind = Kind and ProjectileEventSource = Source and ProjectileEventTarget = Target and ProjectileEventZone = Zone
+        ProjectileEventApplied = TRUE
+        exitfunction TRUE
+    endif
+endfunction FALSE
+
+function CollisionEventPass(Game ref as TGame,Now as integer)
+    // Natural impacts win exact ties; consuming shots then penetrating
+    // interceptors. No damage is applied by these passes during collection.
+    BomberBombCollideAll(Game.Bomber,Game,Now)
+    FlarakRocketImpactEvents(Game,Now)
+    BulletCollide(Game.BulletList,Game.Sonec,Game.Shield,Game,Now)
+    BulletCollidePlayerTargets(Game.BulletList,Game.OrbList,Game.WalkerList,Game.MineList,Game.SimpleMineList,Game.ChestList,Game.Drone,Game,Now)
+    GrenadeCollideAll(Game,Now)
+    BomberBombCollideFlames(Game.Bomber,Game.FlameList,Game,Now)
+    FlarakRocketCollideFlames(Game,Now)
+    BomberBombCollidePlasmaBlitz(Game.Bomber,Game.PlasmaBlitzList,Game,Now)
+    FlarakRocketCollidePlasma(Game,Now)
+endfunction
+
+function CollisionResolveProjectileEvents(Game ref as TGame,Now as integer)
+    ProjectileEventFirstScan = TRUE
+    repeat
+        ProjectileEventMode = 1
+        ProjectileEventKind = 0
+        ProjectileEventApplied = FALSE
+        CollisionEventPass(Game,Now)
+        ProjectileEventFirstScan = FALSE
+        if ProjectileEventKind = 0 then exit
+        ProjectileEventMode = 2
+        CollisionEventPass(Game,Now)
+        // Every accepted event consumes at least one projectile. A failed
+        // replay is a defensive stop, not a retry loop.
+        if ProjectileEventApplied = FALSE then exit
+    until FALSE
+    ProjectileEventMode = 0
+endfunction

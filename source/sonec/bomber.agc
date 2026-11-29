@@ -309,11 +309,11 @@ function BomberBombCollidePlasmaBlitz(Bomber ref as TBomber,PlasmaBlitzList ref 
     local HitPosition as TPosition
 
     for i = 0 to PlasmaBlitzList.PlasmaBlitz.Length
-        if PlasmaBlitzList.PlasmaBlitz[i].Enabled = TRUE
+        if PlasmaBlitzList.PlasmaBlitz[i].Enabled = TRUE and CollisionEventSourceAllowed(PROJECTILE_EVENT_PLASMA_BOMB,i)
             for k = 0 to BOMBER_BOMB_COUNT-1
                 if Bomber.Bomb[k].Enabled = TRUE
                     Entry = CollisionTimedAreaEntry(Bomber.Bomb[k].PreviousPosition,Bomber.Bomb[k].Position,Bomber.Bomb[k].SweepStartMs,Bomber.Bomb[k].LastMoveMs,PlasmaBlitzList.PlasmaBlitz[i].CreatedMs,PlasmaBlitzList.PlasmaBlitz[i].CollisionData.Position1,PlasmaBlitzList.PlasmaBlitz[i].CollisionData.Position2,BOMBER_BOMB_SHOT_RADIUS)
-                    if Entry >= 0
+                    if CollisionEventAccept(PROJECTILE_EVENT_PLASMA_BOMB,i,k,0,Bomber.Bomb[k].SweepStartMs,Bomber.Bomb[k].LastMoveMs,Entry)
                         HitPosition = CollisionPositionAt(Bomber.Bomb[k].PreviousPosition,Bomber.Bomb[k].Position,Entry)
                         Bomber.Bomb[k].Enabled = FALSE
                         ExplosionAddAttributed(Game.ExplosionList,Game.ProtoExplosion,Game,1,HitPosition,Now,PlasmaBlitzList.PlasmaBlitz[i].BulletData.DamageOrigin)
@@ -336,12 +336,12 @@ function BomberBombCollideFlames(Bomber ref as TBomber,FlameList ref as TFlameLi
     local HitPosition as TPosition
 
     for i = 0 to FlameList.Flame.Length
-        if FlameList.Flame[i].Enabled = TRUE
+        if FlameList.Flame[i].Enabled = TRUE and CollisionEventSourceAllowed(PROJECTILE_EVENT_FLAME_BOMB,i)
             Radius = FlameCollisionRadius(FlameList.Flame[i])+BOMBER_BOMB_SHOT_RADIUS
             for k = 0 to BOMBER_BOMB_COUNT-1
                 if FlameList.Flame[i].Enabled = TRUE and Bomber.Bomb[k].Enabled = TRUE
                     Entry = CollisionTimedCircleEntry(FlameList.Flame[i].PreviousPosition,FlameList.Flame[i].ObjectData.Position,FlameList.Flame[i].SweepStartMs,FlameList.Flame[i].SweepEndMs,Bomber.Bomb[k].PreviousPosition,Bomber.Bomb[k].Position,Bomber.Bomb[k].SweepStartMs,Bomber.Bomb[k].LastMoveMs,Radius)
-                    if Entry >= 0
+                    if CollisionEventAccept(PROJECTILE_EVENT_FLAME_BOMB,i,k,0,FlameList.Flame[i].SweepStartMs,FlameList.Flame[i].SweepEndMs,Entry)
                         HitPosition = CollisionTargetAtEntry(Bomber.Bomb[k].PreviousPosition,Bomber.Bomb[k].Position,Bomber.Bomb[k].SweepStartMs,Bomber.Bomb[k].LastMoveMs,FlameList.Flame[i].SweepStartMs,FlameList.Flame[i].SweepEndMs,Entry)
                         Bomber.Bomb[k].Enabled = FALSE
                         ExplosionAddAttributed(Game.ExplosionList,Game.ProtoExplosion,Game,1,HitPosition,Now,FlameList.Flame[i].BulletData.DamageOrigin)
@@ -475,7 +475,7 @@ function BomberBombCollideAll(Bomber ref as TBomber,Game ref as TGame,Now as int
     local MechanicalSlot as integer
 
     for i = 0 to BOMBER_BOMB_COUNT-1
-        if Bomber.Bomb[i].Enabled = TRUE
+        if Bomber.Bomb[i].Enabled = TRUE and CollisionEventSourceAllowed(PROJECTILE_EVENT_BOMB_IMPACT,i)
             BestType = 0
             BestIndex = -1
             BestFraction = 2.0
@@ -514,7 +514,7 @@ function BomberBombCollideAll(Bomber ref as TBomber,Game ref as TGame,Now as int
                     endif
                 endif
             next k
-            if BestType > 0
+            if CollisionEventAccept(PROJECTILE_EVENT_BOMB_IMPACT,i,BestIndex,BestType,Bomber.Bomb[i].SweepStartMs,Bomber.Bomb[i].LastMoveMs,BestFraction)
                 HitPosition.x = Bomber.Bomb[i].PreviousPosition.x+(Bomber.Bomb[i].Position.x-Bomber.Bomb[i].PreviousPosition.x)*BestFraction
                 HitPosition.y = Bomber.Bomb[i].PreviousPosition.y+(Bomber.Bomb[i].Position.y-Bomber.Bomb[i].PreviousPosition.y)*BestFraction
                 FrameContact = FrameStart+(1.0-FrameStart)*BestFraction

@@ -244,7 +244,7 @@ function BulletCollide(BulletList ref as TBulletList,Sonec ref as TSonec,Shield 
     local TargetEntry as float
 
     for i = 0 to BulletList.Bullet.Length
-        if BulletList.Bullet[i].Enabled = TRUE
+        if BulletList.Bullet[i].Enabled = TRUE and CollisionEventSourceAllowed(PROJECTILE_EVENT_ENEMY_BULLET,i)
             if BulletList.Bullet[i].CollisionData.CollisionType = TYPEENEMY and BulletList.Bullet[i].SonecSweepReady = TRUE
                 local OldHit as integer
                 local NewHit as integer
@@ -264,10 +264,12 @@ function BulletCollide(BulletList ref as TBulletList,Sonec ref as TSonec,Shield 
                     if LowerEntry >= 0 and (NewEntry < 0 or LowerEntry < NewEntry) then NewEntry = LowerEntry
                     if OldEntry >= 0 then OldHit = TRUE
                     if NewEntry >= 0 then NewHit = TRUE
+                    if ProjectileEventMode = 0 or ProjectileEventFirstScan = TRUE
                     SonecTwoCircleChecks = SonecTwoCircleChecks+1
                     if OldHit = TRUE and NewHit = TRUE then SonecTwoCircleBoth = SonecTwoCircleBoth+1
                     if OldHit = TRUE and NewHit = FALSE then SonecTwoCircleOldOnly = SonecTwoCircleOldOnly+1
                     if OldHit = FALSE and NewHit = TRUE then SonecTwoCircleNewOnly = SonecTwoCircleNewOnly+1
+                    endif
                 endif
                 if SONEC_TWO_CIRCLE_DAMAGE = 1 and SONEC_TWO_CIRCLE_TEST = 1
                     DamageHit = NewHit
@@ -314,6 +316,7 @@ function BulletCollide(BulletList ref as TBulletList,Sonec ref as TSonec,Shield 
                         endif
                     endif
                 next k
+                if CollisionEventAccept(PROJECTILE_EVENT_ENEMY_BULLET,i,BestIndex,BestType,BulletList.Bullet[i].SonecSweepStartMs,BulletList.Bullet[i].SonecSweepEndMs,BestEntry)
                 if BestType = 2
                     DamageApplyDelayedHealth(Game.MineList.Mine[BestIndex].Health,BulletList.Bullet[i].BulletData.Damage,BulletList.Bullet[i].BulletData.DamageOrigin,DAMAGE_OBJECT_SMART_MINE,Game.MineList.Mine[BestIndex].FlameTargetId)
                     ColorSet(Game.MineList.Mine[BestIndex].SpriteData.Color,255,0,0,255)
@@ -356,6 +359,7 @@ function BulletCollide(BulletList ref as TBulletList,Sonec ref as TSonec,Shield 
                     if Sonec.Health.State < HealthBeforeHit then SonecHitFlashUntil = Now + SONEC_HIT_FLASH_MS
                     BulletDelete(BulletList,i)
                     endif
+                endif
                 endif
             endif
         endif
@@ -475,7 +479,7 @@ function BulletCollidePlayerTargets(BulletList ref as TBulletList,OrbList ref as
     local Impact as TPosition
 
     for i = 0 to BulletList.Bullet.Length
-        if BulletList.Bullet[i].Enabled = TRUE and BulletList.Bullet[i].CollisionData.CollisionType = TYPEPLAYERONE
+        if BulletList.Bullet[i].Enabled = TRUE and BulletList.Bullet[i].CollisionData.CollisionType = TYPEPLAYERONE and CollisionEventSourceAllowed(PROJECTILE_EVENT_PLAYER_BULLET,i)
             BestType = 0
             BestIndex = -1
             BestEntry = 2
@@ -609,6 +613,7 @@ function BulletCollidePlayerTargets(BulletList ref as TBulletList,OrbList ref as
                     BestType = 12
                 endif
             endif
+            if CollisionEventAccept(PROJECTILE_EVENT_PLAYER_BULLET,i,BestIndex,BestType,StartMs,BulletList.Bullet[i].SonecSweepEndMs,BestEntry)
             if BestType = 9
                 Impact = CollisionTargetAtEntry(Game.Bomber.Bomb[BestIndex].PreviousPosition,Game.Bomber.Bomb[BestIndex].Position,Game.Bomber.Bomb[BestIndex].SweepStartMs,Game.Bomber.Bomb[BestIndex].LastMoveMs,StartMs,BulletList.Bullet[i].SonecSweepEndMs,BestEntry)
                 Game.Bomber.Bomb[BestIndex].Enabled = FALSE
@@ -666,6 +671,7 @@ function BulletCollidePlayerTargets(BulletList ref as TBulletList,OrbList ref as
                 DamageApplyDelayedHealth(ChestList.Chest[BestIndex].Health,BulletList.Bullet[i].BulletData.Damage,BulletList.Bullet[i].BulletData.DamageOrigin,DAMAGE_OBJECT_CHEST,ChestList.Chest[BestIndex].FlameTargetId)
                 ColorSet(ChestList.Chest[BestIndex].SpriteData.Color,255,0,0,255)
                 BulletDelete(BulletList,i)
+            endif
             endif
         endif
     next i

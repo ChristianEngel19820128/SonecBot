@@ -445,11 +445,6 @@ function FlarakRocketResolve(Rocket ref as TFlarakTestRocket,Game ref as TGame,J
     local JetOutlet as integer
     local JetBackDistance as float
     if Rocket.Active = FALSE then exitfunction
-    if FlarakRocketHitsSonec(Rocket,Game.Sonec,ImpactPosition) = TRUE
-        Rocket.Active = FALSE
-        ExplosionAddAttributed(Game.ExplosionList,Game.ProtoExplosion,Game,3,ImpactPosition,NowMs,Rocket.DamageOrigin)
-        exitfunction
-    endif
     if Rocket.OutsideWorld = TRUE then exitfunction
     if NowMs >= Rocket.NextJetMs and ProtoJetfire.AnimJetfire.Sprite.ID > 0
         for JetOutlet = 0 to 3
@@ -481,12 +476,12 @@ function FlarakRocketResolve(Rocket ref as TFlarakTestRocket,Game ref as TGame,J
 endfunction
 
 // Use Sonec's shared two-circle geometry, in screen coordinates.
-function FlarakRocketHitsSonec(Rocket ref as TFlarakTestRocket,Sonec ref as TSonec,Impact ref as TPosition)
+function FlarakRocketSonecEntry(Rocket ref as TFlarakTestRocket,Sonec ref as TSonec,Impact ref as TPosition)
     local TipNew as TPosition
     local CircleIndex as integer
     local Entry as float
     local BestEntry as float
-    if Sonec.IsLost = TRUE then exitfunction FALSE
+    if Sonec.IsLost = TRUE then exitfunction -1.0
     TipNew.x = Rocket.PosX+Sin(Rocket.Angle)*Rocket.TipDistance
     TipNew.y = Rocket.PosY-Cos(Rocket.Angle)*Rocket.TipDistance
     BestEntry = 2.0
@@ -497,9 +492,9 @@ function FlarakRocketHitsSonec(Rocket ref as TFlarakTestRocket,Sonec ref as TSon
     if BestEntry <= 1
         Impact.x = Rocket.SweepStart.x+(TipNew.x-Rocket.SweepStart.x)*BestEntry
         Impact.y = Rocket.SweepStart.y+(TipNew.y-Rocket.SweepStart.y)*BestEntry
-        exitfunction TRUE
+        exitfunction BestEntry
     endif
-endfunction FALSE
+endfunction -1.0
 
 // Bomber-bomb interception model: a single hit destroys an airborne rocket.
 // Rocket sprite position is its world-space center; attached rockets are also valid.
@@ -602,18 +597,18 @@ function FlarakRocketCollideFlames(Game ref as TGame,Now as integer)
     local i as integer
     local k as integer
     for i = 0 to Game.FlameList.Flame.Length
-        if Game.FlameList.Flame[i].Enabled = TRUE
+        if Game.FlameList.Flame[i].Enabled = TRUE and CollisionEventSourceAllowed(PROJECTILE_EVENT_FLAME_ROCKET,i)
             for k = 0 to FlarakList.Length
                 if Game.FlameList.Flame[i].Enabled = TRUE
                     Entry = FlarakRocketFlameEntry(FlarakList[k].Rocket1,Game.FlameList.Flame[i])
-                    if Entry >= 0
+                    if CollisionEventAccept(PROJECTILE_EVENT_FLAME_ROCKET,i,k,1,Game.FlameList.Flame[i].SweepStartMs,Game.FlameList.Flame[i].SweepEndMs,Entry)
                         FlarakRocketInterceptSweep(FlarakList[k].Rocket1,Game,Now,Game.FlameList.Flame[i].BulletData.DamageOrigin,Game.FlameList.Flame[i].SweepStartMs,Game.FlameList.Flame[i].SweepEndMs,Entry)
                         FlarakMarkFree(k)
                     endif
                 endif
                 if Game.FlameList.Flame[i].Enabled = TRUE
                     Entry = FlarakRocketFlameEntry(FlarakList[k].Rocket2,Game.FlameList.Flame[i])
-                    if Entry >= 0
+                    if CollisionEventAccept(PROJECTILE_EVENT_FLAME_ROCKET,i,k,2,Game.FlameList.Flame[i].SweepStartMs,Game.FlameList.Flame[i].SweepEndMs,Entry)
                         FlarakRocketInterceptSweep(FlarakList[k].Rocket2,Game,Now,Game.FlameList.Flame[i].BulletData.DamageOrigin,Game.FlameList.Flame[i].SweepStartMs,Game.FlameList.Flame[i].SweepEndMs,Entry)
                         FlarakMarkFree(k)
                     endif
@@ -639,15 +634,15 @@ function FlarakRocketCollidePlasma(Game ref as TGame,Now as integer)
     local i as integer
     local k as integer
     for i = 0 to Game.PlasmaBlitzList.PlasmaBlitz.Length
-        if Game.PlasmaBlitzList.PlasmaBlitz[i].Enabled = TRUE
+        if Game.PlasmaBlitzList.PlasmaBlitz[i].Enabled = TRUE and CollisionEventSourceAllowed(PROJECTILE_EVENT_PLASMA_ROCKET,i)
             for k = 0 to FlarakList.Length
                 Entry = FlarakRocketPlasmaEntry(FlarakList[k].Rocket1,Game.PlasmaBlitzList.PlasmaBlitz[i])
-                if Entry >= 0
+                if CollisionEventAccept(PROJECTILE_EVENT_PLASMA_ROCKET,i,k,1,FlarakList[k].Rocket1.SweepStartMs,FlarakList[k].Rocket1.LastMs,Entry)
                     FlarakRocketInterceptSweep(FlarakList[k].Rocket1,Game,Now,Game.PlasmaBlitzList.PlasmaBlitz[i].BulletData.DamageOrigin,FlarakList[k].Rocket1.SweepStartMs,FlarakList[k].Rocket1.LastMs,Entry)
                     FlarakMarkFree(k)
                 endif
                 Entry = FlarakRocketPlasmaEntry(FlarakList[k].Rocket2,Game.PlasmaBlitzList.PlasmaBlitz[i])
-                if Entry >= 0
+                if CollisionEventAccept(PROJECTILE_EVENT_PLASMA_ROCKET,i,k,2,FlarakList[k].Rocket2.SweepStartMs,FlarakList[k].Rocket2.LastMs,Entry)
                     FlarakRocketInterceptSweep(FlarakList[k].Rocket2,Game,Now,Game.PlasmaBlitzList.PlasmaBlitz[i].BulletData.DamageOrigin,FlarakList[k].Rocket2.SweepStartMs,FlarakList[k].Rocket2.LastMs,Entry)
                     FlarakMarkFree(k)
                 endif
@@ -1348,4 +1343,29 @@ function FlarakFreeRocketDrawAll(PlateList ref as TPlateList,World ref as TWorld
         if HasDrawCarrier = FALSE or FlarakList[i].Rocket1.Attached = FALSE then FlarakRocketDraw(FlarakList[i].Rocket1,World)
         if HasDrawCarrier = FALSE or FlarakList[i].Rocket2.Attached = FALSE then FlarakRocketDraw(FlarakList[i].Rocket2,World)
     next i
+endfunction
+
+
+// Natural rocket impact is now a candidate, independent of trail emission.
+function FlarakRocketImpactEvent(Rocket ref as TFlarakTestRocket,Game ref as TGame,Now as integer,Index as integer,Zone as integer)
+    local Impact as TPosition
+    local Entry as float
+    if Rocket.Active = FALSE then exitfunction
+    Entry = FlarakRocketSonecEntry(Rocket,Game.Sonec,Impact)
+    if CollisionEventAccept(PROJECTILE_EVENT_ROCKET_IMPACT,Index,Index,Zone,Rocket.SweepStartMs,Rocket.LastMs,Entry)
+        Rocket.Active = FALSE
+        Rocket.Attached = FALSE
+        ExplosionAddAttributed(Game.ExplosionList,Game.ProtoExplosion,Game,3,Impact,Now,Rocket.DamageOrigin)
+        FlarakMarkFree(Index)
+    endif
+endfunction
+
+function FlarakRocketImpactEvents(Game ref as TGame,Now as integer)
+    local k as integer
+    for k = 0 to FlarakList.Length
+        if CollisionEventSourceAllowed(PROJECTILE_EVENT_ROCKET_IMPACT,k)
+            FlarakRocketImpactEvent(FlarakList[k].Rocket1,Game,Now,k,1)
+            FlarakRocketImpactEvent(FlarakList[k].Rocket2,Game,Now,k,2)
+        endif
+    next k
 endfunction

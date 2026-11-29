@@ -191,7 +191,7 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
     local BestContact as TProjectileContact
     local BoxContact as integer
     for i = 0 to Game.GrenadeList.Grenade.Length
-        if Game.GrenadeList.Grenade[i].Enabled = TRUE
+        if Game.GrenadeList.Grenade[i].Enabled = TRUE and CollisionEventSourceAllowed(PROJECTILE_EVENT_GRENADE,i)
             BestEntry = 2
             BestType = 0
             BestIndex = -1
@@ -346,7 +346,7 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
                     BestIndex = -1
                 endif
             endif
-            if BestType > 0
+            if CollisionEventAccept(PROJECTILE_EVENT_GRENADE,i,BestIndex,BestType,Game.GrenadeList.Grenade[i].SweepStartMs,Game.GrenadeList.Grenade[i].SweepEndMs,BestEntry)
                 Impact = CollisionPositionAt(Game.GrenadeList.Grenade[i].PreviousPosition,Game.GrenadeList.Grenade[i].ObjectData.Position,BestEntry)
                 BoxContact = FALSE
                 if BestType = 4 or BestType = 7 or BestType = 8 or BestType = 9 or BestType = 10 or BestType = 11 or BestType = 12 or BestType = 13 then BoxContact = TRUE

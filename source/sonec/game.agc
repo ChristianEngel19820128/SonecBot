@@ -443,44 +443,33 @@ function GameDo(Game ref as TGame,Now as integer)
 	JumppodMoveAll(Game.PlateList,Now)
 	JumppodBuildMechanicalList(Game.ChestList,Game.PlateList)
 	SonecCollidePlate(Game.Sonec,Game.PlateList,SonecMechanicalList,Game.World,Game.Screen)
-    BomberBombCollideAll(Game.Bomber,Game,Now)
     DroneLaserResolve(Game.Sonec,Game.Shield,Game.Screen,Now)
-    FlarakRocketResolveAll(Game,Now)
-	JumppodResolveContactTriggers(Game,Now)
-	SonecEdgeCsvWrite(Game,Now)
-	
-	FlashLifeCycle(Game.FlashList,Now)
-	
-	FlameLifeCycle(Game.FlameList,Now)
-	FlameMoveall(Game.FlameList,Game.World,Now)
-    BomberBombCollideFlames(Game.Bomber,Game.FlameList,Game,Now)
-    FlarakRocketCollideFlames(Game,Now)
-	FlameCollideOrbs(Game.FlameList,Game.OrbList,Now)
-	FlameCollideMine(Game.FlameList,Game.MineList,Now,DAMAGE_OBJECT_SMART_MINE)
-	FlameCollideMine(Game.FlameList,Game.SimpleMineList,Now,DAMAGE_OBJECT_SIMPLE_MINE)
-	JumppodCollideFlames(Game,Now)
-	FlameCollideChest(Game.FlameList,Game.ChestList,Now,Game.PlateList)
-	FlameCollideWalkers(Game.FlameList,Game.WalkerList,Now,Game.PlateList)
-	FlameCollideDrone(Game.FlameList,Game.Drone,Now)
-    FlameCollideFlaraks(Game.FlameList,Game,Now)
-	
-	BulletMoveall(Game.BulletList,Game.World,Now)
-    // Flak diagnostic: see whether a freshly added bullet survives world-bound checks.
+    JumppodResolveContactTriggers(Game,Now)
+    SonecEdgeCsvWrite(Game,Now)
+    FlashLifeCycle(Game.FlashList,Now)
+
+    // All moving projectile paths must be ready before event collection.
+    FlameLifeCycle(Game.FlameList,Now)
+    FlameMoveall(Game.FlameList,Game.World,Now)
+    BulletMoveall(Game.BulletList,Game.World,Now)
     FlarakDebugAfterBulletMove(Game.BulletList,Now)
-	BulletCollide(Game.BulletList,Game.Sonec,Game.Shield,Game,Now)
-    // Impact wins only on the path up to the fuse deadline.
-    BulletExplosiveFuses(Game.BulletList,Game,Now)
-	// K1b: one nearest-hit sweep across all player-bullet target types.
-	BulletCollidePlayerTargets(Game.BulletList,Game.OrbList,Game.WalkerList,Game.MineList,Game.SimpleMineList,Game.ChestList,Game.Drone,Game,Now)
-	
-	GrenadeMoveall(Game.GrenadeList,Game.World,Now)
-	GrenadeCollideAll(Game,Now)
-	GrenadeCullAll(Game.GrenadeList,Game.World)
-	
-	PlasmaBlitzLifeCycle(Game.PlasmaBlitzList,Now)
+    GrenadeMoveall(Game.GrenadeList,Game.World,Now)
+    PlasmaBlitzLifeCycle(Game.PlasmaBlitzList,Now)
     SonecRefreshPlasmaDepth(Game)
-    BomberBombCollidePlasmaBlitz(Game.Bomber,Game.PlasmaBlitzList,Game,Now)
-    FlarakRocketCollidePlasma(Game,Now)
+    CollisionResolveProjectileEvents(Game,Now)
+    // Fuse explosions cannot consume a projectile already used by an impact.
+    BulletExplosiveFuses(Game.BulletList,Game,Now)
+    FlarakRocketResolveAll(Game,Now)
+    GrenadeCullAll(Game.GrenadeList,Game.World)
+
+    FlameCollideOrbs(Game.FlameList,Game.OrbList,Now)
+    FlameCollideMine(Game.FlameList,Game.MineList,Now,DAMAGE_OBJECT_SMART_MINE)
+    FlameCollideMine(Game.FlameList,Game.SimpleMineList,Now,DAMAGE_OBJECT_SIMPLE_MINE)
+    JumppodCollideFlames(Game,Now)
+    FlameCollideChest(Game.FlameList,Game.ChestList,Now,Game.PlateList)
+    FlameCollideWalkers(Game.FlameList,Game.WalkerList,Now,Game.PlateList)
+    FlameCollideDrone(Game.FlameList,Game.Drone,Now)
+    FlameCollideFlaraks(Game.FlameList,Game,Now)
     // B4: all four weapon pools have moved/updated before this check.
     BomberCollideWeapons(Game.Bomber,Game,Now)
     FlameCullAll(Game.FlameList,Game.World)
