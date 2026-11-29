@@ -305,6 +305,7 @@ repeat
             endif
             if GetKeyPressed(KEY_V) = 1 then DiagnosticBaseCycle(Game,CurrentNow)
             if GetKeyPressed(KEY_H) = 1 then DiagnosticBaseCloudChurnToggle(Game,CurrentNow)
+            if GetKeyPressed(KEY_T) = 1 then DiagnosticCloudSeriesToggle(Game,CurrentNow)
             if GetKeyPressed(KEY_K) = 1
                 if DiagnosticBaseLevel = 3
                     DiagnosticBaseSmokeCycle(Game,CurrentNow)
@@ -431,7 +432,7 @@ repeat
 			Game.IsLost = TRUE
 			Game.IsPause = FALSE
 		else
-			if DiagnosticStressSwitched = FALSE and DiagnosticBaseDone = FALSE and DiagnosticBaseFailed = FALSE and InputActionPressed(Keys,Game.JoystickIndex,ACTION_START) = 1
+			if DiagnosticStressSwitched = FALSE and DiagnosticBaseDone = FALSE and DiagnosticBaseFailed = FALSE and CloudSeriesState = 0 and InputActionPressed(Keys,Game.JoystickIndex,ACTION_START) = 1
 				if Game.IsPause = FALSE
 					Game.IsPause = TRUE
 				else
@@ -471,6 +472,7 @@ repeat
 
 	SetTextPosition(FPS,10,GetVirtualHeight()-GetTextTotalHeight(FPS)-10)
 	Drawtext(FPS)
+    if Game.IsLost = FALSE and GAME_DEBUG_ENABLED = 1 then DiagnosticCloudSeriesDraw()
 
 	if Game.IsLost = TRUE
         // Release owned cloud sprites on entry to the menu, not on the next start.

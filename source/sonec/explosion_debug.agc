@@ -1978,6 +1978,26 @@ global DiagnosticBaseCloudSeed as TCloud[29]
 global DiagnosticBaseCloudRecycles as integer
 // Optional identical deterministic 20/30 active-load schedule for C and D.
 global DiagnosticBaseCloudChurn as integer
+// Persist across GameInit/FramePerfReset, reset only on explicit series start/exit.
+type TCloudSeriesResult
+    SimMs as float
+    DrawMs as float
+    FrameMs as float
+    FrameMax as integer
+    Frames as integer
+    CloudMin as integer
+    CloudAvg as float
+    CloudMax as integer
+    Recycles as integer
+    Drops as integer
+    Adds as integer
+    Owned as integer
+endtype
+global CloudSeriesResult as TCloudSeriesResult[7]
+global CloudSeriesState as integer
+global CloudSeriesIndex as integer
+global CloudSeriesCompleted as integer
+global CloudSeriesText as integer[100]
 global DiagnosticBaseCloudChurnHidden as integer
 global DiagnosticBaseCloudChurnNext as integer
 global DiagnosticBaseCloudDrops as integer
@@ -2051,6 +2071,7 @@ function DiagnosticBaseResetRound()
 endfunction
 
 function DiagnosticBaseLeave()
+    CloudSeriesState = 0
     CloudBenchmarkMode = 0
     CloudDenseExperiment = FALSE
     DiagnosticBaseCloudChurn = FALSE
@@ -2087,6 +2108,7 @@ function DiagnosticBaseCycle(Game ref as TGame,Now as integer)
         DiagnosticBasePreviousParticles = RenderParticlesHidden
         DiagnosticBasePreviousCull = RenderCloudCullDisabled
     endif
+    CloudSeriesState = 0
     CloudBenchmarkMode = 0
     CloudDenseExperiment = FALSE
     DiagnosticBaseCloudChurn = FALSE
@@ -2105,15 +2127,21 @@ function DiagnosticBaseCycle(Game ref as TGame,Now as integer)
 endfunction
 
 function DiagnosticBaseCloudBoundsCycle(Game ref as TGame,Now as integer)
-    if DiagnosticBaseLevel <> 2 then exitfunction
-    // B, C, D (dense Remove/Insert), historical A, back to B.
+    if DiagnosticBaseLevel <> 2 or CloudSeriesState > 0 then exitfunction
+    // B, C, D, E, F, G, H, I, J, historical A, back to B.
     if CloudDenseExperiment = TRUE
-        CloudDenseExperiment = FALSE
-        DiagnosticBaseCloudChurn = FALSE
-        CloudIndividualExperiment = FALSE
-        CloudReferenceBounds = TRUE
+        if CloudBenchmarkMode < 6
+            CloudBenchmarkMode = CloudBenchmarkMode+1
+        else
+            CloudBenchmarkMode = 0
+            CloudDenseExperiment = FALSE
+            DiagnosticBaseCloudChurn = FALSE
+            CloudIndividualExperiment = FALSE
+            CloudReferenceBounds = TRUE
+        endif
     else
         if CloudIndividualExperiment = TRUE
+            CloudBenchmarkMode = 0
             CloudDenseExperiment = TRUE
         else
             if CloudReferenceBounds = TRUE
@@ -2126,8 +2154,146 @@ function DiagnosticBaseCloudBoundsCycle(Game ref as TGame,Now as integer)
     DiagnosticBaseRestart(Game,Now)
 endfunction
 
+function DiagnosticCloudSeriesModeName(Index as integer)
+    if Index = 7 then exitfunction "D*"
+endfunction Chr(68+Index)
+
+function DiagnosticCloudSeriesToggle(Game ref as TGame,Now as integer)
+    if DiagnosticBaseLevel <> 2 then exitfunction
+    if CloudSeriesState > 0
+        CloudSeriesState = 0
+    else
+        CloudSeriesState = 1
+        CloudSeriesIndex = 0
+        CloudSeriesCompleted = 0
+    endif
+    CloudBenchmarkMode = 0
+    CloudDenseExperiment = TRUE
+    CloudIndividualExperiment = TRUE
+    CloudReferenceBounds = FALSE
+    DiagnosticBaseCloudChurn = TRUE
+    RenderPerfResetLayers()
+    DiagnosticBaseRestart(Game,Now)
+endfunction
+
+// Capture before the next GameInit resets the profiler. No CSV dependency.
+function DiagnosticCloudSeriesFinishStage(Game ref as TGame,Now as integer)
+    local i as integer
+    i = CloudSeriesIndex
+    if SimPerfFrames <= 0 or DetailPerfFrames <= 0 or FramePerfIntervals <= 0
+        DiagnosticBaseFailed = TRUE
+        Game.IsPause = TRUE
+        exitfunction
+    endif
+    if DiagnosticBaseCloudMin <> 20 or DiagnosticBaseCloudMax <> 30 or DiagnosticBaseCloudDrops <> 150 or DiagnosticBaseCloudAdds <> 150 or CloudIndividualIDs.Length <> 29
+        DiagnosticBaseFailed = TRUE
+        Game.IsPause = TRUE
+        exitfunction
+    endif
+    CloudSeriesResult[i].SimMs = SimPerfSum[1]/SimPerfFrames
+    CloudSeriesResult[i].DrawMs = DetailPerfSum[39]/DetailPerfFrames
+    CloudSeriesResult[i].FrameMs = FramePerfIntervalSum/FramePerfIntervals
+    CloudSeriesResult[i].FrameMax = FramePerfIntervalPeak
+    CloudSeriesResult[i].Frames = FramePerfIntervals
+    CloudSeriesResult[i].CloudMin = DiagnosticBaseCloudMin
+    CloudSeriesResult[i].CloudAvg = DiagnosticBaseCloudSum/DetailPerfFrames
+    CloudSeriesResult[i].CloudMax = DiagnosticBaseCloudMax
+    CloudSeriesResult[i].Recycles = DiagnosticBaseCloudRecycles
+    CloudSeriesResult[i].Drops = DiagnosticBaseCloudDrops
+    CloudSeriesResult[i].Adds = DiagnosticBaseCloudAdds
+    CloudSeriesResult[i].Owned = CloudIndividualIDs.Length+1
+    CloudSeriesCompleted = i+1
+    if i = 7
+        CloudSeriesState = 2
+        DiagnosticBaseDone = TRUE
+        Game.IsPause = TRUE
+        exitfunction
+    endif
+    CloudSeriesIndex = i+1
+    CloudBenchmarkMode = CloudSeriesIndex
+    if CloudSeriesIndex = 7 then CloudBenchmarkMode = 0
+    DiagnosticBaseRestart(Game,Now)
+endfunction
+
+// Results only: no text allocation or table drawing during timed samples.
+function DiagnosticCloudSeriesCell(Index as integer,Value as string,X as float,Y as float,Size as float,Kind as integer)
+    if CloudSeriesText[Index] = 0 then CloudSeriesText[Index] = CreateText("")
+    SetTextString(CloudSeriesText[Index],Value)
+    SetTextPosition(CloudSeriesText[Index],X,Y)
+    SetTextSize(CloudSeriesText[Index],Size)
+    SetTextColor(CloudSeriesText[Index],235,240,245,255)
+    if Kind = 1 then SetTextColor(CloudSeriesText[Index],115,215,255,255)
+    if Kind = 2 then SetTextColor(CloudSeriesText[Index],255,170,100,255)
+    DrawText(CloudSeriesText[Index])
+endfunction
+
+function DiagnosticCloudSeriesDraw()
+    local i as integer
+    local Row as integer
+    local Y as float
+    local Total as float
+    local Previous as float
+    local First as float
+    local Gain as string
+    local S as string
+    local BG as integer
+    if CloudSeriesState = 0 then exitfunction
+    if CloudSeriesState <> 2 and DiagnosticBaseFailed = FALSE then exitfunction
+    BG = MakeColor(15,23,38)
+    DrawBox(0,0,GetVirtualWidth(),GetVirtualHeight(),BG,BG,BG,BG,1)
+    S = "CLOUD BENCHMARK D-J | "+GetDeviceBaseName()+" | H1 | "+Str(CloudSeriesCompleted)+"/8"
+    if DiagnosticBaseFailed = TRUE then S = S+" | FAILED "+DiagnosticCloudSeriesModeName(CloudSeriesIndex)
+    if CloudSeriesState = 2 then S = S+" | DONE"
+    DiagnosticCloudSeriesCell(90,S,16,12,19,1)
+    DiagnosticCloudSeriesCell(91,"5s warmup + 60s per stage | 20/30 clouds | times in ms | positive gain = faster",16,38,13,0)
+    DiagnosticCloudSeriesCell(0,"Mode",16,66,12,1)
+    DiagnosticCloudSeriesCell(1,"Sim",80,66,12,1)
+    DiagnosticCloudSeriesCell(2,"Draw",148,66,12,1)
+    DiagnosticCloudSeriesCell(3,"Total",215,66,12,1)
+    DiagnosticCloudSeriesCell(4,"Gain %",285,66,12,1)
+    DiagnosticCloudSeriesCell(5,"Frame avg/max",365,66,12,1)
+    DiagnosticCloudSeriesCell(6,"Active min/avg/max",486,66,12,1)
+    DiagnosticCloudSeriesCell(7,"Recycle",630,66,12,1)
+    DiagnosticCloudSeriesCell(8,"Drop/Add",697,66,12,1)
+    DiagnosticCloudSeriesCell(9,"Own / N",790,66,12,1)
+    First = 0
+    Previous = 0
+    for i = 0 to CloudSeriesCompleted-1
+        Row = (i+1)*10
+        Y = 92+i*29
+        Total = CloudSeriesResult[i].SimMs+CloudSeriesResult[i].DrawMs
+        Gain = "-"
+        if i = 0 then First = Total
+        if i > 0 and Previous > 0 then Gain = Str((Previous-Total)*100.0/Previous,1)
+        if i = 7 and First > 0 then Gain = Str((First-Total)*100.0/First,1)
+        DiagnosticCloudSeriesCell(Row,DiagnosticCloudSeriesModeName(i),16,Y,15,1)
+        DiagnosticCloudSeriesCell(Row+1,Str(CloudSeriesResult[i].SimMs,3),80,Y,14,0)
+        DiagnosticCloudSeriesCell(Row+2,Str(CloudSeriesResult[i].DrawMs,3),148,Y,14,0)
+        DiagnosticCloudSeriesCell(Row+3,Str(Total,3),215,Y,14,0)
+        DiagnosticCloudSeriesCell(Row+4,Gain,285,Y,14,0)
+        S = Str(CloudSeriesResult[i].FrameMs,2)+"/"+Str(CloudSeriesResult[i].FrameMax)
+        DiagnosticCloudSeriesCell(Row+5,S,365,Y,13,0)
+        S = Str(CloudSeriesResult[i].CloudMin)+"/"+Str(CloudSeriesResult[i].CloudAvg,1)+"/"+Str(CloudSeriesResult[i].CloudMax)
+        DiagnosticCloudSeriesCell(Row+6,S,486,Y,13,0)
+        DiagnosticCloudSeriesCell(Row+7,Str(CloudSeriesResult[i].Recycles),630,Y,13,0)
+        S = Str(CloudSeriesResult[i].Drops)+"/"+Str(CloudSeriesResult[i].Adds)
+        DiagnosticCloudSeriesCell(Row+8,S,697,Y,13,0)
+        S = Str(CloudSeriesResult[i].Owned)+"/"+Str(CloudSeriesResult[i].Frames)
+        DiagnosticCloudSeriesCell(Row+9,S,790,Y,12,0)
+        Previous = Total
+    next i
+    DiagnosticCloudSeriesCell(92,"D* compares to first D; other gains compare to previous row. N = frame intervals.",16,340,13,0)
+    if DiagnosticBaseFailed = TRUE
+        S = "Validation failed: inspect failed stage. Completed rows retained. No partial row accepted."
+        DiagnosticCloudSeriesCell(93,S,16,365,14,2)
+    else
+        DiagnosticCloudSeriesCell(93,"All stages passed seed / sprite / load checks. Screenshot this table.",16,365,14,1)
+    endif
+    DiagnosticCloudSeriesCell(94,"M bank + T: exit results / restart D | V: next BASE | Back: menu",16,394,13,0)
+endfunction
+
 function DiagnosticBaseCloudChurnToggle(Game ref as TGame,Now as integer)
-    if DiagnosticBaseLevel <> 2 or CloudIndividualExperiment = FALSE then exitfunction
+    if DiagnosticBaseLevel <> 2 or CloudIndividualExperiment = FALSE or CloudSeriesState > 0 then exitfunction
     DiagnosticBaseCloudChurn = 1-DiagnosticBaseCloudChurn
     DiagnosticBaseRestart(Game,Now)
 endfunction
@@ -2141,6 +2307,7 @@ function DiagnosticBaseSmokeCycle(Game ref as TGame,Now as integer)
 endfunction
 
 function DiagnosticBaseRenderToggle(Game ref as TGame,Now as integer,Kind as integer)
+    if CloudSeriesState > 0 then exitfunction
     RenderPerfToggle(Kind)
     // Same scene and full duration for each A/B configuration; no mixed
     // samples from the earlier visibility setting.
@@ -2442,6 +2609,10 @@ function DiagnosticBaseUpdate(Game ref as TGame,Now as integer)
                     exitfunction
                 endif
             endif
+            if CloudSeriesState = 1
+                DiagnosticCloudSeriesFinishStage(Game,Now)
+                exitfunction
+            endif
             DiagnosticBaseDone = TRUE
             Game.IsPause = TRUE
         endif
@@ -2498,11 +2669,11 @@ function DiagnosticNumberBankDraw()
         LabelText = "BASE "+Str(DiagnosticBaseLevel)+"/3 "+StatusText
         if DiagnosticBaseLevel = 1 then LabelText = LabelText+" | sky"
         if DiagnosticBaseLevel = 2
-            LabelText = LabelText+" | 30 clouds | B cached bounds | K B/C/D/A"
-            if CloudReferenceBounds = TRUE then LabelText = "BASE 2/3 "+StatusText+" | 30 clouds | A reference bounds | K B/C/D/A"
-            if CloudIndividualExperiment = TRUE then LabelText = "BASE 2/3 "+StatusText+" | C individual | sprites "+Str(CloudIndividualIDs.Length+1)+" build "+Str(CloudIndividualBuildMs)+"ms | K B/C/D/A"
-            if CloudDenseExperiment = TRUE then LabelText = "BASE 2/3 "+StatusText+" | D dense | sprites "+Str(CloudIndividualIDs.Length+1)+" build "+Str(CloudIndividualBuildMs)+"ms | K B/C/D/A"
-            if CloudIndividualExperiment = TRUE then LabelText = LabelText+" | H churn "+Str(DiagnosticBaseCloudChurn)
+            LabelText = LabelText+" | 30 clouds | B cached bounds | K next | T series"
+            if CloudReferenceBounds = TRUE then LabelText = "BASE 2/3 "+StatusText+" | A reference bounds | K next | T series"
+            if CloudIndividualExperiment = TRUE then LabelText = "BASE 2/3 "+StatusText+" | C individual | K next | H "+Str(DiagnosticBaseCloudChurn)+" | T series"
+            if CloudDenseExperiment = TRUE then LabelText = "BASE 2/3 "+StatusText+" | "+DiagnosticCloudSeriesModeName(CloudBenchmarkMode)+" dense | K next | H "+Str(DiagnosticBaseCloudChurn)+" | T series"
+            if CloudSeriesState = 1 then LabelText = "CLOUD SERIES "+Str(CloudSeriesIndex+1)+"/8 "+DiagnosticCloudSeriesModeName(CloudSeriesIndex)+" | "+StatusText+" | H1 | T abort"
         endif
         if DiagnosticBaseLevel = 3
             LabelText = LabelText+" | smoke original"
