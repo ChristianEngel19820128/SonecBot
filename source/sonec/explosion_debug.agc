@@ -1961,6 +1961,14 @@ global DiagnosticBaseElapsed as integer
 global DiagnosticBaseMeasuring as integer
 global DiagnosticBaseNextJet as integer
 global DiagnosticBaseSmoke as TSmokeEmitter[2]
+// Test-only initial cloud states. Never referenced by normal CloudMoveAll.
+global DiagnosticBaseCloudSeed as TCloud[29]
+global DiagnosticBaseCloudRecycles as integer
+global DiagnosticBaseCloudMin as integer
+global DiagnosticBaseCloudMax as integer
+global DiagnosticBaseCloudSum as float
+global DiagnosticBaseCloudDrawSum as float
+global DiagnosticBaseCloudSkipSum as float
 global DiagnosticBasePreviousPerf as integer
 global DiagnosticBasePreviousCloud as integer
 global DiagnosticBasePreviousSky as integer
@@ -2071,6 +2079,8 @@ function DiagnosticBasePrepare(Game ref as TGame,Now as integer)
         endif
     endif
     GameTouchdownStart(Game,Now)
+    // Remove the old HUD-test overload only in BASE rounds.
+    Game.Sonec.Energy.State = Game.Sonec.Energy.StateMax
     Game.CloudList.Cloud.Length = -1
     Game.CloudList.FirstFree = 0
     Slot = DiagnosticStressPlate(Game,ProtoIndex,Game.Screen.Width*0.25,180,Now)
@@ -2079,7 +2089,7 @@ function DiagnosticBasePrepare(Game ref as TGame,Now as integer)
         // starting poses. Preserve the production cloud movement and draw.
         for k = 0 to DIAGNOSTIC_BASE_CLOUD_COUNT-1
             Pos.x = Game.Screen.Width*(Mod(k,6)+0.5)/6.0
-            Pos.y = Game.Screen.Height*(Floor(k/6.0)+0.5)/5.0
+            Pos.y = Game.World.Position.y+Game.Screen.Height*(Floor(k/6.0)+0.5)/5.0
             CloudAdd(Game.CloudList,Game.ProtoCloud,Game.World,Pos,Now)
             CloudIndex = Game.CloudList.Cloud.Length
             AssetIndex = Mod(k,Game.ProtoCloud.AnimCloud.Length+1)
@@ -2100,6 +2110,7 @@ function DiagnosticBasePrepare(Game ref as TGame,Now as integer)
             Game.CloudList.Cloud[CloudIndex].ObjectData.MoveAlignment.y = Mod(k+1,2)
             Game.CloudList.Cloud[CloudIndex].ObjectData.RotationAlignment = Mod(k,2)
             Game.CloudList.Cloud[CloudIndex].ObjectData.Rotation = 0.005
+            DiagnosticBaseCloudSeed[k] = Game.CloudList.Cloud[CloudIndex]
         next k
         if CloudCountAll(Game.CloudList) <> DIAGNOSTIC_BASE_CLOUD_COUNT
             DiagnosticBaseFailed = TRUE
@@ -2114,6 +2125,30 @@ function DiagnosticBasePrepare(Game ref as TGame,Now as integer)
     endif
     DiagnosticBaseWarmupStart = Now
     DiagnosticBaseReady = TRUE
+endfunction
+
+// Keep the visible load constant. Production movement and deletion run
+// first; a departed cloud is then recycled into its original grid cell.
+// Reset its velocity, angle and timer to avoid accumulated drift.
+function DiagnosticBaseRecycleClouds(Game ref as TGame,Now as integer)
+    local k as integer
+    local ScreenY as float
+    local Recycle as integer
+    if DiagnosticBaseLevel <> 2 or DiagnosticBaseReady = FALSE then exitfunction
+    for k = 0 to DIAGNOSTIC_BASE_CLOUD_COUNT-1
+        Recycle = FALSE
+        if Game.CloudList.Cloud[k].Enabled = FALSE then Recycle = TRUE
+        ScreenY = Game.CloudList.Cloud[k].ObjectData.Position.y-Game.World.Position.y
+        if ScreenY < 0 or ScreenY > Game.Screen.Height then Recycle = TRUE
+        if Game.CloudList.Cloud[k].ObjectData.Position.x < 0 or Game.CloudList.Cloud[k].ObjectData.Position.x > Game.Screen.Width then Recycle = TRUE
+        if Recycle = TRUE
+            Game.CloudList.Cloud[k] = DiagnosticBaseCloudSeed[k]
+            Game.CloudList.Cloud[k].ObjectData.Position.y = Game.World.Position.y+Game.Screen.Height*(Floor(k/6.0)+0.5)/5.0
+            TimeReset(Game.CloudList.Cloud[k].ObjectData.MoveTimer,Now)
+            SpritePositionCalc(Game.CloudList.Cloud[k].SpriteData.Position,Game.CloudList.Cloud[k].ObjectData.Position,Game.World.Position)
+            if FramePerfActive = TRUE then DiagnosticBaseCloudRecycles = DiagnosticBaseCloudRecycles+1
+        endif
+    next k
 endfunction
 
 function DiagnosticBaseUpdate(Game ref as TGame,Now as integer)
@@ -2339,11 +2374,11 @@ endfunction
 // Additional timings are accumulated per frame, even when a candidate
 // pass repeats. Some categories are nested (new/insert within hits/world,
 // flak within blast process); do not add them into a total.
-global DetailPerfStamp as integer[38]
-global DetailPerfPhase as integer[38]
-global DetailPerfSum as float[38]
-global DetailPerfPeak as integer[38]
-global DetailPerfWorst as integer[38]
+global DetailPerfStamp as integer[44]
+global DetailPerfPhase as integer[44]
+global DetailPerfSum as float[44]
+global DetailPerfPeak as integer[44]
+global DetailPerfWorst as integer[44]
 global DetailPerfBirths as integer
 global DetailPerfBirthTotal as integer
 global DetailPerfBirthFrames as integer
@@ -2373,6 +2408,12 @@ global DetailPerfShotWorst as integer[5]
 function DetailPerfReset()
     local i as integer
     DetailPerfFrames = 0
+    DiagnosticBaseCloudRecycles = 0
+    DiagnosticBaseCloudMin = 0
+    DiagnosticBaseCloudMax = 0
+    DiagnosticBaseCloudSum = 0
+    DiagnosticBaseCloudDrawSum = 0
+    DiagnosticBaseCloudSkipSum = 0
     DetailPerfBirths = 0
     DetailPerfBirthTotal = 0
     DetailPerfBirthFrames = 0
@@ -2394,7 +2435,7 @@ function DetailPerfReset()
         DetailPerfBlastWorstChecks[i] = 0
         DetailPerfBlastWorstHits[i] = 0
     next i
-    for i = 0 to 38
+    for i = 0 to 44
         DetailPerfPhase[i] = 0
         DetailPerfSum[i] = 0
         DetailPerfPeak[i] = 0
@@ -2412,7 +2453,7 @@ function DetailPerfBegin()
         DetailPerfBlastChecks[i] = 0
         DetailPerfBlastHits[i] = 0
     next i
-    for i = 0 to 38
+    for i = 0 to 44
         DetailPerfPhase[i] = 0
     next i
 endfunction
@@ -2437,7 +2478,7 @@ function DetailPerfSaveWorst()
         DetailPerfBlastWorstChecks[i] = DetailPerfBlastChecks[i]
         DetailPerfBlastWorstHits[i] = DetailPerfBlastHits[i]
     next i
-    for i = 0 to 38
+    for i = 0 to 44
         DetailPerfWorst[i] = DetailPerfPhase[i]
     next i
 endfunction
@@ -2445,6 +2486,13 @@ endfunction
 function DetailPerfFinish()
     local i as integer
     DetailPerfFrames = DetailPerfFrames+1
+    if DiagnosticBaseLevel > 0
+        if DetailPerfFrames = 1 or RenderCloudActive < DiagnosticBaseCloudMin then DiagnosticBaseCloudMin = RenderCloudActive
+        if RenderCloudActive > DiagnosticBaseCloudMax then DiagnosticBaseCloudMax = RenderCloudActive
+        DiagnosticBaseCloudSum = DiagnosticBaseCloudSum+RenderCloudActive
+        DiagnosticBaseCloudDrawSum = DiagnosticBaseCloudDrawSum+RenderCloudDrawn
+        DiagnosticBaseCloudSkipSum = DiagnosticBaseCloudSkipSum+RenderCloudSkipped
+    endif
     DetailPerfBirthTotal = DetailPerfBirthTotal+DetailPerfBirths
     if DetailPerfBirths > 0 then DetailPerfBirthFrames = DetailPerfBirthFrames+1
     if DetailPerfBirths > DetailPerfBirthPeak then DetailPerfBirthPeak = DetailPerfBirths
@@ -2458,7 +2506,7 @@ function DetailPerfFinish()
             DetailPerfBlastPeakHits[i] = DetailPerfBlastHits[i]
         endif
     next i
-    for i = 0 to 38
+    for i = 0 to 44
         DetailPerfSum[i] = DetailPerfSum[i]+DetailPerfPhase[i]
         if DetailPerfPhase[i] > DetailPerfPeak[i] then DetailPerfPeak[i] = DetailPerfPhase[i]
     next i
@@ -2525,6 +2573,17 @@ function DetailPerfDraw(Now as integer)
         S = "Counts max/worst: flak new "+DetailPerfShotLabel(0)+" enemy "+DetailPerfShotLabel(1)+" flak "+DetailPerfShotLabel(2)
         S = S+" other "+DetailPerfShotLabel(3)+" scans "+DetailPerfShotLabel(4)+" replays "+DetailPerfShotLabel(5)
         SetTextString(DetailPerfText[10],S)
+        // BASE has no combat. Reuse its three unused top rows instead of
+        // growing the debug HUD; B stress and normal labels are unchanged.
+        if DiagnosticBaseLevel > 0
+            S = "Draw avg/max/worst: clouds "+DetailPerfLabel(39)+" smoke "+DetailPerfLabel(40)+" jet "+DetailPerfLabel(41)
+            SetTextString(DetailPerfText[8],S)
+            S = "Effects avg/max/worst: smoke update "+DetailPerfLabel(42)+" jet life "+DetailPerfLabel(43)+" emit "+DetailPerfLabel(44)
+            SetTextString(DetailPerfText[9],S)
+            S = "Clouds active min/avg/max "+Str(DiagnosticBaseCloudMin)+"/"+Str(DiagnosticBaseCloudSum/DetailPerfFrames,1)+"/"+Str(DiagnosticBaseCloudMax)
+            S = S+" draw/skip avg "+Str(DiagnosticBaseCloudDrawSum/DetailPerfFrames,1)+"/"+Str(DiagnosticBaseCloudSkipSum/DetailPerfFrames,1)+" recycle "+Str(DiagnosticBaseCloudRecycles)
+            SetTextString(DetailPerfText[10],S)
+        endif
         DetailPerfLastMs = Now
         DetailPerfHudFrames = DetailPerfFrames
     endif

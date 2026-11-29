@@ -352,6 +352,7 @@ function GameDo(Game ref as TGame,Now as integer)
 		endif
 	endif
 	CloudMoveAll(Game.CloudList,Game.World,Now)
+    if DiagnosticBaseLevel = 2 then DiagnosticBaseRecycleClouds(Game,Now)
     if FramePerfActive = TRUE then SimPerfMark(1)
 	SonecDamageBegin(Now)
     CollisionPerfStart(0)
@@ -474,8 +475,12 @@ function GameDo(Game ref as TGame,Now as integer)
         DetailPerfStart(4)
     endif
 	// Flaraks follow platforms after PlateMoveAll below.
+    if FramePerfActive = TRUE and DiagnosticBaseLevel > 0 then DetailPerfStart(44)
 	if DiagnosticBaseLevel = 3 then DiagnosticBaseEmit(Game,Now)
+    if FramePerfActive = TRUE and DiagnosticBaseLevel > 0 then DetailPerfEnd(44)
+    if FramePerfActive = TRUE and DiagnosticBaseLevel > 0 then DetailPerfStart(43)
 	JetfireLifeCycle(Game.JetfireList,Now)
+    if FramePerfActive = TRUE and DiagnosticBaseLevel > 0 then DetailPerfEnd(43)
 	EnergieMoveAll(Game.EnergieList,Game.World,Now)
 	EnergieLifeCycle(Game.EnergieList,Now)
 	EnergieCollect(Game.EnergieList,Game.Sonec,Game.Warning,Now)
@@ -578,7 +583,9 @@ function GameDo(Game ref as TGame,Now as integer)
 	ExplosionProcessAll(Game,Now)
     if FramePerfActive = TRUE then SimPerfMark(8)
 	// Visual effects after all destruction paths and platform removal.
+    if FramePerfActive = TRUE and DiagnosticBaseLevel > 0 then DetailPerfStart(42)
 	SmokeDoAll(Now)
+    if FramePerfActive = TRUE and DiagnosticBaseLevel > 0 then DetailPerfEnd(42)
 	JumppodSmokeDoAll(Game.PlateList,Now)
 	FlarakSmokeDoAll(Game.PlateList,Now)
 	// D5c: consume one destruction event after all weapon collisions.
@@ -679,7 +686,11 @@ function GameDraw(Game ref as TGame)
         RenderCloudActive = CloudCountAll(Game.CloudList)
     endif
     if RenderSkyHidden = FALSE then BackgroundDraw(Game.Background,Game.ProtoBackground)
-    if RenderCloudHidden = FALSE then CloudDrawAll(Game.CloudList,Game.ProtoCloud,0.25,1)
+    if RenderCloudHidden = FALSE
+        if FramePerfActive = TRUE and DiagnosticBaseLevel > 0 then DetailPerfStart(39)
+        CloudDrawAll(Game.CloudList,Game.ProtoCloud,0.25,1)
+        if FramePerfActive = TRUE and DiagnosticBaseLevel > 0 then DetailPerfEnd(39)
+    endif
 	TowerDrawAll(Game.TowerList,Game.ProtoTower)
 	
 	
@@ -700,10 +711,18 @@ function GameDraw(Game ref as TGame)
     BomberBombDraw(Game.Bomber,Game.ProtoBomber,Game.World)
 	BomberDraw(Game.Bomber,Game.ProtoBomber,Game.World)
 	WalkerDrawAll(Game.WalkerList,Game.ProtoWalker,Game.World)
-	if RenderParticlesHidden = FALSE then SmokeDrawAll(Game.World)
+    if RenderParticlesHidden = FALSE
+        if FramePerfActive = TRUE and DiagnosticBaseLevel > 0 then DetailPerfStart(40)
+        SmokeDrawAll(Game.World)
+        if FramePerfActive = TRUE and DiagnosticBaseLevel > 0 then DetailPerfEnd(40)
+    endif
 	
 	InenergieDraw(Game.Inenergie,Game.ProtoInenergie)
-	if RenderParticlesHidden = FALSE then JetfireDrawAll(Game.JetfireList,Game.ProtoJetfire,Game.World)
+    if RenderParticlesHidden = FALSE
+        if FramePerfActive = TRUE and DiagnosticBaseLevel > 0 then DetailPerfStart(41)
+        JetfireDrawAll(Game.JetfireList,Game.ProtoJetfire,Game.World)
+        if FramePerfActive = TRUE and DiagnosticBaseLevel > 0 then DetailPerfEnd(41)
+    endif
 	FlameDrawAll(Game.FlameList,Game.ProtoFlame)
 	BulletDrawAll(Game.BulletList,Game.ProtoBullet)
     if FramePerfActive = TRUE then DetailPerfStart(12)
@@ -726,7 +745,11 @@ function GameDraw(Game ref as TGame)
     if FramePerfActive = TRUE then DetailPerfEnd(11)
     ExplosionDebugDraw(Game)
 
-	if RenderCloudHidden = FALSE then CloudDrawAll(Game.CloudList,Game.ProtoCloud,1,1.75)
+    if RenderCloudHidden = FALSE
+        if FramePerfActive = TRUE and DiagnosticBaseLevel > 0 then DetailPerfStart(39)
+        CloudDrawAll(Game.CloudList,Game.ProtoCloud,1,1.75)
+        if FramePerfActive = TRUE and DiagnosticBaseLevel > 0 then DetailPerfEnd(39)
+    endif
 	// Local feedback for successful upgrades, independent of the FIFO notice queue.
 	WarningPickupStarDraw(Game.Warning,Game.Sonec)
 
