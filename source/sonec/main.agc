@@ -297,7 +297,7 @@ repeat
         // Plain P is an immediate profiler shortcut. M selects the
         // alternate number bank without relying on modifier keycodes.
         if GetKeyPressed(KEY_P) = 1 and DiagnosticBaseLevel = 0 and TimerSeriesState = 0 then FramePerfToggle()
-        if GetKeyPressed(KEY_M) = 1 and TimerSeriesState = 0 then DiagnosticNumberBank = 1-DiagnosticNumberBank
+        if GetKeyPressed(KEY_M) = 1 and TimerSeriesState = 0 and DiagnosticBaseLevel < 4 then DiagnosticNumberBank = 1-DiagnosticNumberBank
         if DiagnosticNumberBank = TRUE
             if TimerSeriesState > 0
                 if GetKeyPressed(KEY_T) = 1 then DiagnosticTimerSeriesToggle(Game,CurrentNow)
@@ -440,7 +440,10 @@ repeat
             if TimerSeriesState >= 2
                 DiagnosticTimerSeriesDraw()
             else
-			if DiagnosticStressSwitched = FALSE and DiagnosticBaseDone = FALSE and DiagnosticBaseFailed = FALSE and TimerSeriesState = 0 and InputActionPressed(Keys,Game.JoystickIndex,ACTION_START) = 1
+            if DiagnosticFlameResultVisible() = TRUE
+                DiagnosticFlameResultDraw()
+            else
+			if DiagnosticStressSwitched = FALSE and DiagnosticBaseDone = FALSE and DiagnosticBaseFailed = FALSE and TimerSeriesState = 0 and DiagnosticBaseLevel < 4 and InputActionPressed(Keys,Game.JoystickIndex,ACTION_START) = 1
 				if Game.IsPause = FALSE
 					Game.IsPause = TRUE
 				else
@@ -454,6 +457,12 @@ repeat
 				endif
                 if FramePerfActive = TRUE then FramePerfMark(0)
 				GameDo(Game,CurrentNow)
+                if DiagnosticBaseLevel >= 4 and Game.IsLost = TRUE
+                    DiagnosticFlameError = "Round lost"
+                    DiagnosticBaseFailed = TRUE
+                    Game.IsLost = FALSE
+                    Game.IsPause = TRUE
+                endif
                 if FramePerfActive = TRUE then FramePerfMark(1)
 				GameAnimate(Game,CurrentNow)
                 if FramePerfActive = TRUE then FramePerfMark(2)
@@ -476,11 +485,12 @@ repeat
 				Drawtext(PauseHintBack)
 			endif
             endif
+            endif
 		endif
 	endif	
 
 	SetTextPosition(FPS,10,GetVirtualHeight()-GetTextTotalHeight(FPS)-10)
-	if TimerSeriesState < 2 then Drawtext(FPS)
+	if TimerSeriesState < 2 and DiagnosticFlameResultVisible() = FALSE then Drawtext(FPS)
 
 	if Game.IsLost = TRUE
         if TimerSeriesState > 0 then DiagnosticTimerSeriesLeave()

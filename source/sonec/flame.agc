@@ -35,6 +35,7 @@ endfunction FlameTargetSerial
 // until actual contact is confirmed by the existing FlameCanDamage gate.
 function FlameDamageReady(Flame ref as TFlame,TargetId as integer,Now as integer)
     local i as integer
+    if DiagnosticFlameCounting = TRUE then DiagnosticFlameReadyChecks = DiagnosticFlameReadyChecks+1
     if TargetId <= 0 then exitfunction FALSE
     for i = 0 to Flame.HitList.Length
         if Flame.HitList[i].TargetId = TargetId
@@ -52,12 +53,14 @@ function FlameCanDamage(Flame ref as TFlame,TargetId as integer,Now as integer)
 		if Flame.HitList[i].TargetId = TargetId
 			if Now < Flame.HitList[i].NextHitMs then exitfunction FALSE
 			Flame.HitList[i].NextHitMs = Now+FLAME_DAMAGE_INTERVAL_MS
+			if DiagnosticFlameCounting = TRUE then DiagnosticFlameAcceptedHits = DiagnosticFlameAcceptedHits+1
 			exitfunction TRUE
 		endif
 	next i
 	Hit.TargetId = TargetId
 	Hit.NextHitMs = Now+FLAME_DAMAGE_INTERVAL_MS
 	Flame.HitList.Insert(Hit)
+	if DiagnosticFlameCounting = TRUE then DiagnosticFlameAcceptedHits = DiagnosticFlameAcceptedHits+1
 endfunction TRUE
 
 function FlameInit(FlameList ref as TFlameList)

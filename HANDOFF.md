@@ -47,3 +47,6 @@ Wolken A/B, Schritt 1 – Entwicklerabnahme 8/8 auf 45773ba (29.11.2026): AGK-Co
 - [BACKLOG.md](BACKLOG.md): Ideen.
 - [PROJECT.md](PROJECT.md), [TECHNICAL.md](TECHNICAL.md): Fachreferenzen.
 - Historische Übergabe und Bewegungsprotokolle: Git-Stand 0ba2ee8c665325f25a9e7da38a86c9ca49cb7e5a.
+
+### Flame F0/F1 (baseline)
+M bank, V four times from regular play for V4, then V once for V5, V once returns to play. Each 5s warmup + 60s sample after touchdown. Capture both exclusive result screens. 12 stationary diagnostic Orbs at identical X and different Y, high HP to avoid destruction effects; production FlameAdd/Move/LifeCycle/Draw and hit gates unchanged. Probe/hit counters are diagnostic only; block timings include instrumentation, not isolated microbenchmarks. Near/far are validated by accepted damage count. No F2–F5 optimization or AGK compile yet. Timer developer reported functional checks passed and 53330/53330, screenshot 8/12 FAILED B2 old; V1/V2/V3/B1 sim gains 6.5/8.0/2.5/0.4%; B2/B3 and final timer cleanup remain open.

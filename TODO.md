@@ -11,3 +11,5 @@
 - [ ] Flak-Einfahrwinkel separat nach B02 prüfen/anpassen: erst einfahren, wenn Sonec deutlich unterhalb der Flak ist (Entwicklerwunsch ca. ±120°; Winkelreferenz im vorhandenen Code prüfen). Kein Bestandteil von B02.
 
 Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNBUGS.md](KNOWNBUGS.md).
+
+- [ ] F0/F1 Flame baseline: V4 distant/V5 overlapping, 12 stationary high-HP Orbs, production FlameAdd at one emission gate per update, 5s warmup + 60s sample each. Exclusive result with nine block timings, active load, births, cooldown probes and accepted hits; validate load and distant/near distinction. No production optimization yet; AGK compile/HTML5 test pending. Timer T1–T7 developer 10/11: B2 old failed after 8/12, all functional checks confirmed; keep reference until separately resolved.

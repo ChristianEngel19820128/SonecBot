@@ -1972,6 +1972,17 @@ global DiagnosticBaseSampleStart as integer
 global DiagnosticBaseElapsed as integer
 global DiagnosticBaseMeasuring as integer
 global DiagnosticBaseNextJet as integer
+// V4/V5: controlled Flame workload, only in diagnostic rounds.
+#constant DIAGNOSTIC_FLAME_ORBS 12
+global DiagnosticFlameBirths as integer
+global DiagnosticFlameActiveSum as float
+global DiagnosticFlameActiveMin as integer
+global DiagnosticFlameActiveMax as integer
+global DiagnosticFlameSamples as integer
+global DiagnosticFlameReadyChecks as integer
+global DiagnosticFlameAcceptedHits as integer
+global DiagnosticFlameCounting as integer
+global DiagnosticFlameError as string
 global DiagnosticBaseSmoke as TSmokeEmitter[2]
 // Test-only initial cloud states. Never referenced by normal CloudMoveAll.
 global DiagnosticBaseCloudSeed as TCloud[29]
@@ -2077,6 +2088,8 @@ function DiagnosticBaseResetRound()
     DiagnosticBaseElapsed = 0
     DiagnosticBaseMeasuring = FALSE
     DiagnosticBaseNextJet = 0
+    DiagnosticFlameCounting = FALSE
+    DiagnosticFlameError = ""
 endfunction
 
 function DiagnosticBaseLeave()
@@ -2122,7 +2135,7 @@ function DiagnosticBaseCycle(Game ref as TGame,Now as integer)
     CloudIndividualExperiment = FALSE
     CloudReferenceBounds = FALSE
     DiagnosticBaseLevel = DiagnosticBaseLevel+1
-    if DiagnosticBaseLevel > 3
+    if DiagnosticBaseLevel > 5
         DiagnosticBaseLeave()
         GameInit(Game,Now)
         DiagnosticStressSwitched = TRUE
@@ -2419,7 +2432,7 @@ function DiagnosticBaseSmokeCycle(Game ref as TGame,Now as integer)
 endfunction
 
 function DiagnosticBaseRenderToggle(Game ref as TGame,Now as integer,Kind as integer)
-    if TimerSeriesState > 0 then exitfunction
+    if TimerSeriesState > 0 or DiagnosticBaseLevel >= 4 then exitfunction
     RenderPerfToggle(Kind)
     // Same scene and full duration for each A/B configuration; no mixed
     // samples from the earlier visibility setting.
@@ -2520,6 +2533,14 @@ function DiagnosticBasePrepare(Game ref as TGame,Now as integer)
             DiagnosticBaseFailed = TRUE
             exitfunction
         endif
+    endif
+    if DiagnosticBaseLevel >= 4
+        if Game.ProtoFlame.AnimFlame.Image.ID <= 0 or Game.ProtoFlame.AnimFlame.Sprite.ID <= 0 or Game.ProtoOrb.AnimOrb.Image.ID <= 0
+            DiagnosticFlameError = "Missing flame/orb asset"
+            DiagnosticBaseFailed = TRUE
+            exitfunction
+        endif
+        DiagnosticFlamePrepare(Game,Now)
     endif
     if DiagnosticBaseLevel = 3
         for k = 0 to 2
@@ -2681,6 +2702,114 @@ function DiagnosticBaseRecycleClouds(Game ref as TGame,Now as integer)
     if DiagnosticBaseCloudChurn = TRUE then DiagnosticBaseCloudChurnDo(Game,Now)
 endfunction
 
+// Identical real orb/particle code, fixed target count. High diagnostic HP
+// avoids destruction/reward/explosion churn changing the load mid-sample.
+function DiagnosticFlamePrepare(Game ref as TGame,Now as integer)
+    local k as integer
+    local Orb as TOrb
+    local PosY as float
+    PosY = Game.World.Position.y+Game.Screen.Height*0.15
+    if DiagnosticBaseLevel = 5 then PosY = Game.World.Position.y+Game.Screen.Height*0.55
+    for k = 0 to DIAGNOSTIC_FLAME_ORBS-1
+        OrbNew(Orb,Game.ProtoOrb,Game.World,Floor(PosY),Now)
+        Orb.ObjectData.Position.x = Game.Screen.Width*(0.46+Mod(k,6)*0.055)
+        Orb.ObjectData.Position.y = PosY+Floor(k/6.0)*18
+        Orb.ObjectData.MoveSpeed.x = 0
+        Orb.ObjectData.MoveSpeed.y = 0
+        Orb.YShift.Enabled = FALSE
+        Orb.Health.State = 1000000
+        Orb.Health.StateMax = 1000000
+        SpritePositionCalc(Orb.SpriteData.Position,Orb.ObjectData.Position,Game.World.Position)
+        Orb.CollisionData.Position1.x = Orb.ObjectData.Position.x-Orb.ObjectData.Size.Width*0.5
+        Orb.CollisionData.Position1.y = Orb.ObjectData.Position.y-Orb.ObjectData.Size.Height*0.5
+        Orb.CollisionData.Position2.x = Orb.ObjectData.Position.x+Orb.ObjectData.Size.Width*0.5
+        Orb.CollisionData.Position2.y = Orb.ObjectData.Position.y+Orb.ObjectData.Size.Height*0.5
+        Game.OrbList.Orb.Insert(Orb)
+    next k
+endfunction
+
+function DiagnosticFlameEmit(Game ref as TGame,Now as integer)
+    local Pos as TPosition
+    local Speed as TSpeed
+    local Depth as TWeaponDepth
+    if DiagnosticBaseReady = FALSE or DiagnosticBaseDone = TRUE then exitfunction
+    Pos.x = Game.Screen.Width*0.40
+    Pos.y = Game.World.Position.y+Game.Screen.Height*0.55
+    Speed.x = 0
+    Speed.y = 0
+    if FlameAdd(Game.FlameList,Game.ProtoFlame,Game.World,Speed,Pos,90,0,Now,Depth) = TRUE
+        if FramePerfActive = TRUE then DiagnosticFlameBirths = DiagnosticFlameBirths+1
+    endif
+endfunction
+
+function DiagnosticFlameSample(Game ref as TGame)
+    local Active as integer
+    Active = FlameCountAll(Game.FlameList)
+    if DiagnosticFlameSamples = 0 or Active < DiagnosticFlameActiveMin then DiagnosticFlameActiveMin = Active
+    if Active > DiagnosticFlameActiveMax then DiagnosticFlameActiveMax = Active
+    DiagnosticFlameActiveSum = DiagnosticFlameActiveSum+Active
+    DiagnosticFlameSamples = DiagnosticFlameSamples+1
+endfunction
+
+function DiagnosticFlameResultVisible()
+    if DiagnosticBaseLevel >= 4 and (DiagnosticBaseDone = TRUE or DiagnosticBaseFailed = TRUE) then exitfunction TRUE
+endfunction FALSE
+
+function DiagnosticFlameResultDraw()
+    local k as integer
+    local S as string
+    local LabelText as string
+    S = "FLAME BASELINE V"+Str(DiagnosticBaseLevel)+" | "+GetDeviceBaseName()
+    if DiagnosticBaseLevel = 4 then S = S+" | distant targets"
+    if DiagnosticBaseLevel = 5 then S = S+" | overlapping targets"
+    if DiagnosticBaseFailed = TRUE
+        S = S+" | FAILED"
+    else
+        S = S+" | DONE 60s"
+    endif
+    DiagnosticTimerSeriesCell(100,S,12,10,18,1)
+    if DiagnosticBaseFailed = TRUE
+        DiagnosticTimerSeriesCell(101,DiagnosticFlameError,12,36,14,2)
+    else
+        DiagnosticTimerSeriesCell(101,"12 stationary orbs | production emission, lifecycle, movement, collisions and draw",12,36,12,0)
+    endif
+    if DetailPerfFrames > 0 and FramePerfCompleted > 0 and FramePerfIntervals > 0 and DiagnosticFlameSamples > 0
+        DiagnosticTimerSeriesCell(102,"Phase",12,65,12,1)
+        DiagnosticTimerSeriesCell(103,"avg/max ms",230,65,12,1)
+        for k = 45 to 53
+            LabelText = "Emission"
+            if k = 46 then LabelText = "Lifecycle"
+            if k = 47 then LabelText = "Movement"
+            if k = 48 then LabelText = "Orb collision"
+            if k = 49 then LabelText = "Other body collision"
+            if k = 50 then LabelText = "Flak collision"
+            if k = 51 then LabelText = "Bomber weapons (all)"
+            if k = 52 then LabelText = "World cull"
+            if k = 53 then LabelText = "Flame draw"
+            DiagnosticTimerSeriesCell((k-45)*2,LabelText,12,88+(k-45)*24,13,0)
+            S = Str(DetailPerfSum[k]/DetailPerfFrames,3)+"/"+Str(DetailPerfPeak[k])
+            DiagnosticTimerSeriesCell((k-45)*2+1,S,230,88+(k-45)*24,13,0)
+        next k
+        S = "Sim "+Str(FramePerfSum[1]/FramePerfCompleted,3)+"/"+Str(FramePerfPeak[1])+" ms"
+        DiagnosticTimerSeriesCell(104,S,420,65,13,1)
+        S = "Draw "+Str(FramePerfSum[3]/FramePerfCompleted,3)+"/"+Str(FramePerfPeak[3])+" ms"
+        DiagnosticTimerSeriesCell(105,S,420,90,13,0)
+        S = "Frame "+Str(FramePerfIntervalSum/FramePerfIntervals,2)+"/"+Str(FramePerfIntervalPeak)+" ms | N "+Str(FramePerfIntervals)
+        DiagnosticTimerSeriesCell(106,S,420,115,13,0)
+        S = "Active min/avg/max "+Str(DiagnosticFlameActiveMin)+"/"+Str(DiagnosticFlameActiveSum/DiagnosticFlameSamples,1)+"/"+Str(DiagnosticFlameActiveMax)
+        DiagnosticTimerSeriesCell(107,S,420,150,13,0)
+        S = "Births "+Str(DiagnosticFlameBirths)+" | samples "+Str(DiagnosticFlameSamples)
+        DiagnosticTimerSeriesCell(108,S,420,175,13,0)
+        S = "Cooldown probes "+Str(DiagnosticFlameReadyChecks)
+        DiagnosticTimerSeriesCell(109,S,420,200,13,0)
+        S = "Accepted damage "+Str(DiagnosticFlameAcceptedHits)
+        DiagnosticTimerSeriesCell(110,S,420,225,13,0)
+        S = ">34/50ms "+Str(FramePerfSlow34)+"/"+Str(FramePerfSlow50)
+        DiagnosticTimerSeriesCell(111,S,420,250,13,0)
+    endif
+    DiagnosticTimerSeriesCell(112,"Screenshot | V: next fixture / off | Back: menu",12,330,13,1)
+endfunction
+
 function DiagnosticBaseUpdate(Game ref as TGame,Now as integer)
     if DiagnosticBaseReady = FALSE and DiagnosticBaseFailed = FALSE then DiagnosticBasePrepare(Game,Now)
     if DiagnosticBaseFailed = TRUE
@@ -2707,6 +2836,20 @@ function DiagnosticBaseUpdate(Game ref as TGame,Now as integer)
             DiagnosticBaseElapsed = DIAGNOSTIC_BASE_SAMPLE_MS
             if DiagnosticBaseLevel = 2
                 if DiagnosticBaseCloudValidate(Game) = FALSE
+                    DiagnosticBaseFailed = TRUE
+                    Game.IsPause = TRUE
+                    exitfunction
+                endif
+            endif
+            if DiagnosticBaseLevel >= 4
+                if OrbCountAll(Game.OrbList) <> DIAGNOSTIC_FLAME_ORBS or DiagnosticFlameSamples <= 0 or DiagnosticFlameBirths <= 0 or DiagnosticFlameActiveMax <= 0 or DiagnosticFlameReadyChecks <= 0
+                    DiagnosticFlameError = "Flame load or sample missing"
+                    DiagnosticBaseFailed = TRUE
+                    Game.IsPause = TRUE
+                    exitfunction
+                endif
+                if (DiagnosticBaseLevel = 4 and DiagnosticFlameAcceptedHits > 0) or (DiagnosticBaseLevel = 5 and DiagnosticFlameAcceptedHits <= 0)
+                    DiagnosticFlameError = "Expected distant/overlap hit load not met"
                     DiagnosticBaseFailed = TRUE
                     Game.IsPause = TRUE
                     exitfunction
@@ -2765,7 +2908,8 @@ function DiagnosticNumberBankDraw()
         if DiagnosticBaseMeasuring = TRUE then StatusText = Str(Floor(DiagnosticBaseElapsed/1000.0))+"/60s"
         if DiagnosticBaseDone = TRUE then StatusText = "done 60s"
         if DiagnosticBaseFailed = TRUE then StatusText = "setup FAILED"
-        LabelText = "BASE "+Str(DiagnosticBaseLevel)+"/3 "+StatusText
+        LabelText = "BASE "+Str(DiagnosticBaseLevel)+"/5 "+StatusText
+        if DiagnosticBaseLevel >= 4 then LabelText = LabelText+" | Flame baseline | V next/off"
         if DiagnosticBaseLevel = 1 then LabelText = LabelText+" | sky"
         if DiagnosticBaseLevel = 2
             LabelText = LabelText+" | 30 clouds | B cached bounds | K next | T series"
@@ -2991,11 +3135,11 @@ endfunction
 // Additional timings are accumulated per frame, even when a candidate
 // pass repeats. Some categories are nested (new/insert within hits/world,
 // flak within blast process); do not add them into a total.
-global DetailPerfStamp as integer[44]
-global DetailPerfPhase as integer[44]
-global DetailPerfSum as float[44]
-global DetailPerfPeak as integer[44]
-global DetailPerfWorst as integer[44]
+global DetailPerfStamp as integer[53]
+global DetailPerfPhase as integer[53]
+global DetailPerfSum as float[53]
+global DetailPerfPeak as integer[53]
+global DetailPerfWorst as integer[53]
 global DetailPerfBirths as integer
 global DetailPerfBirthTotal as integer
 global DetailPerfBirthFrames as integer
@@ -3025,6 +3169,13 @@ global DetailPerfShotWorst as integer[5]
 function DetailPerfReset()
     local i as integer
     DetailPerfFrames = 0
+    DiagnosticFlameBirths = 0
+    DiagnosticFlameActiveSum = 0
+    DiagnosticFlameActiveMin = 0
+    DiagnosticFlameActiveMax = 0
+    DiagnosticFlameSamples = 0
+    DiagnosticFlameReadyChecks = 0
+    DiagnosticFlameAcceptedHits = 0
     DiagnosticBaseCloudRecycles = 0
     DiagnosticBaseCloudDrops = 0
     DiagnosticBaseCloudAdds = 0
@@ -3054,7 +3205,7 @@ function DetailPerfReset()
         DetailPerfBlastWorstChecks[i] = 0
         DetailPerfBlastWorstHits[i] = 0
     next i
-    for i = 0 to 44
+    for i = 0 to 53
         DetailPerfPhase[i] = 0
         DetailPerfSum[i] = 0
         DetailPerfPeak[i] = 0
@@ -3072,7 +3223,7 @@ function DetailPerfBegin()
         DetailPerfBlastChecks[i] = 0
         DetailPerfBlastHits[i] = 0
     next i
-    for i = 0 to 44
+    for i = 0 to 53
         DetailPerfPhase[i] = 0
     next i
 endfunction
@@ -3097,7 +3248,7 @@ function DetailPerfSaveWorst()
         DetailPerfBlastWorstChecks[i] = DetailPerfBlastChecks[i]
         DetailPerfBlastWorstHits[i] = DetailPerfBlastHits[i]
     next i
-    for i = 0 to 44
+    for i = 0 to 53
         DetailPerfWorst[i] = DetailPerfPhase[i]
     next i
 endfunction
@@ -3125,7 +3276,7 @@ function DetailPerfFinish()
             DetailPerfBlastPeakHits[i] = DetailPerfBlastHits[i]
         endif
     next i
-    for i = 0 to 44
+    for i = 0 to 53
         DetailPerfSum[i] = DetailPerfSum[i]+DetailPerfPhase[i]
         if DetailPerfPhase[i] > DetailPerfPeak[i] then DetailPerfPeak[i] = DetailPerfPhase[i]
     next i

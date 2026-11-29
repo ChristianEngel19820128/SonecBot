@@ -540,8 +540,21 @@ function GameDo(Game ref as TGame,Now as integer)
     if FramePerfActive = TRUE then SimPerfMark(5)
 
     // All moving projectile paths must be ready before event collection.
+    if DiagnosticBaseLevel >= 4
+        if FramePerfActive = TRUE then DetailPerfStart(45)
+        DiagnosticFlameEmit(Game,Now)
+        if FramePerfActive = TRUE
+            DetailPerfEnd(45)
+            DetailPerfStart(46)
+        endif
+    endif
     FlameLifeCycle(Game.FlameList,Now)
+    if FramePerfActive = TRUE and DiagnosticBaseLevel >= 4
+        DetailPerfEnd(46)
+        DetailPerfStart(47)
+    endif
     FlameMoveall(Game.FlameList,Game.World,Now)
+    if FramePerfActive = TRUE and DiagnosticBaseLevel >= 4 then DetailPerfEnd(47)
     if FramePerfActive = TRUE then DetailPerfStart(30)
     BulletMoveall(Game.BulletList,Game.World,Now)
     if FramePerfActive = TRUE then DetailPerfEnd(30)
@@ -563,21 +576,44 @@ function GameDo(Game ref as TGame,Now as integer)
     GrenadeCullAll(Game.GrenadeList,Game.World)
 
     CollisionPerfStart(2)
+    if FramePerfActive = TRUE and DiagnosticBaseLevel >= 4
+        DiagnosticFlameCounting = TRUE
+        DetailPerfStart(48)
+    endif
     FlameCollideOrbs(Game.FlameList,Game.OrbList,Now)
+    if FramePerfActive = TRUE and DiagnosticBaseLevel >= 4
+        DetailPerfEnd(48)
+        DetailPerfStart(49)
+    endif
     FlameCollideMine(Game.FlameList,Game.MineList,Now,DAMAGE_OBJECT_SMART_MINE)
     FlameCollideMine(Game.FlameList,Game.SimpleMineList,Now,DAMAGE_OBJECT_SIMPLE_MINE)
     JumppodCollideFlames(Game,Now)
     FlameCollideChest(Game.FlameList,Game.ChestList,Now,Game.PlateList)
     FlameCollideWalkers(Game.FlameList,Game.WalkerList,Now,Game.PlateList)
     FlameCollideDrone(Game.FlameList,Game.Drone,Now)
+    if FramePerfActive = TRUE and DiagnosticBaseLevel >= 4
+        DetailPerfEnd(49)
+        DetailPerfStart(50)
+    endif
     CollisionPerfEnd(2)
     CollisionPerfStart(3)
     FlameCollideFlaraks(Game.FlameList,Game,Now)
     CollisionPerfEnd(3)
+    if FramePerfActive = TRUE and DiagnosticBaseLevel >= 4 then DetailPerfEnd(50)
     CollisionPerfFrameEnd()
     // B4: all four weapon pools have moved/updated before this check.
+    if FramePerfActive = TRUE and DiagnosticBaseLevel >= 4 then DetailPerfStart(51)
     BomberCollideWeapons(Game.Bomber,Game,Now)
+    if FramePerfActive = TRUE and DiagnosticBaseLevel >= 4
+        DetailPerfEnd(51)
+        DiagnosticFlameCounting = FALSE
+        DetailPerfStart(52)
+    endif
     FlameCullAll(Game.FlameList,Game.World)
+    if FramePerfActive = TRUE and DiagnosticBaseLevel >= 4
+        DetailPerfEnd(52)
+        DiagnosticFlameSample(Game)
+    endif
     BulletCullAll(Game.BulletList)
     FlarakRocketCullAll()
     BomberBombCullAll(Game.Bomber,Game.World)
@@ -734,7 +770,9 @@ function GameDraw(Game ref as TGame)
         JetfireDrawAll(Game.JetfireList,Game.ProtoJetfire,Game.World)
         if FramePerfActive = TRUE and DiagnosticBaseLevel > 0 then DetailPerfEnd(41)
     endif
+	if FramePerfActive = TRUE and DiagnosticBaseLevel >= 4 then DetailPerfStart(53)
 	FlameDrawAll(Game.FlameList,Game.ProtoFlame)
+	if FramePerfActive = TRUE and DiagnosticBaseLevel >= 4 then DetailPerfEnd(53)
 	BulletDrawAll(Game.BulletList,Game.ProtoBullet)
     if FramePerfActive = TRUE then DetailPerfStart(12)
 	GrenadeDrawAll(Game.GrenadeList,Game.ProtoGrenade)
