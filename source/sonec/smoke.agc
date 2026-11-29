@@ -58,7 +58,8 @@ global SmokeVisualSeed as integer
 // 3 exact cloud textures with the identical pool allocated but unused,
 // 4 exact cloud draw with the full pool lookup performed but not drawn,
 // 5 identical exact draw, with a flat lookup of the same pooled sprite IDs,
-// 6 identical exact draw, with a cached pool ID and next age threshold.
+// 6 identical exact draw, with a cached pool ID and next age threshold,
+// 7 draw the actual cached pool sprite, retaining the exact fallback.
 global SmokeExperimentMode as integer
 global SmokeExperimentFailed as integer
 global SmokeExperimentCount as integer
@@ -70,7 +71,7 @@ global SmokeCloudNative as float[-1]
 global SmokeCloudPivotX as float[-1]
 global SmokeCloudPivotY as float[-1]
 global SmokeCloudPools as TSpriteTransformPool[-1]
-// Non-owning ID table for modes 5 and 6. The pools above own the sprites.
+// Non-owning ID table for modes 5, 6 and 7. The pools above own the sprites.
 global SmokePoolFlatIDs as integer[-1]
 
 function SmokeExperimentClear()
@@ -108,8 +109,8 @@ function SmokeExperimentSet(ProtoCloud ref as TProtoCloud,ModeIndex as integer)
     SmokeCloudNative.Length = ProtoCloud.AnimCloud.Length
     SmokeCloudPivotX.Length = ProtoCloud.AnimCloud.Length
     SmokeCloudPivotY.Length = ProtoCloud.AnimCloud.Length
-    if ModeIndex = 2 or ModeIndex = 3 or ModeIndex = 4 or ModeIndex = 5 or ModeIndex = 6 then SmokeCloudPools.Length = ProtoCloud.AnimCloud.Length
-    if ModeIndex = 5 or ModeIndex = 6 then SmokePoolFlatIDs.Length = (ProtoCloud.AnimCloud.Length+1)*528-1
+    if ModeIndex = 2 or ModeIndex = 3 or ModeIndex = 4 or ModeIndex = 5 or ModeIndex = 6 or ModeIndex = 7 then SmokeCloudPools.Length = ProtoCloud.AnimCloud.Length
+    if ModeIndex = 5 or ModeIndex = 6 or ModeIndex = 7 then SmokePoolFlatIDs.Length = (ProtoCloud.AnimCloud.Length+1)*528-1
     for k = 0 to ProtoCloud.AnimCloud.Length
         ImageID = ProtoCloud.AnimCloud[k].Image.ID
         if ImageID <= 0
@@ -133,7 +134,7 @@ function SmokeExperimentSet(ProtoCloud ref as TProtoCloud,ModeIndex as integer)
         endif
         SmokeCloudPivotX[k] = GetSpriteWidth(SpriteID)*0.5
         SmokeCloudPivotY[k] = GetSpriteHeight(SpriteID)*0.5
-        if ModeIndex = 2 or ModeIndex = 3 or ModeIndex = 4 or ModeIndex = 5 or ModeIndex = 6
+        if ModeIndex = 2 or ModeIndex = 3 or ModeIndex = 4 or ModeIndex = 5 or ModeIndex = 6 or ModeIndex = 7
             if SpriteTransformPoolBuild(SmokeCloudPools[k],ImageID,5,2,10,5,43,12) = FALSE
                 SmokeExperimentClear()
                 SmokeExperimentFailed = TRUE
@@ -261,7 +262,7 @@ function SmokeInsertParticle(Position as TPosition,CarrierY as float,Now as inte
     P.AngularSpeed = SmokeRandomInt(SMOKE_ROTATE_MIN_DEG_S,SMOKE_ROTATE_MAX_DEG_S)
     P.InitialAlpha = SmokeRandomInt(SMOKE_ALPHA_MIN,SMOKE_ALPHA_MAX)
     P.InitialSize = SmokeRandomInt(SMOKE_SIZE_MIN_PX,SMOKE_SIZE_MAX_PX)
-    if SmokeExperimentMode = 6
+    if SmokeExperimentMode = 6 or SmokeExperimentMode = 7
         P.CacheSpriteID = 0
         P.CacheNextFraction = 0.0
     endif
@@ -427,9 +428,10 @@ function SmokeDrawAll(World ref as TWorld)
                         if SmokeExperimentMode = 5
                             LastLookupID = SmokePoolFlatPick(ImageIndex,DrawSize,SmokeParticles[i].Angle)
                         else
-                            if SmokeExperimentMode = 6
+                            if SmokeExperimentMode = 6 or SmokeExperimentMode = 7
                                 if SmokeParticles[i].AgeFraction >= SmokeParticles[i].CacheNextFraction then SmokePoolCacheRefresh(SmokeParticles[i],DrawSize)
                                 LastLookupID = SmokeParticles[i].CacheSpriteID
+                                if SmokeExperimentMode = 7 then PoolSpriteID = LastLookupID
                             endif
                         endif
                     endif
@@ -454,5 +456,5 @@ function SmokeDrawAll(World ref as TWorld)
             DrawSprite(SpriteID)
         endif
     next i
-    if SmokeExperimentMode = 4 or SmokeExperimentMode = 5 or SmokeExperimentMode = 6 then SmokeExperimentLookupID = LastLookupID
+    if SmokeExperimentMode = 4 or SmokeExperimentMode = 5 or SmokeExperimentMode = 6 or SmokeExperimentMode = 7 then SmokeExperimentLookupID = LastLookupID
 endfunction
