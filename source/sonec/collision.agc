@@ -159,6 +159,39 @@ function CollisionRelativeSweepEntry(ShotStart as TPosition,ShotEnd as TPosition
     if Best <= 1 then exitfunction Best
 endfunction -1.0
 
+// Conservative radius broad phase: distance between independent swept
+// center AABBs, not just the current endpoints. No sqrt or time divisions.
+// A miss cannot remove a true circle contact for any common time interval.
+function CollisionBroadRadiusPossible(A0 as TPosition,A1 as TPosition,B0 as TPosition,B1 as TPosition,R as float)
+    local AL as TPosition
+    local AH as TPosition
+    local BL as TPosition
+    local BH as TPosition
+    local DX as float
+    local DY as float
+    AL = A0
+    AH = A0
+    BL = B0
+    BH = B0
+    if A1.x < AL.x then AL.x = A1.x
+    if A1.y < AL.y then AL.y = A1.y
+    if A1.x > AH.x then AH.x = A1.x
+    if A1.y > AH.y then AH.y = A1.y
+    if B1.x < BL.x then BL.x = B1.x
+    if B1.y < BL.y then BL.y = B1.y
+    if B1.x > BH.x then BH.x = B1.x
+    if B1.y > BH.y then BH.y = B1.y
+    DX = 0
+    DY = 0
+    if AL.x > BH.x then DX = AL.x-BH.x
+    if BL.x > AH.x then DX = BL.x-AH.x
+    if AL.y > BH.y then DY = AL.y-BH.y
+    if BL.y > AH.y then DY = BL.y-AH.y
+    // Small conservative margin for floating-point boundaries.
+    R = R+0.01
+    if DX*DX+DY*DY > R*R then exitfunction FALSE
+endfunction TRUE
+
 // Relative circles, restricted to the common time interval. Entry is a
 // fraction of the original A segment. Instantaneous paths test only now.
 function CollisionTimedCircleEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1 as integer,B0 as TPosition,B1 as TPosition,BT0 as integer,BT1 as integer,Radius as float)
@@ -178,6 +211,7 @@ function CollisionTimedCircleEntry(A0 as TPosition,A1 as TPosition,AT0 as intege
     ToMs = AT1
     if BT1 < ToMs then ToMs = BT1
     if ToMs < FromMs then exitfunction -1.0
+    if CollisionBroadRadiusPossible(A0,A1,B0,B1,Radius) = FALSE then exitfunction -1.0
     U0 = 1
     U1 = 1
     V0 = 1
@@ -349,6 +383,8 @@ function CollisionMovingBoxEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,
     local Leave as float
     local V as float
     local Entry as float
+    local BroadMin as TPosition
+    local BroadMax as TPosition
     Slot = -1
     for k = 0 to ProjectileBoxPose.Length
         if ProjectileBoxPose[k].Kind = Kind and ProjectileBoxPose[k].TargetId = Id and ProjectileBoxPose[k].Zone = Zone
@@ -363,6 +399,18 @@ function CollisionMovingBoxEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,
     // New targets are eligible only at their current pose/time.
     if Slot < 0 then T0 = ProjectileBoxEndMs
     if T1 < T0 then exitfunction -1.0
+    BroadMin = A
+    BroadMax = B
+    if Slot >= 0
+        if ProjectileBoxPose[Slot].MinPos.x < BroadMin.x then BroadMin.x = ProjectileBoxPose[Slot].MinPos.x
+        if ProjectileBoxPose[Slot].MinPos.y < BroadMin.y then BroadMin.y = ProjectileBoxPose[Slot].MinPos.y
+        if ProjectileBoxPose[Slot].MaxPos.x > BroadMax.x then BroadMax.x = ProjectileBoxPose[Slot].MaxPos.x
+        if ProjectileBoxPose[Slot].MaxPos.y > BroadMax.y then BroadMax.y = ProjectileBoxPose[Slot].MaxPos.y
+    endif
+    if A0.x+HW < BroadMin.x and A1.x+HW < BroadMin.x then exitfunction -1.0
+    if A0.x-HW > BroadMax.x and A1.x-HW > BroadMax.x then exitfunction -1.0
+    if A0.y+HH < BroadMin.y and A1.y+HH < BroadMin.y then exitfunction -1.0
+    if A0.y-HH > BroadMax.y and A1.y-HH > BroadMax.y then exitfunction -1.0
     U0 = 1
     U1 = 1
     if AT1 > AT0
@@ -476,6 +524,15 @@ function CollisionFlarakEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1
     if AT1 < T1 then T1 = AT1
     if Slot < 0 then T0 = ProjectileBoxEndMs
     if T1 < T0 then exitfunction -1.0
+    // Both poses closed: the interpolated frame cannot expose a hitbox.
+    if Old.CurrentFrame <= 1 and F.CurrentFrame <= 1 then exitfunction -1.0
+    // 73 encloses every corner of the existing 46 x 56 half-bound.
+    // HW+HH conservatively encloses the projectile rectangle as well.
+    P.x = Old.WorldX
+    P.y = Old.WorldY
+    Q.x = F.WorldX
+    Q.y = F.WorldY
+    if CollisionBroadRadiusPossible(A0,A1,P,Q,73.0+HW+HH) = FALSE then exitfunction -1.0
     U0 = 1
     U1 = 1
     if AT1 > AT0

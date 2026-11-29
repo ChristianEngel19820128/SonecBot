@@ -412,6 +412,43 @@ function CollisionDebugRunSelfTests()
     Entry = CollisionEventAccept(PROJECTILE_EVENT_BOMB_IMPACT,4,0,1,100,200,0.3)
     Entry = CollisionEventAccept(PROJECTILE_EVENT_GRENADE,5,4,1,100,200,0.5)
     if ProjectileEventKind = PROJECTILE_EVENT_BOMB_IMPACT and abs(ProjectileEventTime-30) < 0.001 then Passed = Passed+1
+    // 19-24: conservative broad phase; reject distant pairs, never
+    // reject crossing paths, tangency or a moving target passing a shot.
+    A.x = 0
+    A.y = 0
+    B = A
+    C.x = 100
+    C.y = 100
+    D = C
+    if CollisionBroadRadiusPossible(A,B,C,D,10) = FALSE then Passed = Passed+1
+    B.x = 100
+    C.x = 50
+    C.y = 0
+    D = C
+    if CollisionBroadRadiusPossible(A,B,C,D,10) then Passed = Passed+1
+    B = A
+    C.x = 8
+    C.y = 8
+    D = C
+    if CollisionBroadRadiusPossible(A,B,C,D,10) = FALSE then Passed = Passed+1
+    C.x = 100
+    C.y = 0
+    D.x = -100
+    D.y = 0
+    if CollisionBroadRadiusPossible(A,B,C,D,1) then Passed = Passed+1
+    C.x = 10
+    D = C
+    if CollisionBroadRadiusPossible(A,B,C,D,10) then Passed = Passed+1
+    ProjectileBoxPose.Length = -1
+    C.x = 90
+    C.y = -5
+    D.x = 110
+    D.y = 5
+    CollisionBoxPoseSave(DAMAGE_OBJECT_CHEST,999999,0,C,D)
+    C.x = -110
+    D.x = -90
+    Entry = CollisionMovingBoxEntry(A,A,100,200,C,D,0,0,DAMAGE_OBJECT_CHEST,999999,0,Contact)
+    if abs(Entry-0.45) < 0.001 then Passed = Passed+1
     ProjectileBoxPose = Saved
     ProjectileBoxStartMs = SavedStart
     ProjectileBoxEndMs = SavedEnd
@@ -422,7 +459,7 @@ function CollisionDebugRunSelfTests()
     ProjectileEventZone = SavedZone
     ProjectileEventTime = SavedTime
     ProjectileEventApplied = SavedApplied
-    CollisionDebugSummary = Str(Passed)+"/18"
+    CollisionDebugSummary = Str(Passed)+"/24"
 endfunction
 
 
@@ -455,7 +492,7 @@ function ExplosionDebugDrawResults()
     else
         SetTextString(ExplosionDebugResultText,"B03: "+ExplosionDebugSummary+" | B03e: "+CollisionDebugSummary)
     endif
-    if ExplosionDebugSummary = "18/18" and CollisionDebugSummary = "18/18"
+    if ExplosionDebugSummary = "18/18" and CollisionDebugSummary = "24/24"
         SetTextColor(ExplosionDebugResultText,100,255,100,255)
     else
         SetTextColor(ExplosionDebugResultText,255,255,255,255)
@@ -463,4 +500,70 @@ function ExplosionDebugDrawResults()
     SetTextString(ExplosionDebugEventText,"Shift+F10 CSV "+Str(ExplosionDebugTraceEnabled)+" | events "+Str(CollisionDebugApplied)+" scans "+Str(CollisionDebugScans)+" replay errors "+Str(CollisionDebugReplayFailed)+" reverse "+Str(CollisionDebugReverse))
     DrawText(ExplosionDebugResultText)
     DrawText(ExplosionDebugEventText)
+    CollisionPerfDraw()
+endfunction
+
+
+// B03e performance sampling, enabled only with the existing debug overlay.
+// Millisecond clock: aggregate average + max, no CSV or per-pair timer calls.
+global CollisionPerfEnabled as integer
+global CollisionPerfFrames as integer
+global CollisionPerfStamp as integer
+global CollisionPerfSum as float[3]
+global CollisionPerfPeak as integer[3]
+global CollisionPerfLast as integer[3]
+global CollisionPerfText as integer
+
+function CollisionPerfFrameBegin()
+    local i as integer
+    if GAME_DEBUG_ENABLED = 0 or ExplosionDebugVisible = FALSE
+        CollisionPerfEnabled = FALSE
+        exitfunction
+    endif
+    if CollisionPerfEnabled = FALSE
+        CollisionPerfFrames = 0
+        for i = 0 to 3
+            CollisionPerfSum[i] = 0
+            CollisionPerfPeak[i] = 0
+            CollisionPerfLast[i] = 0
+        next i
+    endif
+    CollisionPerfEnabled = TRUE
+endfunction
+
+function CollisionPerfStart(Phase as integer)
+    if CollisionPerfEnabled = TRUE then CollisionPerfStamp = GetMilliseconds()
+endfunction
+
+function CollisionPerfEnd(Phase as integer)
+    local Elapsed as integer
+    if CollisionPerfEnabled = FALSE then exitfunction
+    Elapsed = GetMilliseconds()-CollisionPerfStamp
+    if Elapsed < 0 then Elapsed = 0
+    CollisionPerfLast[Phase] = Elapsed
+    CollisionPerfSum[Phase] = CollisionPerfSum[Phase]+Elapsed
+    if Elapsed > CollisionPerfPeak[Phase] then CollisionPerfPeak[Phase] = Elapsed
+endfunction
+
+function CollisionPerfFrameEnd()
+    if CollisionPerfEnabled = TRUE then CollisionPerfFrames = CollisionPerfFrames+1
+endfunction
+
+function CollisionPerfDraw()
+    local N as integer
+    local Label$ as string
+    if ExplosionDebugVisible = FALSE or CollisionPerfFrames <= 0 then exitfunction
+    N = CollisionPerfFrames
+    if CollisionPerfText = 0
+        CollisionPerfText = CreateText("")
+        SetTextSize(CollisionPerfText,12)
+        SetTextPosition(CollisionPerfText,8,176)
+        SetTextColor(CollisionPerfText,255,255,255,255)
+    endif
+    Label$ = "B03e ms avg/max ("+Str(N)+") pose "+Str(CollisionPerfSum[0]/N,2)+"/"+Str(CollisionPerfPeak[0])
+    Label$ = Label$+" | events "+Str(CollisionPerfSum[1]/N,2)+"/"+Str(CollisionPerfPeak[1])
+    Label$ = Label$+" | flame "+Str(CollisionPerfSum[2]/N,2)+"/"+Str(CollisionPerfPeak[2])
+    Label$ = Label$+" | flak "+Str(CollisionPerfSum[3]/N,2)+"/"+Str(CollisionPerfPeak[3])
+    SetTextString(CollisionPerfText,Label$)
+    DrawText(CollisionPerfText)
 endfunction

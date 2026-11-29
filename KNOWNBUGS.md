@@ -5,4 +5,10 @@ Vor automatisierten Prüfungen auf Dubletten prüfen. Keine automatische Codefre
 
 ## Aktueller Stand
 
-Keine offenen registrierten Fehler im zuletzt abgenommenen Umfang. Granaten-Abfangkorrektur 52a31b1 lokal 6/6 bestanden; Nachweis in TECHNICAL.md und Git. Letzte präventive Recycling-Korrektur lokal AGK-bestanden (6/6 auf 985bde4, 26.11.2026); Nachweis in TECHNICAL.md und Git. Keine Aussage über Fehlerfreiheit des gesamten Spiels oder vollständige Langzeit-/HTML5-Abdeckung. Neue konkrete Befunde bei Bedarf nach obigen Regeln aufnehmen.
+## Noch nicht vergeben – Ruckeln bei Projektilkollisionen
+
+Priorität: Hoch. Status: Bestätigt (Symptom), Ursache noch vermutet. Entwickler meldet starkes Ruckeln in HTML5 und Ruckeln unter Windows, besonders Flammenwerfer und offenbar ohne Treffer; frühere Performancefreigabe zurückgezogen. Referenz: develop 2fc208e (exakter Export-SHA offen). Soll: flüssige Kollisionsprüfung ohne Verlust des Durchtunnelschutzes. Quellverdacht: collision.agc CollisionFlarakEntry, flarak.agc FlarakAreaHits (verschachtelte Raster-/Zeitabtastung), wiederholte Kandidatensuche. Reproduktion: Flammenwerfer in Luft, nahe Flak/Flarak mit Fehlschüssen und Treffern, Windows/HTML5 vergleichen. Erste freigegebene Korrektur: konservative Broadphase und phasenweiser Profiler; weitere Optimierung nach Messung. Keine Dublette im Register. B03e bleibt offen.
+
+## Frühere Abnahmen
+
+ Granaten-Abfangkorrektur 52a31b1 lokal 6/6 bestanden; Nachweis in TECHNICAL.md und Git. Letzte präventive Recycling-Korrektur lokal AGK-bestanden (6/6 auf 985bde4, 26.11.2026); Nachweis in TECHNICAL.md und Git. Keine Aussage über Fehlerfreiheit des gesamten Spiels oder vollständige Langzeit-/HTML5-Abdeckung. Neue konkrete Befunde bei Bedarf nach obigen Regeln aufnehmen.
