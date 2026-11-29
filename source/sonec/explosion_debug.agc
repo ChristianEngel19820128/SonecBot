@@ -699,6 +699,109 @@ function CollisionDebugPlacementTest(PodMode as integer)
     JumppodList = SavedPods
 endfunction Passed
 
+// Former center-out search retained only for regression comparisons.
+function CollisionDebugWalkerPlacementReference(ChestList ref as TChestList,Plate ref as TPlate,PlateIndex as integer)
+
+	local SpawnOffsetX as float
+	local HullHalfWidth as float
+	local CenterOffsetX as float
+	local CandidateX as float
+	local SearchSteps as integer
+	local i as integer
+
+	SpawnOffsetX = -1
+	HullHalfWidth = WALKER_HULL_HALF_WIDTH + WALKER_HULL_HORIZONTAL_CLEARANCE
+	if Plate.ObjectData.Size.Width >= HullHalfWidth*2
+		CenterOffsetX = Plate.ObjectData.Size.Width*0.5
+		SearchSteps = Floor(CenterOffsetX-HullHalfWidth)
+		for i = 0 to SearchSteps
+			if SpawnOffsetX < 0
+				CandidateX = CenterOffsetX + i
+				if CandidateX + HullHalfWidth <= Plate.ObjectData.Size.Width
+					if WalkerChestAreaFree(ChestList,PlateIndex,CandidateX,-30.0) = TRUE
+						SpawnOffsetX = CandidateX
+					endif
+				endif
+			endif
+			if SpawnOffsetX < 0 and i > 0
+				CandidateX = CenterOffsetX - i
+				if CandidateX - HullHalfWidth >= 0
+					if WalkerChestAreaFree(ChestList,PlateIndex,CandidateX,-30.0) = TRUE
+						SpawnOffsetX = CandidateX
+					endif
+				endif
+			endif
+		next i
+	endif
+
+endfunction SpawnOffsetX
+
+function CollisionDebugWalkerPlacementTest()
+    local Plate as TPlate
+    local Chests as TChestList
+    local C as TChest
+    local WidthIndex as integer
+    local CaseIndex as integer
+    local k as integer
+    local Expected as float
+    local Actual as float
+    local Hits as integer
+    local Misses as integer
+    local CenterX as float
+    Plate.Enabled = TRUE
+    for WidthIndex = 0 to 9
+        Plate.ObjectData.Size.Width = 109+WidthIndex*46.25
+        if WidthIndex = 1 then Plate.ObjectData.Size.Width = 110
+        if WidthIndex = 2 then Plate.ObjectData.Size.Width = 111
+        CenterX = Plate.ObjectData.Size.Width*0.5
+        for CaseIndex = 0 to 9
+            Chests.Chest.Length = -1
+            for k = 0 to CaseIndex-1
+                C.Enabled = TRUE
+                C.IsBackground = FALSE
+                C.CollisionData.Index = 4
+                C.CollisionData.Position.x = CenterX-10.25+k*19.5
+                C.CollisionData.Position.y = -30
+                C.ObjectData.Size.Width = 20.5+k*5
+                C.ObjectData.Size.Height = 30
+                if k = 1 then C.IsBackground = TRUE
+                if k = 2 then C.Enabled = FALSE
+                if k = 3 then C.CollisionData.Index = 5
+                if k = 4 then C.CollisionData.Position.y = 5
+                if k = 5 then C.CollisionData.Position.y = -110
+                if k = 6 then C.CollisionData.Position.x = 0
+                if k = 7 then C.ObjectData.Size.Width = Plate.ObjectData.Size.Width
+                Chests.Chest.Insert(C)
+            next k
+            Expected = CollisionDebugWalkerPlacementReference(Chests,Plate,4)
+            Actual = WalkerFindSpawnOffset(Chests,Plate,4)
+            if Expected <> Actual then exitfunction FALSE
+            if Actual >= 0
+                Hits = Hits+1
+            else
+                Misses = Misses+1
+            endif
+        next CaseIndex
+    next WidthIndex
+    if Hits = 0 or Misses = 0 then exitfunction FALSE
+    // Symmetric obstacle: exact edge contact at either side is legal.
+    // The old center-out order chooses the right side on equal distances.
+    Plate.ObjectData.Size.Width = 300.5
+    CenterX = Plate.ObjectData.Size.Width*0.5
+    Chests.Chest.Length = -1
+    C.Enabled = TRUE
+    C.IsBackground = FALSE
+    C.CollisionData.Index = 4
+    C.CollisionData.Position.x = CenterX-10
+    C.CollisionData.Position.y = -30
+    C.ObjectData.Size.Width = 20
+    C.ObjectData.Size.Height = 30
+    Chests.Chest.Insert(C)
+    if WalkerFindSpawnOffset(Chests,Plate,4) <> CenterX+65 then exitfunction FALSE
+    Chests.Chest[0].IsBackground = TRUE
+    if WalkerFindSpawnOffset(Chests,Plate,4) <> CenterX then exitfunction FALSE
+endfunction TRUE
+
 function CollisionDebugRunSelfTests()
     local A as TPosition
     local B as TPosition
@@ -983,7 +1086,8 @@ function CollisionDebugRunSelfTests()
     if CollisionDebugExplosionEligibleTest() then Passed = Passed+1
     if CollisionDebugPlacementTest(FALSE) then Passed = Passed+1
     if CollisionDebugPlacementTest(TRUE) then Passed = Passed+1
-    CollisionDebugSummary = Str(Passed)+"/69"
+    if CollisionDebugWalkerPlacementTest() then Passed = Passed+1
+    CollisionDebugSummary = Str(Passed)+"/70"
 endfunction
 
 
@@ -1017,7 +1121,7 @@ function ExplosionDebugDrawResults()
     else
         SetTextString(ExplosionDebugResultText,"B03: "+ExplosionDebugSummary+" | B03e: "+CollisionDebugSummary)
     endif
-    if ExplosionDebugSummary = "22/22" and CollisionDebugSummary = "69/69"
+    if ExplosionDebugSummary = "22/22" and CollisionDebugSummary = "70/70"
         SetTextColor(ExplosionDebugResultText,100,255,100,255)
     else
         SetTextColor(ExplosionDebugResultText,255,255,255,255)

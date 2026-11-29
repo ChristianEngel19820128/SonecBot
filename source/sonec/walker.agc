@@ -300,40 +300,56 @@ endfunction AreaClear
 // Find the closest free point to the platform center. If none is available,
 // skip this Walker; never create one inside a foreground chest or beyond the platform.
 function WalkerFindSpawnOffset(ChestList ref as TChestList,Plate ref as TPlate,PlateIndex as integer)
-
-	local SpawnOffsetX as float
-	local HullHalfWidth as float
-	local CenterOffsetX as float
-	local CandidateX as float
-	local SearchSteps as integer
-	local i as integer
-
-	SpawnOffsetX = -1
-	HullHalfWidth = WALKER_HULL_HALF_WIDTH + WALKER_HULL_HORIZONTAL_CLEARANCE
-	if Plate.ObjectData.Size.Width >= HullHalfWidth*2
-		CenterOffsetX = Plate.ObjectData.Size.Width*0.5
-		SearchSteps = Floor(CenterOffsetX-HullHalfWidth)
-		for i = 0 to SearchSteps
-			if SpawnOffsetX < 0
-				CandidateX = CenterOffsetX + i
-				if CandidateX + HullHalfWidth <= Plate.ObjectData.Size.Width
-					if WalkerChestAreaFree(ChestList,PlateIndex,CandidateX,-30.0) = TRUE
-						SpawnOffsetX = CandidateX
-					endif
-				endif
-			endif
-			if SpawnOffsetX < 0 and i > 0
-				CandidateX = CenterOffsetX - i
-				if CandidateX - HullHalfWidth >= 0
-					if WalkerChestAreaFree(ChestList,PlateIndex,CandidateX,-30.0) = TRUE
-						SpawnOffsetX = CandidateX
-					endif
-				endif
-			endif
-		next i
-	endif
-
-endfunction SpawnOffsetX
+    local S as TPlatePlacement
+    local HullHalfWidth as float
+    local CenterOffsetX as float
+    local SearchSteps as integer
+    local CandidateX as float
+    local ChestMinY as float
+    local ChestMaxY as float
+    local HullMinY as float
+    local HullMaxY as float
+    local OtherLeft as float
+    local OtherRight as float
+    local i as integer
+    local Best as integer
+    HullHalfWidth = WALKER_HULL_HALF_WIDTH+WALKER_HULL_HORIZONTAL_CLEARANCE
+    if Plate.ObjectData.Size.Width < HullHalfWidth*2 then exitfunction -1.0
+    CenterOffsetX = Plate.ObjectData.Size.Width*0.5
+    SearchSteps = Floor(CenterOffsetX-HullHalfWidth)
+    PlatePlacementInit(S,Plate.ObjectData.Size.Width,0,SearchSteps*2,-WALKER_HULL_HALF_WIDTH,WALKER_HULL_HALF_WIDTH,0)
+    S.CenterGrid = TRUE
+    S.GridOrigin = CenterOffsetX
+    S.GridZero = SearchSteps
+    S.EdgeClearance = WALKER_HULL_HORIZONTAL_CLEARANCE
+    // Preserve the old per-candidate platform-edge guards.
+    while S.MinX <= S.MaxX
+        CandidateX = PlatePlacementAnchor(S,S.MinX)
+        if CandidateX-HullHalfWidth >= 0 then exit
+        S.MinX = S.MinX+1
+    endwhile
+    while S.MaxX >= S.MinX
+        CandidateX = PlatePlacementAnchor(S,S.MaxX)
+        if CandidateX+HullHalfWidth <= Plate.ObjectData.Size.Width then exit
+        S.MaxX = S.MaxX-1
+    endwhile
+    HullMinY = -30.0-WALKER_HULL_TOP
+    HullMaxY = -30.0+WALKER_HULL_BOTTOM
+    for i = 0 to ChestList.Chest.Length
+        if ChestList.Chest[i].Enabled = TRUE and ChestList.Chest[i].IsBackground = FALSE and ChestList.Chest[i].CollisionData.Index = PlateIndex
+            ChestMinY = ChestList.Chest[i].CollisionData.Position.y
+            ChestMaxY = ChestMinY+ChestList.Chest[i].ObjectData.Size.Height
+            if HullMinY < ChestMaxY and HullMaxY > ChestMinY
+                OtherLeft = ChestList.Chest[i].CollisionData.Position.x
+                OtherRight = OtherLeft+ChestList.Chest[i].ObjectData.Size.Width
+                PlatePlacementBlock(S,OtherLeft,OtherRight)
+            endif
+        endif
+    next i
+    Best = PlatePlacementBest(S)
+    if Best < 0 then exitfunction -1.0
+    CandidateX = PlatePlacementAnchor(S,Best)
+endfunction CandidateX
 
 // Free travel before the front edge of the same envelope reaches a foreground chest.
 // Return zero if a chest already overlaps the envelope.

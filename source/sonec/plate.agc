@@ -21,6 +21,10 @@ type TPlatePlacement
     Blocked as TPlateBlockedRange[-1]
     BestX as integer
     BestDistance as float
+    CenterGrid as integer
+    GridZero as integer
+    GridOrigin as float
+    EdgeClearance as float
 endtype
 
 function PlatePlacementInit(S ref as TPlatePlacement,Width as float,MinX as integer,MaxX as integer,LeftOffset as float,RightOffset as float,CenterOffset as float)
@@ -33,13 +37,25 @@ function PlatePlacementInit(S ref as TPlatePlacement,Width as float,MinX as inte
     S.Blocked.Length = -1
     S.BestX = -1
     S.BestDistance = Width+1
+    S.CenterGrid = FALSE
+    S.GridZero = 0
+    S.GridOrigin = 0
+    S.EdgeClearance = 0
 endfunction
+
+// Convert a nonnegative solver index to the original center-relative
+// Walker candidate. Subtract indices before adding the float center.
+function PlatePlacementAnchor(S ref as TPlatePlacement,Index as integer)
+    local X as float
+    X = S.GridOrigin+(Index-S.GridZero)
+endfunction X
 
 function PlatePlacementBlock(S ref as TPlatePlacement,OtherLeft as float,OtherRight as float)
     local Lo as integer
     local Hi as integer
     local MidX as integer
     local Edge as float
+    local Anchor as float
     local R as TPlateBlockedRange
     local k as integer
     if S.MinX > S.MaxX then exitfunction
@@ -51,6 +67,10 @@ function PlatePlacementBlock(S ref as TPlatePlacement,OtherLeft as float,OtherRi
     while Lo < Hi
         MidX = Lo+Floor((Hi-Lo)/2.0)
         Edge = MidX+S.RightOffset
+        if S.CenterGrid = TRUE
+            Anchor = PlatePlacementAnchor(S,MidX)
+            Edge = Anchor+S.RightOffset+S.EdgeClearance
+        endif
         if Edge > OtherLeft
             Hi = MidX
         else
@@ -64,6 +84,10 @@ function PlatePlacementBlock(S ref as TPlatePlacement,OtherLeft as float,OtherRi
     while Lo < Hi
         MidX = Lo+Floor((Hi-Lo)/2.0)
         Edge = MidX+S.LeftOffset
+        if S.CenterGrid = TRUE
+            Anchor = PlatePlacementAnchor(S,MidX)
+            Edge = Anchor+S.LeftOffset-S.EdgeClearance
+        endif
         if Edge >= OtherRight
             Hi = MidX
         else
@@ -103,6 +127,18 @@ function PlatePlacementGap(S ref as TPlatePlacement,FirstX as integer,LastX as i
     local Distance as float
     local k as integer
     if FirstX > LastX then exitfunction
+    if S.CenterGrid = TRUE
+        Candidate = S.GridZero
+        if Candidate < FirstX then Candidate = FirstX
+        if Candidate > LastX then Candidate = LastX
+        // Legacy Walker visits center, then +i before -i.
+        Distance = Abs(Candidate-S.GridZero)
+        if Distance < S.BestDistance or (Distance = S.BestDistance and Candidate > S.BestX)
+            S.BestDistance = Distance
+            S.BestX = Candidate
+        endif
+        exitfunction
+    endif
     Ideal = S.PlateWidth*0.5-S.CenterOffset
     // Only floor/ceil of the ideal anchor, clamped to the free interval,
     // can minimize distance. Visit the left candidate first on ties.
