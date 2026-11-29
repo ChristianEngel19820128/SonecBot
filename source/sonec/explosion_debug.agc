@@ -2030,6 +2030,7 @@ function DiagnosticGameplaySmokeCycle(Game ref as TGame,Now as integer)
 endfunction
 
 function DiagnosticBaseResetRound()
+    CloudIndividualClear()
     DiagnosticBaseReady = FALSE
     DiagnosticBaseFailed = FALSE
     DiagnosticBaseDone = FALSE
@@ -2041,6 +2042,7 @@ function DiagnosticBaseResetRound()
 endfunction
 
 function DiagnosticBaseLeave()
+    CloudIndividualExperiment = FALSE
     CloudReferenceBounds = FALSE
     SmokeExperimentClear()
     DiagnosticBaseLevel = 0
@@ -2073,6 +2075,7 @@ function DiagnosticBaseCycle(Game ref as TGame,Now as integer)
         DiagnosticBasePreviousParticles = RenderParticlesHidden
         DiagnosticBasePreviousCull = RenderCloudCullDisabled
     endif
+    CloudIndividualExperiment = FALSE
     CloudReferenceBounds = FALSE
     DiagnosticBaseLevel = DiagnosticBaseLevel+1
     if DiagnosticBaseLevel > 3
@@ -2088,7 +2091,17 @@ endfunction
 
 function DiagnosticBaseCloudBoundsCycle(Game ref as TGame,Now as integer)
     if DiagnosticBaseLevel <> 2 then exitfunction
-    CloudReferenceBounds = 1-CloudReferenceBounds
+    // Start with B, then C, historical A, and back to B.
+    if CloudIndividualExperiment = TRUE
+        CloudIndividualExperiment = FALSE
+        CloudReferenceBounds = TRUE
+    else
+        if CloudReferenceBounds = TRUE
+            CloudReferenceBounds = FALSE
+        else
+            CloudIndividualExperiment = TRUE
+        endif
+    endif
     DiagnosticBaseRestart(Game,Now)
 endfunction
 
@@ -2188,6 +2201,12 @@ function DiagnosticBasePrepare(Game ref as TGame,Now as integer)
         if CloudCountAll(Game.CloudList) <> DIAGNOSTIC_BASE_CLOUD_COUNT
             DiagnosticBaseFailed = TRUE
             exitfunction
+        endif
+        if CloudIndividualExperiment = TRUE
+            if CloudIndividualBuild(Game.CloudList,Game.ProtoCloud) = FALSE
+                DiagnosticBaseFailed = TRUE
+                exitfunction
+            endif
         endif
     endif
     if DiagnosticBaseLevel = 3
@@ -2303,8 +2322,9 @@ function DiagnosticNumberBankDraw()
         LabelText = "BASE "+Str(DiagnosticBaseLevel)+"/3 "+StatusText
         if DiagnosticBaseLevel = 1 then LabelText = LabelText+" | sky"
         if DiagnosticBaseLevel = 2
-            LabelText = LabelText+" | 30 clouds | B cached bounds | K A/B"
-            if CloudReferenceBounds = TRUE then LabelText = "BASE 2/3 "+StatusText+" | 30 clouds | A reference bounds | K A/B"
+            LabelText = LabelText+" | 30 clouds | B cached bounds | K B/C/A"
+            if CloudReferenceBounds = TRUE then LabelText = "BASE 2/3 "+StatusText+" | 30 clouds | A reference bounds | K B/C/A"
+            if CloudIndividualExperiment = TRUE then LabelText = "BASE 2/3 "+StatusText+" | C individual | sprites "+Str(CloudIndividualIDs.Length+1)+" build "+Str(CloudIndividualBuildMs)+"ms | K B/C/A"
         endif
         if DiagnosticBaseLevel = 3
             LabelText = LabelText+" | smoke original"
@@ -2730,6 +2750,7 @@ function DetailPerfDraw(Now as integer)
             SetTextString(DetailPerfText[9],S)
             S = "Clouds active min/avg/max "+Str(DiagnosticBaseCloudMin)+"/"+Str(DiagnosticBaseCloudSum/DetailPerfFrames,1)+"/"+Str(DiagnosticBaseCloudMax)
             S = S+" draw/skip avg "+Str(DiagnosticBaseCloudDrawSum/DetailPerfFrames,1)+"/"+Str(DiagnosticBaseCloudSkipSum/DetailPerfFrames,1)+" recycle "+Str(DiagnosticBaseCloudRecycles)
+            if DiagnosticBaseLevel = 2 then S = S+" | own sprites "+Str(CloudIndividualIDs.Length+1)
             SetTextString(DetailPerfText[10],S)
         endif
         if DiagnosticGameplaySmokeMode > 0

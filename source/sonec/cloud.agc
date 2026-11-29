@@ -6,6 +6,47 @@
 #constant CLOUD_PRODUCTION_LIMIT 30
 // Cached bounds are standard; V2 alone can opt into the historical reference.
 global CloudReferenceBounds as integer
+// V2 experiment only. The slot table owns the sprites, never TCloud or its seed.
+global CloudIndividualExperiment as integer
+global CloudIndividualIDs as integer[-1]
+global CloudIndividualBuildMs as integer
+
+function CloudIndividualClear()
+    local i as integer
+    for i = 0 to CloudIndividualIDs.Length
+        if CloudIndividualIDs[i] > 0 then DeleteSprite(CloudIndividualIDs[i])
+    next i
+    CloudIndividualIDs.Length = -1
+    CloudIndividualBuildMs = 0
+endfunction
+
+function CloudIndividualBuild(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud)
+    local i as integer
+    local SpriteID as integer
+    local ImageID as integer
+    local StartMs as integer
+    CloudIndividualClear()
+    if CloudList.Cloud.Length < 0 then exitfunction FALSE
+    StartMs = GetMilliseconds()
+    CloudIndividualIDs.Length = CloudList.Cloud.Length
+    for i = 0 to CloudList.Cloud.Length
+        ImageID = ProtoCloud.AnimCloud[CloudList.Cloud[i].CloudType].Image.ID
+        if ImageID <= 0
+            CloudIndividualClear()
+            exitfunction FALSE
+        endif
+        SpriteID = CreateSprite(ImageID)
+        if SpriteID <= 0
+            CloudIndividualClear()
+            exitfunction FALSE
+        endif
+        CloudIndividualIDs[i] = SpriteID
+        SetSpriteScaleByOffset(SpriteID,CloudList.Cloud[i].SpriteData.Scale,CloudList.Cloud[i].SpriteData.Scale)
+        SetSpriteOffset(SpriteID,GetSpriteWidth(SpriteID)*0.5,GetSpriteHeight(SpriteID)*0.5)
+        SetSpriteColor(SpriteID,CloudList.Cloud[i].SpriteData.Color.Red,CloudList.Cloud[i].SpriteData.Color.Green,CloudList.Cloud[i].SpriteData.Color.Blue,CloudList.Cloud[i].SpriteData.Color.Alpha)
+    next i
+    CloudIndividualBuildMs = GetMilliseconds()-StartMs
+endfunction TRUE
 
 function ProtoCloudLoad(ProtoCloud ref as TProtoCloud,File as TFilePath)
 	
@@ -326,6 +367,26 @@ function CloudDraw(Cloud ref as TCloud,ProtoCloud ref as TProtoCloud,ScaleMin as
 	
 endfunction
 
+// Same visibility, scale passes and order as CloudDraw; static state is pre-set.
+function CloudDrawIndividual(Cloud ref as TCloud,SpriteID as integer,ScaleMin as float,ScaleMax as float)
+	
+	if Cloud.Enabled = TRUE
+		if Cloud.SpriteData.Scale >= ScaleMin and Cloud.SpriteData.Scale <= ScaleMax
+			if RenderCloudCullDisabled = FALSE
+                if Cloud.SpriteData.Position.x+Cloud.DrawRadius < 0 or Cloud.SpriteData.Position.x-Cloud.DrawRadius > RenderViewWidth or Cloud.SpriteData.Position.y+Cloud.DrawRadius < 0 or Cloud.SpriteData.Position.y-Cloud.DrawRadius > RenderViewHeight
+                    if FramePerfEnabled = TRUE then RenderCloudSkipped = RenderCloudSkipped+1
+                    exitfunction
+                endif
+            endif
+            if FramePerfEnabled = TRUE then RenderCloudDrawn = RenderCloudDrawn+1
+			SetSpriteAngle(SpriteID,Cloud.SpriteData.Angle)
+			SetSpritePositionByOffset(SpriteID,Cloud.SpriteData.Position.x,Cloud.SpriteData.Position.y)
+			DrawSprite(SpriteID)
+		endif
+	endif
+	
+endfunction
+
 //----------------------------------------------------------------------
 // 
 //----------------------------------------------------------------------
@@ -334,6 +395,12 @@ function CloudDrawAll(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud,
 	
 	local i as integer
 	
+	if CloudIndividualIDs.Length >= 0 and CloudIndividualIDs.Length = CloudList.Cloud.Length
+		for i = 0 to CloudList.Cloud.Length
+			CloudDrawIndividual(CloudList.Cloud[i],CloudIndividualIDs[i],ScaleMin,ScaleMax)
+		next i
+		exitfunction
+	endif
 	for i = 0 to CloudList.Cloud.Length
 		CloudDraw(CloudList.Cloud[i],ProtoCloud,ScaleMin,ScaleMax)
 	next i
