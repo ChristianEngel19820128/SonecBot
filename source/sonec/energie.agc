@@ -129,7 +129,7 @@ function EnergieCreate(EnergieList ref as TEnergieList,ProtoEnergie ref as TProt
 	
 	Value = FALSE
 	
-	if TimeGet(EnergieList.CreateTimer,Now) > 0
+	if TimeGetDelta(EnergieList.CreateTimer,Now) > 0
 		
 		Position.x = random(0,World.Size.Width)
 		Position.y = World.Size.Height+25
@@ -322,9 +322,14 @@ endfunction
 //----------------------------------------------------------------------
 
 function EnergieMove(Energie ref as TEnergie,World ref as TWorld,Now as integer)
+	local TimerDeltaMs as integer
+	local TimerStepRange as float
 
 	if Energie.Enabled = TRUE
-		if TimeGet(Energie.ObjectData.MoveTimer,Now) > 0
+		TimerDeltaMs = TimeGetDelta(Energie.ObjectData.MoveTimer,Now)
+		if TimerDeltaMs > 0
+			TimerStepRange = TimerDeltaMs
+			if TimerLegacyMode = TRUE then TimerStepRange = Energie.ObjectData.MoveTimer.CalcRange
 			
 			if Energie.IsAttracted = FALSE
 		
@@ -362,8 +367,8 @@ function EnergieMove(Energie ref as TEnergie,World ref as TWorld,Now as integer)
 			
 			endif
 			
-			Energie.ObjectData.Position.x = Energie.ObjectData.Position.x + Energie.ObjectData.MoveSpeed.x * Energie.ObjectData.MoveTimer.CalcRange
-			Energie.ObjectData.Position.y = Energie.ObjectData.Position.y + Energie.ObjectData.MoveSpeed.y * Energie.ObjectData.MoveTimer.CalcRange
+			Energie.ObjectData.Position.x = Energie.ObjectData.Position.x + Energie.ObjectData.MoveSpeed.x * TimerStepRange
+			Energie.ObjectData.Position.y = Energie.ObjectData.Position.y + Energie.ObjectData.MoveSpeed.y * TimerStepRange
 			
 			SpritePositionCalc(Energie.SpriteData.Position,Energie.ObjectData.Position,World.Position)
 			
@@ -419,7 +424,7 @@ function EnergieLifeCycle(EnergieList ref as TEnergieList,Now as integer)
 		
 		if EnergieList.Energie[i].Enabled = TRUE
 			if EnergieList.Energie[i].EffectData.LifeCycle < EnergieList.Energie[i].EffectData.LifeCycleMax
-				if TimeGet(EnergieList.Energie[i].EffectData.LifeCycleTimer,Now) > 0
+				if TimeGetDelta(EnergieList.Energie[i].EffectData.LifeCycleTimer,Now) > 0
 					EnergieList.Energie[i].EffectData.LifeCycle = EnergieList.Energie[i].EffectData.LifeCycle +1
 					TimeReset(EnergieList.Energie[i].EffectData.LifeCycleTimer,Now)
 					ColorSet(EnergieList.Energie[i].SpriteData.Color,255,255,255,Floor(255*(EnergieList.Energie[i].EffectData.LifeCycleMax-EnergieList.Energie[i].EffectData.LifeCycle)/EnergieList.Energie[i].EffectData.LifeCycleMax))

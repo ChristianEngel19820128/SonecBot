@@ -275,7 +275,7 @@ function CloudCreate(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud,W
 	
 	Value = FALSE
 	
-	if TimeGet(CloudList.CreateTimer,Now) > 0
+	if TimeGetDelta(CloudList.CreateTimer,Now) > 0
 		
 		Position.x = 0
 		Position.y = 0
@@ -314,9 +314,14 @@ endfunction
 //----------------------------------------------------------------------
 
 function CloudMove(Cloud ref as TCloud,World ref as TWorld,Now as integer)
+	local TimerDeltaMs as integer
+	local TimerStepRange as float
 
 	if Cloud.Enabled = TRUE
-		if TimeGet(Cloud.ObjectData.MoveTimer,Now) > 0
+		TimerDeltaMs = TimeGetDelta(Cloud.ObjectData.MoveTimer,Now)
+		if TimerDeltaMs > 0
+			TimerStepRange = TimerDeltaMs
+			if TimerLegacyMode = TRUE then TimerStepRange = Cloud.ObjectData.MoveTimer.CalcRange
 
 			if Cloud.ObjectData.RotationAlignment = 1
 			Cloud.SpriteData.Angle = Cloud.SpriteData.Angle + Cloud.ObjectData.Rotation
@@ -354,8 +359,8 @@ function CloudMove(Cloud ref as TCloud,World ref as TWorld,Now as integer)
 				endif
 			endif
 			
-			Cloud.ObjectData.Position.x = Cloud.ObjectData.Position.x + Cloud.ObjectData.MoveSpeed.x * Cloud.ObjectData.MoveTimer.CalcRange
-			Cloud.ObjectData.Position.y = Cloud.ObjectData.Position.y + Cloud.ObjectData.MoveSpeed.y * Cloud.ObjectData.MoveTimer.CalcRange
+			Cloud.ObjectData.Position.x = Cloud.ObjectData.Position.x + Cloud.ObjectData.MoveSpeed.x * TimerStepRange
+			Cloud.ObjectData.Position.y = Cloud.ObjectData.Position.y + Cloud.ObjectData.MoveSpeed.y * TimerStepRange
 			
 			SpritePositionCalc(Cloud.SpriteData.Position,Cloud.ObjectData.Position,World.Position)
 			
@@ -368,8 +373,13 @@ endfunction
 
 // Identical motion body, with no Enabled test in dense D.
 function CloudMoveDense(Cloud ref as TCloud,World ref as TWorld,Now as integer)
+	local TimerDeltaMs as integer
+	local TimerStepRange as float
 
-		if TimeGet(Cloud.ObjectData.MoveTimer,Now) > 0
+		TimerDeltaMs = TimeGetDelta(Cloud.ObjectData.MoveTimer,Now)
+		if TimerDeltaMs > 0
+			TimerStepRange = TimerDeltaMs
+			if TimerLegacyMode = TRUE then TimerStepRange = Cloud.ObjectData.MoveTimer.CalcRange
 
 			if Cloud.ObjectData.RotationAlignment = 1
 			Cloud.SpriteData.Angle = Cloud.SpriteData.Angle + Cloud.ObjectData.Rotation
@@ -407,8 +417,8 @@ function CloudMoveDense(Cloud ref as TCloud,World ref as TWorld,Now as integer)
 				endif
 			endif
 			
-			Cloud.ObjectData.Position.x = Cloud.ObjectData.Position.x + Cloud.ObjectData.MoveSpeed.x * Cloud.ObjectData.MoveTimer.CalcRange
-			Cloud.ObjectData.Position.y = Cloud.ObjectData.Position.y + Cloud.ObjectData.MoveSpeed.y * Cloud.ObjectData.MoveTimer.CalcRange
+			Cloud.ObjectData.Position.x = Cloud.ObjectData.Position.x + Cloud.ObjectData.MoveSpeed.x * TimerStepRange
+			Cloud.ObjectData.Position.y = Cloud.ObjectData.Position.y + Cloud.ObjectData.MoveSpeed.y * TimerStepRange
 			
 			SpritePositionCalc(Cloud.SpriteData.Position,Cloud.ObjectData.Position,World.Position)
 			
@@ -448,8 +458,13 @@ function CloudFlatInit(Cloud ref as TCloud,World ref as TWorld)
 endfunction
 
 function CloudMoveFlat(Cloud ref as TCloud,World ref as TWorld,Now as integer)
+	local TimerDeltaMs as integer
+	local TimerStepRange as float
 
-		if TimeGet(Cloud.FlatTimer,Now) > 0
+		TimerDeltaMs = TimeGetDelta(Cloud.FlatTimer,Now)
+		if TimerDeltaMs > 0
+			TimerStepRange = TimerDeltaMs
+			if TimerLegacyMode = TRUE then TimerStepRange = Cloud.FlatTimer.CalcRange
 
 			if Cloud.FlatRotationAlign = 1
 			Cloud.FlatAngle = Cloud.FlatAngle + Cloud.FlatRotation
@@ -487,8 +502,8 @@ function CloudMoveFlat(Cloud ref as TCloud,World ref as TWorld,Now as integer)
 				endif
 			endif
 			
-			Cloud.FlatX = Cloud.FlatX + Cloud.FlatSpeedX * Cloud.FlatTimer.CalcRange
-			Cloud.FlatY = Cloud.FlatY + Cloud.FlatSpeedY * Cloud.FlatTimer.CalcRange
+			Cloud.FlatX = Cloud.FlatX + Cloud.FlatSpeedX * TimerStepRange
+			Cloud.FlatY = Cloud.FlatY + Cloud.FlatSpeedY * TimerStepRange
 			
 			Cloud.FlatScreenY = Cloud.FlatY-World.Position.y
 			

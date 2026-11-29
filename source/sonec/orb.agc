@@ -107,7 +107,7 @@ function OrbAdd(OrbList ref as TOrbList,ProtoOrb ref as TProtoOrb,World ref as T
 	
 	if OrbExists(OrbList,World,y) = FALSE
 	
-		if TimeGet(OrbList.CreateTimer,Now) > 0
+		if TimeGetDelta(OrbList.CreateTimer,Now) > 0
 			
 			OrbNew(Orb,ProtoOrb,World,y,Now)
 			
@@ -224,7 +224,7 @@ function OrbHealthRegenerate(OrbList ref as TOrbList,Game ref as TGame,Now as in
 	
 	for i = 0 to OrbList.Orb.Length
 		if OrbList.Orb[i].Enabled = TRUE
-			if TimeGet(OrbList.Orb[i].Health.RegenerationTimer,Now) > 0
+			if TimeGetDelta(OrbList.Orb[i].Health.RegenerationTimer,Now) > 0
 				ColorSet(OrbList.Orb[i].SpriteData.Color,0,255,0,255)
 				if OrbList.Orb[i].Health.State + REGHEALTH <= OrbList.Orb[i].Health.StateMax
 					OrbList.Orb[i].Health.State = OrbList.Orb[i].Health.State + REGHEALTH
@@ -250,6 +250,8 @@ endfunction
 //----------------------------------------------------------------------
 
 function OrbMove(Orb ref as TOrb,World ref as TWorld,Now as integer)
+	local TimerDeltaMs as integer
+	local TimerStepRange as float
 
 	local x as float
 	local y as float
@@ -258,13 +260,16 @@ function OrbMove(Orb ref as TOrb,World ref as TWorld,Now as integer)
 	local r as float
 	
 	if Orb.Enabled = TRUE
-		if TimeGet(Orb.ObjectData.MoveTimer,Now) > 0
+		TimerDeltaMs = TimeGetDelta(Orb.ObjectData.MoveTimer,Now)
+		if TimerDeltaMs > 0
+			TimerStepRange = TimerDeltaMs
+			if TimerLegacyMode = TRUE then TimerStepRange = Orb.ObjectData.MoveTimer.CalcRange
 			
 			x = Orb.ObjectData.Position.x
 			y = Orb.ObjectData.Position.y
 			sx = Orb.ObjectData.MoveSpeed.x
 			sy = Orb.ObjectData.MoveSpeed.y
-			r = Orb.ObjectData.MoveTimer.CalcRange
+			r = TimerStepRange
 			
 			Orb.ObjectData.Position.x = x - sx*r
 			

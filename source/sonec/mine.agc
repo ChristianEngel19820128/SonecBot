@@ -98,7 +98,7 @@ function MineAdd(MineList ref as TMineList,ProtoMine ref as TProtoMine,World ref
 	
 	if MineExists(MineList,World,y) = FALSE
 	
-		if TimeGet(MineList.CreateTimer,Now) > 0
+		if TimeGetDelta(MineList.CreateTimer,Now) > 0
 			
 			MineNew(Mine,ProtoMine,World,y,Now)
 			
@@ -215,7 +215,7 @@ function MineHealthRegenerate(MineList ref as TMineList,Game ref as TGame,Now as
 	
 	for i = 0 to MineList.Mine.Length
 		if MineList.Mine[i].Enabled = TRUE
-			if TimeGet(MineList.Mine[i].Health.RegenerationTimer,Now) > 0
+			if TimeGetDelta(MineList.Mine[i].Health.RegenerationTimer,Now) > 0
 				ColorSet(MineList.Mine[i].SpriteData.Color,0,255,0,35)
 				if MineList.Mine[i].Health.State + REGHEALTH <= MineList.Mine[i].Health.StateMax
 					MineList.Mine[i].Health.State = MineList.Mine[i].Health.State + REGHEALTH
@@ -277,6 +277,8 @@ endfunction
 //----------------------------------------------------------------------
 
 function MineMove(Mine ref as TMine,Sonec ref as TSonec,Inenergie ref as TInenergie,World ref as TWorld,Now as integer)
+	local TimerDeltaMs as integer
+	local TimerStepRange as float
 
 	local x as float
 	local y as float
@@ -291,19 +293,22 @@ function MineMove(Mine ref as TMine,Sonec ref as TSonec,Inenergie ref as TInener
 		Mine.SweepStartMs = SonecDamageFrameStartMs
 		if Mine.ObjectData.MoveTimer.Stamp > Mine.SweepStartMs then Mine.SweepStartMs = Mine.ObjectData.MoveTimer.Stamp
 		Mine.SweepEndMs = Now
-		if TimeGet(Mine.ObjectData.MoveTimer,Now) > 0
+		TimerDeltaMs = TimeGetDelta(Mine.ObjectData.MoveTimer,Now)
+		if TimerDeltaMs > 0
+			TimerStepRange = TimerDeltaMs
+			if TimerLegacyMode = TRUE then TimerStepRange = Mine.ObjectData.MoveTimer.CalcRange
 		    Mine.SweepStartMs = Mine.ObjectData.MoveTimer.Stamp
 			
 			x = Mine.ObjectData.Position.x
 			y = Mine.ObjectData.Position.y
 			sx = Mine.ObjectData.MoveSpeed.x
 			sy = Mine.ObjectData.MoveSpeed.y
-			r = Mine.ObjectData.MoveTimer.CalcRange
+			r = TimerStepRange
 			
 			Radius = CalcRadius(Mine.ObjectData.Position,Sonec.ObjectData.Position)
 			if Radius < 250 or Inenergie.Enabled = TRUE 
 				Angle = CalcAngle(Mine.ObjectData.Position,Sonec.ObjectData.Position)
-				CalcPosition(Mine.ObjectData.Position,Angle,Mine.ObjectData.MoveTimer.CalcRange*0.15)
+				CalcPosition(Mine.ObjectData.Position,Angle,TimerStepRange*0.15)
 			else
 				Mine.ObjectData.Position.x = x - sx*r
 			endif

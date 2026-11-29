@@ -191,7 +191,7 @@ function PlasmaBlitzLifeCycle(PlasmaBlitzList ref as TPlasmaBlitzList,Now as int
 		
 		if PlasmaBlitzList.PlasmaBlitz[i].Enabled = TRUE
 			if PlasmaBlitzList.PlasmaBlitz[i].EffectData.LifeCycle < PlasmaBlitzList.PlasmaBlitz[i].EffectData.LifeCycleMax
-				if TimeGet(PlasmaBlitzList.PlasmaBlitz[i].EffectData.LifeCycleTimer,Now) > 0
+				if TimeGetDelta(PlasmaBlitzList.PlasmaBlitz[i].EffectData.LifeCycleTimer,Now) > 0
 					PlasmaBlitzList.PlasmaBlitz[i].EffectData.LifeCycle = PlasmaBlitzList.PlasmaBlitz[i].EffectData.LifeCycle +1
 					if PlasmaBlitzList.PlasmaBlitz[i].EffectData.LifeCycle < PlasmaBlitzList.PlasmaBlitz[i].EffectData.LifeCycleMax/2
 						Alpha = 100+Floor(100*(PlasmaBlitzList.PlasmaBlitz[i].EffectData.LifeCycle)/PlasmaBlitzList.PlasmaBlitz[i].EffectData.LifeCycleMax)
@@ -229,7 +229,7 @@ function PlasmaBlitzCollideOrbs(PlasmaBlitzList ref as TPlasmaBlitzList,OrbList 
 	
 	for i = 0 to PlasmaBlitzList.PlasmaBlitz.Length
 		if PlasmaBlitzList.PlasmaBlitz[i].Enabled = TRUE
-			if TimeGet(PlasmaBlitzList.PlasmaBlitz[i].CollisionData.CollisionTimer,Now) > 0
+			if TimeGetDelta(PlasmaBlitzList.PlasmaBlitz[i].CollisionData.CollisionTimer,Now) > 0
 				for k = 0 to OrbList.Orb.Length
 					if OrbList.Orb[k].Enabled = TRUE
 						//Radius = CalcRadius(PlasmaBlitzList.PlasmaBlitz[i].ObjectData.Position,OrbList.Orb[k].ObjectData.Position)
@@ -260,7 +260,7 @@ function PlasmaBlitzCollideMine(PlasmaBlitzList ref as TPlasmaBlitzList,MineList
 
 	for i = 0 to PlasmaBlitzList.PlasmaBlitz.Length
 		if PlasmaBlitzList.PlasmaBlitz[i].Enabled = TRUE
-			if TimeGet(PlasmaBlitzList.PlasmaBlitz[i].CollisionData.CollisionTimer,Now) > 0
+			if TimeGetDelta(PlasmaBlitzList.PlasmaBlitz[i].CollisionData.CollisionTimer,Now) > 0
 				for k = 0 to MineList.Mine.Length
 					if MineList.Mine[k].Enabled = TRUE
 						if BoxInBox(PlasmaBlitzList.PlasmaBlitz[i].CollisionData.Position1,PlasmaBlitzList.PlasmaBlitz[i].CollisionData.Position2,MineList.Mine[k].CollisionData.Position1,MineList.Mine[k].CollisionData.Position2)
@@ -286,7 +286,7 @@ function PlasmaBlitzCollideChest(PlasmaBlitzList ref as TPlasmaBlitzList,ChestLi
 
 	for i = 0 to PlasmaBlitzList.PlasmaBlitz.Length
 		if PlasmaBlitzList.PlasmaBlitz[i].Enabled = TRUE
-			if TimeGet(PlasmaBlitzList.PlasmaBlitz[i].CollisionData.CollisionTimer,Now) > 0
+			if TimeGetDelta(PlasmaBlitzList.PlasmaBlitz[i].CollisionData.CollisionTimer,Now) > 0
 				for k = 0 to ChestList.Chest.Length
 					if ChestList.Chest[k].Enabled = TRUE and WeaponDepthAllows(PlasmaBlitzList.PlasmaBlitz[i].WeaponDepth,PlateList,ChestList.Chest[k].CollisionData.Index,ChestList.Chest[k].IsBackground) = TRUE
 						if BoxInBox(PlasmaBlitzList.PlasmaBlitz[i].CollisionData.Position1,PlasmaBlitzList.PlasmaBlitz[i].CollisionData.Position2,ChestList.Chest[k].CollisionData.Position1,ChestList.Chest[k].CollisionData.Position2)
@@ -309,7 +309,7 @@ function PlasmaBlitzCollideWalkers(PlasmaBlitzList ref as TPlasmaBlitzList,Walke
 
 	for i = 0 to PlasmaBlitzList.PlasmaBlitz.Length
 		if PlasmaBlitzList.PlasmaBlitz[i].Enabled = TRUE
-			if TimeGet(PlasmaBlitzList.PlasmaBlitz[i].CollisionData.CollisionTimer,Now) > 0
+			if TimeGetDelta(PlasmaBlitzList.PlasmaBlitz[i].CollisionData.CollisionTimer,Now) > 0
 				for k = 0 to WalkerList.Walker.Length
 					if WalkerList.Walker[k].Enabled = TRUE and WeaponDepthAllows(PlasmaBlitzList.PlasmaBlitz[i].WeaponDepth,PlateList,WalkerList.Walker[k].PlateIndex,FALSE) = TRUE
 						if BoxInBox(PlasmaBlitzList.PlasmaBlitz[i].CollisionData.Position1,PlasmaBlitzList.PlasmaBlitz[i].CollisionData.Position2,WalkerList.Walker[k].WalkerCollisionData.Tower.Position1,WalkerList.Walker[k].WalkerCollisionData.Tower.Position2)
@@ -337,7 +337,7 @@ function PlasmaBlitzCollideDrone(PlasmaBlitzList ref as TPlasmaBlitzList,Drone r
     MaxPos.y = Drone.Position.y+15
     for i = 0 to PlasmaBlitzList.PlasmaBlitz.Length
         if Drone.Enabled = TRUE and PlasmaBlitzList.PlasmaBlitz[i].Enabled = TRUE
-            if TimeGet(PlasmaBlitzList.PlasmaBlitz[i].CollisionData.CollisionTimer,Now) > 0
+            if TimeGetDelta(PlasmaBlitzList.PlasmaBlitz[i].CollisionData.CollisionTimer,Now) > 0
                 if BoxInBox(PlasmaBlitzList.PlasmaBlitz[i].CollisionData.Position1,PlasmaBlitzList.PlasmaBlitz[i].CollisionData.Position2,MinPos,MaxPos)
                     DroneTakeDamage(Drone,PlasmaBlitzList.PlasmaBlitz[i].BulletData.Damage,PlasmaBlitzList.PlasmaBlitz[i].BulletData.DamageOrigin)
                 endif
@@ -355,7 +355,7 @@ function PlasmaBlitzCollideFlaraks(PlasmaBlitzList ref as TPlasmaBlitzList,Game 
     local HH as float
     for i = 0 to PlasmaBlitzList.PlasmaBlitz.Length
         if PlasmaBlitzList.PlasmaBlitz[i].Enabled = TRUE
-            if TimeGet(PlasmaBlitzList.PlasmaBlitz[i].CollisionData.CollisionTimer,Now) > 0
+            if TimeGetDelta(PlasmaBlitzList.PlasmaBlitz[i].CollisionData.CollisionTimer,Now) > 0
                 CX = (PlasmaBlitzList.PlasmaBlitz[i].CollisionData.Position1.x+PlasmaBlitzList.PlasmaBlitz[i].CollisionData.Position2.x)*0.5
                 CY = (PlasmaBlitzList.PlasmaBlitz[i].CollisionData.Position1.y+PlasmaBlitzList.PlasmaBlitz[i].CollisionData.Position2.y)*0.5
                 HW = Abs(PlasmaBlitzList.PlasmaBlitz[i].CollisionData.Position2.x-PlasmaBlitzList.PlasmaBlitz[i].CollisionData.Position1.x)*0.5
@@ -378,7 +378,7 @@ function PlasmaBlitzCollisionTimerReset(PlasmaBlitzList ref as TPlasmaBlitzList,
 
 	for i = 0 to PlasmaBlitzList.PlasmaBlitz.Length
 		if PlasmaBlitzList.PlasmaBlitz[i].Enabled = TRUE
-			if TimeGet(PlasmaBlitzList.PlasmaBlitz[i].CollisionData.CollisionTimer,Now) > 0
+			if TimeGetDelta(PlasmaBlitzList.PlasmaBlitz[i].CollisionData.CollisionTimer,Now) > 0
 				TimeReset(PlasmaBlitzList.PlasmaBlitz[i].CollisionData.CollisionTimer,Now)
 			endif
 		endif
@@ -391,12 +391,17 @@ endfunction
 //----------------------------------------------------------------------
 /*
 function PlasmaBlitzMove(PlasmaBlitz ref as TPlasmaBlitz,World ref as TWorld,Now as integer)
+	local TimerDeltaMs as integer
+	local TimerStepRange as float
 
 	if PlasmaBlitz.Enabled = TRUE
-		if TimeGet(PlasmaBlitz.ObjectData.MoveTimer,Now) > 0
+		TimerDeltaMs = TimeGetDelta(PlasmaBlitz.ObjectData.MoveTimer,Now)
+		if TimerDeltaMs > 0
+			TimerStepRange = TimerDeltaMs
+			if TimerLegacyMode = TRUE then TimerStepRange = PlasmaBlitz.ObjectData.MoveTimer.CalcRange
 			
-			PlasmaBlitz.ObjectData.Position.x = PlasmaBlitz.ObjectData.Position.x + PlasmaBlitz.ObjectData.MoveSpeed.x * PlasmaBlitz.ObjectData.MoveTimer.CalcRange
-			PlasmaBlitz.ObjectData.Position.y = PlasmaBlitz.ObjectData.Position.y + PlasmaBlitz.ObjectData.MoveSpeed.y * PlasmaBlitz.ObjectData.MoveTimer.CalcRange
+			PlasmaBlitz.ObjectData.Position.x = PlasmaBlitz.ObjectData.Position.x + PlasmaBlitz.ObjectData.MoveSpeed.x * TimerStepRange
+			PlasmaBlitz.ObjectData.Position.y = PlasmaBlitz.ObjectData.Position.y + PlasmaBlitz.ObjectData.MoveSpeed.y * TimerStepRange
 			
 			SpritePositionCalc(PlasmaBlitz.SpriteData.Position,PlasmaBlitz.ObjectData.Position,World.Position)
 			

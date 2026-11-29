@@ -642,7 +642,7 @@ function WalkerAdd(WalkerList ref as TWalkerList,ProtoWalker ref as TProtoWalker
 	
 	if WalkerExists(WalkerList,World,y) = FALSE
 	
-		if TimeGet(WalkerList.CreateTimer,Now) > 0
+		if TimeGetDelta(WalkerList.CreateTimer,Now) > 0
 			
 			SpawnOffsetX = WalkerFindSpawnOffset(ChestList,Plate,PlateIndex)
 			if SpawnOffsetX >= 0
@@ -762,7 +762,7 @@ function WalkerHealthRegenerate(WalkerList ref as TWalkerList,Game ref as TGame,
 	
 	for i = 0 to WalkerList.Walker.Length
 		if WalkerList.Walker[i].Enabled = TRUE
-			if TimeGet(WalkerList.Walker[i].Health.RegenerationTimer,Now) > 0
+			if TimeGetDelta(WalkerList.Walker[i].Health.RegenerationTimer,Now) > 0
 		
 				ColorSet(WalkerList.Walker[i].WalkerSpriteData.Corpus.Color,0,255,0,255)
 				
@@ -1244,7 +1244,7 @@ function WalkerFireAll(WalkerList ref as TWalkerList,ProtoWalker ref as TProtoWa
 								if abs(WalkerList.Walker[i].SkeletonFootX[0]-LeftFootX) < 0.1 and abs(WalkerList.Walker[i].SkeletonFootX[1]-RightFootX) < 0.1 and abs(WalkerList.Walker[i].SkeletonFootY[0]) < 0.1 and abs(WalkerList.Walker[i].SkeletonFootY[1]) < 0.1
 								// Avoid generating shots for Walkers outside the world.
 								if WalkerList.Walker[i].WalkerObjectData.Tower.Position.x >= 0 and WalkerList.Walker[i].WalkerObjectData.Tower.Position.x <= World.Size.Width
-								if TimeGet(WalkerList.Walker[i].FireTimer,Now) > 0
+								if TimeGetDelta(WalkerList.Walker[i].FireTimer,Now) > 0
 									WalkerAcquireBurstAim(WalkerList.Walker[i],Sonec,VisionDistance)
 									if WalkerList.Walker[i].AimActive = TRUE
 										WalkerList.Walker[i].FireState = 3
@@ -1377,6 +1377,8 @@ function WalkerFlashFollowAll(WalkerList ref as TWalkerList,FlashList ref as TFl
 endfunction
 
 function WalkerMove(Walker ref as TWalker,ProtoWalker ref as TProtoWalker,PlateList ref as TPlateList,ChestList ref as TChestList,Sonec ref as TSonec,World ref as TWorld,Now as integer)
+	local TimerDeltaMs as integer
+	local TimerStepRange as float
 
 	local PlateIndex as integer
 	local PlateWidth as float
@@ -1404,7 +1406,10 @@ function WalkerMove(Walker ref as TWalker,ProtoWalker ref as TProtoWalker,PlateL
 					Walker.PauseUntilMs = 0
 					Walker.NextPauseMs = Now + 5000
 				endif
-				if TimeGet(Walker.ObjectData.MoveTimer,Now) > 0
+				TimerDeltaMs = TimeGetDelta(Walker.ObjectData.MoveTimer,Now)
+				if TimerDeltaMs > 0
+					TimerStepRange = TimerDeltaMs
+					if TimerLegacyMode = TRUE then TimerStepRange = Walker.ObjectData.MoveTimer.CalcRange
 					StepX = 0
 					// The walker does not advance while waiting for both feet to settle.
 					if Walker.TurnPending = 0
@@ -1419,7 +1424,7 @@ function WalkerMove(Walker ref as TWalker,ProtoWalker ref as TProtoWalker,PlateL
 							if Now >= Walker.NextPauseMs
 								Walker.PauseUntilMs = Now + random(1000,3000)
 							else
-								if WALKER_STAND_POSE_TEST = 0 then StepX = Walker.ObjectData.MoveSpeed.x*Walker.ObjectData.MoveTimer.CalcRange
+								if WALKER_STAND_POSE_TEST = 0 then StepX = Walker.ObjectData.MoveSpeed.x*TimerStepRange
 								// Stop at the 110 px envelope before the next movement step crosses a chest.
 								// The original foot-settle TurnPending path performs the reversal.
 								if StepX > 0

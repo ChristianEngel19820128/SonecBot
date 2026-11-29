@@ -149,7 +149,7 @@ function FlameAdd(FlameList ref as TFlameList,ProtoFlame ref as TProtoFlame,Worl
 	
 	Value = FALSE
 	
-	if TimeGet(FlameList.CreateTimer,Now) > 0
+	if TimeGetDelta(FlameList.CreateTimer,Now) > 0
 		
 		FlameNew(Flame,ProtoFlame,World,InheritedSpeed,Position,Angle,Radius,Now)
         Flame.WeaponDepth = Depth
@@ -413,6 +413,8 @@ function FlameAxisDistance(OldSpeed as float,NewSpeed as float,Brake as float,St
 endfunction (OldSpeed+NewSpeed)*0.5*StepRange
 
 function FlameMove(Flame ref as TFlame,World ref as TWorld,Now as integer)
+	local TimerDeltaMs as integer
+	local TimerStepRange as float
 
 	local OldSpeed as TSpeed
 	local Brake as TSpeed
@@ -425,11 +427,14 @@ function FlameMove(Flame ref as TFlame,World ref as TWorld,Now as integer)
 		Flame.SweepStartMs = SonecDamageFrameStartMs
 		if Flame.ObjectData.MoveTimer.Stamp > Flame.SweepStartMs then Flame.SweepStartMs = Flame.ObjectData.MoveTimer.Stamp
 		Flame.SweepEndMs = Now
-		if TimeGet(Flame.ObjectData.MoveTimer,Now) > 0
+		TimerDeltaMs = TimeGetDelta(Flame.ObjectData.MoveTimer,Now)
+		if TimerDeltaMs > 0
+			TimerStepRange = TimerDeltaMs
+			if TimerLegacyMode = TRUE then TimerStepRange = Flame.ObjectData.MoveTimer.CalcRange
 			Flame.SweepStartMs = Flame.ObjectData.MoveTimer.Stamp
 			
-			StepRange = Flame.ObjectData.MoveTimer.CalcRange
-			ReferenceSteps = Flame.ObjectData.MoveTimer.FullDifference*0.06
+			StepRange = TimerStepRange
+			ReferenceSteps = TimerDeltaMs*0.06
 			OldSpeed = Flame.ObjectData.MoveSpeed
 			Brake.x = Flame.ObjectData.MoveAcceleration.x*ReferenceSteps
 			Brake.y = Flame.ObjectData.MoveAcceleration.y*ReferenceSteps
@@ -501,7 +506,7 @@ function FlameLifeCycle(FlameList ref as TFlameList,Now as integer)
 		
 		if FlameList.Flame[i].Enabled = TRUE
 			if FlameList.Flame[i].EffectData.LifeCycle < FlameList.Flame[i].EffectData.LifeCycleMax
-				if TimeGet(FlameList.Flame[i].EffectData.LifeCycleTimer,Now) > 0
+				if TimeGetDelta(FlameList.Flame[i].EffectData.LifeCycleTimer,Now) > 0
 					FlameList.Flame[i].EffectData.LifeCycle = FlameList.Flame[i].EffectData.LifeCycle +1
 					
 					FlameList.Flame[i].SpriteData.Scale = 0.15+0.85*sqrt(FlameList.Flame[i].EffectData.LifeCycle)/sqrt(FlameList.Flame[i].EffectData.LifeCycleMax)

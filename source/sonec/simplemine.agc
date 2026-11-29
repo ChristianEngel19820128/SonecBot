@@ -256,6 +256,8 @@ function SimpleMineSpawnDo(Game ref as TGame,Now as integer)
 endfunction
 
 function SimpleMineMove(Mine ref as TMine,World ref as TWorld,Now as integer)
+	local TimerDeltaMs as integer
+	local TimerStepRange as float
     local r as float
 
     if Mine.Enabled = TRUE
@@ -263,9 +265,12 @@ function SimpleMineMove(Mine ref as TMine,World ref as TWorld,Now as integer)
         Mine.SweepStartMs = SonecDamageFrameStartMs
         if Mine.ObjectData.MoveTimer.Stamp > Mine.SweepStartMs then Mine.SweepStartMs = Mine.ObjectData.MoveTimer.Stamp
         Mine.SweepEndMs = Now
-        if TimeGet(Mine.ObjectData.MoveTimer,Now) > 0
+        TimerDeltaMs = TimeGetDelta(Mine.ObjectData.MoveTimer,Now)
+        if TimerDeltaMs > 0
+        	TimerStepRange = TimerDeltaMs
+        	if TimerLegacyMode = TRUE then TimerStepRange = Mine.ObjectData.MoveTimer.CalcRange
             Mine.SweepStartMs = Mine.ObjectData.MoveTimer.Stamp
-            r = Mine.ObjectData.MoveTimer.CalcRange
+            r = TimerStepRange
             Mine.ObjectData.Position.x = Mine.ObjectData.Position.x - Mine.ObjectData.MoveSpeed.x*r
 
             SpritePositionCalc(Mine.SpriteData.Position,Mine.ObjectData.Position,World.Position)
@@ -300,7 +305,7 @@ function SimpleMineHealthRegenerate(MineList ref as TMineList,Game ref as TGame,
     // this mine's own opaque dark-green color instead of the smart mine's green alpha.
     for i = 0 to MineList.Mine.Length
         if MineList.Mine[i].Enabled = TRUE
-            if TimeGet(MineList.Mine[i].Health.RegenerationTimer,Now) > 0
+            if TimeGetDelta(MineList.Mine[i].Health.RegenerationTimer,Now) > 0
                 ColorSet(MineList.Mine[i].SpriteData.Color,SIMPLE_MINE_COLOR_R,SIMPLE_MINE_COLOR_G,SIMPLE_MINE_COLOR_B,255)
                 if MineList.Mine[i].Health.State + REGHEALTH <= MineList.Mine[i].Health.StateMax
                     MineList.Mine[i].Health.State = MineList.Mine[i].Health.State + REGHEALTH
