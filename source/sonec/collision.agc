@@ -755,18 +755,24 @@ endfunction
 
 function CollisionResolveProjectileEvents(Game ref as TGame,Now as integer)
     ProjectileEventFirstScan = TRUE
+    CollisionDebugBeginEvents()
     repeat
         ProjectileEventMode = 1
         ProjectileEventKind = 0
         ProjectileEventApplied = FALSE
         CollisionEventPass(Game,Now)
+        CollisionDebugScans = CollisionDebugScans+1
         ProjectileEventFirstScan = FALSE
         if ProjectileEventKind = 0 then exit
         ProjectileEventMode = 2
         CollisionEventPass(Game,Now)
         // Every accepted event consumes at least one projectile. A failed
         // replay is a defensive stop, not a retry loop.
-        if ProjectileEventApplied = FALSE then exit
+        if ProjectileEventApplied = FALSE
+            CollisionDebugReplayFailed = CollisionDebugReplayFailed+1
+            exit
+        endif
+        CollisionDebugWriteEvent(Now)
     until FALSE
     ProjectileEventMode = 0
 endfunction

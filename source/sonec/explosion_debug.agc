@@ -19,6 +19,7 @@ function ExplosionDebugInput(Game ref as TGame,Now as integer)
     if GetRawKeyPressed(121) = 1
         if GetRawKeyState(16) = 1
             ExplosionDebugRunSelfTests()
+            CollisionDebugRunSelfTests()
             ExplosionDebugTraceEnabled = 1-ExplosionDebugTraceEnabled
             ExplosionDebugVisible = TRUE
         else
@@ -98,6 +99,7 @@ function ExplosionDebugDraw(Game ref as TGame)
     SetTextString(ExplosionDebugText,"B03 F10 geometry | F11 area | Shift+F11 wave | F12 bomb | JSON "+Str(ExplosionConfigLoaded)+" fallback "+Str(ExplosionConfigFallbacks)+" | wave frames "+Str(Game.ProtoExplosion.AnimExplosion[5].Length+1)+" graphic "+Str(ExplosionConfig.Wave.Graphic))
     DrawText(ExplosionDebugText)
     Print("B03 Shift+F10 CSV "+Str(ExplosionDebugTraceEnabled)+" #"+Str(ExplosionDebugTraceSequence)+" | selftest "+ExplosionDebugSummary)
+    Print("B03e selftest "+CollisionDebugSummary+" | events "+Str(CollisionDebugApplied)+" scans "+Str(CollisionDebugScans)+" replay errors "+Str(CollisionDebugReplayFailed)+" reverse "+Str(CollisionDebugReverse))
     for i = 0 to Game.ExplosionList.Explosion.Length
         if Game.ExplosionList.Explosion[i].Enabled = TRUE
             X = Game.ExplosionList.Explosion[i].ObjectData.Position.x
@@ -247,4 +249,182 @@ function ExplosionDebugRunSelfTests()
     ExplosionPreviousPose = Saved
     ExplosionDebugTesting = FALSE
     ExplosionDebugSummary = Str(Passed)+"/18"
+endfunction
+
+
+// B03e event trace: accepted replay events only, not candidate scans.
+global CollisionDebugSummary as string
+global CollisionDebugTraceStarted as integer
+global CollisionDebugSequence as integer
+global CollisionDebugScans as integer
+global CollisionDebugApplied as integer
+global CollisionDebugReplayFailed as integer
+global CollisionDebugReverse as integer
+global CollisionDebugLastTime as float
+
+function CollisionDebugBeginEvents()
+    CollisionDebugScans = 0
+    CollisionDebugApplied = 0
+    CollisionDebugReplayFailed = 0
+    CollisionDebugReverse = 0
+    CollisionDebugLastTime = -1000000000
+endfunction
+
+function CollisionDebugWriteEvent(Now as integer)
+    local FileID as integer
+    local Row as string
+    CollisionDebugApplied = CollisionDebugApplied+1
+    if ProjectileEventTime < CollisionDebugLastTime then CollisionDebugReverse = CollisionDebugReverse+1
+    CollisionDebugLastTime = ProjectileEventTime
+    if GAME_DEBUG_ENABLED = 0 or ExplosionDebugTraceEnabled = FALSE or ExplosionDebugTesting = TRUE then exitfunction
+    SetFolder("/")
+    if CollisionDebugTraceStarted = FALSE
+        FileID = OpenToWrite("sonec_projectile_diagnostics.csv",0)
+        if FileID = 0 then exitfunction
+        WriteLine(FileID,"round,sequence,update,now_ms,frame_start_ms,event_order,scan,contact_offset_ms,event_kind,source_slot,target_slot,target_zone,reverse_count")
+        CloseFile(FileID)
+        CollisionDebugTraceStarted = TRUE
+    endif
+    FileID = OpenToWrite("sonec_projectile_diagnostics.csv",1)
+    if FileID = 0 then exitfunction
+    CollisionDebugSequence = CollisionDebugSequence+1
+    Row = Str(DamageTraceRound)+","+Str(CollisionDebugSequence)+","+Str(ExplosionUpdateSerial)+","+Str(Now)+","+Str(ProjectileBoxStartMs)+","+Str(CollisionDebugApplied)+","+Str(CollisionDebugScans)+","+Str(ProjectileEventTime)+","+Str(ProjectileEventKind)+","+Str(ProjectileEventSource)+","+Str(ProjectileEventTarget)+","+Str(ProjectileEventZone)+","+Str(CollisionDebugReverse)
+    WriteLine(FileID,Row)
+    CloseFile(FileID)
+endfunction
+
+// Synthetic checks call the production geometry and arbitration functions.
+// No live targets, HP, sprite creation or event pass execution.
+function CollisionDebugRunSelfTests()
+    local A as TPosition
+    local B as TPosition
+    local C as TPosition
+    local D as TPosition
+    local P as TPosition
+    local Contact as TProjectileContact
+    local Entry as float
+    local Passed as integer
+    local Saved as TProjectileBoxPose[-1]
+    local SavedStart as integer
+    local SavedEnd as integer
+    local SavedMode as integer
+    local SavedKind as integer
+    local SavedSource as integer
+    local SavedTarget as integer
+    local SavedZone as integer
+    local SavedTime as float
+    local SavedApplied as integer
+    local M as TMine
+    Saved = ProjectileBoxPose
+    SavedStart = ProjectileBoxStartMs
+    SavedEnd = ProjectileBoxEndMs
+    SavedMode = ProjectileEventMode
+    SavedKind = ProjectileEventKind
+    SavedSource = ProjectileEventSource
+    SavedTarget = ProjectileEventTarget
+    SavedZone = ProjectileEventZone
+    SavedTime = ProjectileEventTime
+    SavedApplied = ProjectileEventApplied
+    ProjectileBoxPose.Length = -1
+    ProjectileBoxStartMs = 100
+    ProjectileBoxEndMs = 200
+    A.x = 0
+    B.x = 100
+    C.x = 50
+    D.x = 50
+    // 1: circle crossed entirely, endpoints outside.
+    Entry = CollisionCircleSweepEntry(A,B,C,10)
+    if abs(Entry-0.4) < 0.001 then Passed = Passed+1
+    // 2: endpoint inside, actual entry before endpoint.
+    B.x = 45
+    Entry = CollisionCircleSweepEntry(A,B,C,10)
+    if abs(Entry-40.0/45.0) < 0.001 then Passed = Passed+1
+    // 3: two moving circles approach.
+    B.x = 100
+    C.x = 100
+    D.x = 0
+    Entry = CollisionTimedCircleEntry(A,B,100,200,C,D,100,200,10)
+    if abs(Entry-0.45) < 0.001 then Passed = Passed+1
+    // 4: different existence intervals cannot collide.
+    Entry = CollisionTimedCircleEntry(A,B,100,140,C,D,150,200,10)
+    if Entry < 0 then Passed = Passed+1
+    // 5: target center and surface distinct at contact.
+    CollisionResolveCircleContact(A,B,100,200,C,D,100,200,6,0.45,Contact)
+    if abs(Contact.ProjectilePosition.x-45) < 0.001 and abs(Contact.TargetPosition.x-55) < 0.001 and abs(Contact.ContactPosition.x-49) < 0.001 then Passed = Passed+1
+    // 6: moving mine crosses stationary shot.
+    M.PreviousPosition.x = 100
+    M.ObjectData.Position.x = 0
+    M.ObjectData.Radius = 5
+    M.SweepStartMs = 100
+    M.SweepEndMs = 200
+    A.x = 50
+    Entry = CollisionMineEntry(A,A,100,200,5,M)
+    if abs(Entry-0.4) < 0.001 then Passed = Passed+1
+    // 7: translating box crosses a stationary projectile.
+    C.x = 90
+    C.y = -5
+    D.x = 110
+    D.y = 5
+    CollisionBoxPoseSave(DAMAGE_OBJECT_CHEST,999999,0,C,D)
+    C.x = -10
+    D.x = 10
+    Entry = CollisionMovingBoxEntry(A,A,100,200,C,D,0,0,DAMAGE_OBJECT_CHEST,999999,0,Contact)
+    if abs(Entry-0.4) < 0.001 then Passed = Passed+1
+    // 8: surface contact on expanded stationary rectangle.
+    ProjectileBoxPose.Length = -1
+    C.x = 40
+    D.x = 60
+    CollisionBoxPoseSave(DAMAGE_OBJECT_CHEST,999999,0,C,D)
+    A.x = 0
+    B.x = 100
+    Entry = CollisionMovingBoxEntry(A,B,100,200,C,D,5,5,DAMAGE_OBJECT_CHEST,999999,0,Contact)
+    if abs(Entry-0.35) < 0.001 and abs(Contact.ContactPosition.x-40) < 0.001 then Passed = Passed+1
+    // 9: newly spawned target cannot be hit before frame end.
+    Entry = CollisionMovingBoxEntry(A,B,100,200,C,D,0,0,DAMAGE_OBJECT_CHEST,999998,0,Contact)
+    if Entry < 0 then Passed = Passed+1
+    // 10: independent zones do not inherit old poses.
+    Entry = CollisionMovingBoxEntry(A,B,100,200,C,D,0,0,DAMAGE_OBJECT_CHEST,999999,1,Contact)
+    if Entry < 0 then Passed = Passed+1
+    // 11: interpolated target position at source entry time.
+    C.x = 100
+    D.x = 0
+    P = CollisionTargetAtEntry(C,D,100,200,120,160,0.5)
+    if abs(P.x-60) < 0.001 then Passed = Passed+1
+    // 12: plasma cannot intercept before creation.
+    C.x = 40
+    D.x = 60
+    Entry = CollisionTimedAreaEntry(A,B,100,200,170,C,D,0)
+    if Entry < 0 then Passed = Passed+1
+    // 13-18: real selector, read-only collection, time vs fraction,
+    // exact tie, replay filtering, single application, fresh rescan.
+    ProjectileEventMode = 1
+    ProjectileEventKind = 0
+    ProjectileEventApplied = FALSE
+    if CollisionEventAccept(PROJECTILE_EVENT_BOMB_IMPACT,1,0,1,100,200,0.6) = FALSE then Passed = Passed+1
+    Entry = CollisionEventAccept(PROJECTILE_EVENT_GRENADE,2,1,1,100,150,0.8)
+    if ProjectileEventKind = PROJECTILE_EVENT_GRENADE and abs(ProjectileEventTime-40) < 0.001 then Passed = Passed+1
+    Entry = CollisionEventAccept(PROJECTILE_EVENT_PLAYER_BULLET,3,1,9,120,160,0.5)
+    if ProjectileEventKind = PROJECTILE_EVENT_GRENADE then Passed = Passed+1
+    ProjectileEventMode = 2
+    if CollisionEventSourceAllowed(PROJECTILE_EVENT_PLAYER_BULLET,3) = FALSE and CollisionEventSourceAllowed(PROJECTILE_EVENT_GRENADE,2) = TRUE then Passed = Passed+1
+    if CollisionEventAccept(PROJECTILE_EVENT_GRENADE,2,1,1,100,150,0.8)
+        if CollisionEventAccept(PROJECTILE_EVENT_GRENADE,2,1,1,100,150,0.8) = FALSE then Passed = Passed+1
+    endif
+    ProjectileEventMode = 1
+    ProjectileEventKind = 0
+    ProjectileEventApplied = FALSE
+    Entry = CollisionEventAccept(PROJECTILE_EVENT_BOMB_IMPACT,4,0,1,100,200,0.3)
+    Entry = CollisionEventAccept(PROJECTILE_EVENT_GRENADE,5,4,1,100,200,0.5)
+    if ProjectileEventKind = PROJECTILE_EVENT_BOMB_IMPACT and abs(ProjectileEventTime-30) < 0.001 then Passed = Passed+1
+    ProjectileBoxPose = Saved
+    ProjectileBoxStartMs = SavedStart
+    ProjectileBoxEndMs = SavedEnd
+    ProjectileEventMode = SavedMode
+    ProjectileEventKind = SavedKind
+    ProjectileEventSource = SavedSource
+    ProjectileEventTarget = SavedTarget
+    ProjectileEventZone = SavedZone
+    ProjectileEventTime = SavedTime
+    ProjectileEventApplied = SavedApplied
+    CollisionDebugSummary = Str(Passed)+"/18"
 endfunction
