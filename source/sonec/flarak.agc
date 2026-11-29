@@ -596,7 +596,12 @@ function FlarakRocketCollideFlames(Game ref as TGame,Now as integer)
     local Entry as float
     local i as integer
     local k as integer
-    for i = 0 to Game.FlameList.Flame.Length
+    local FirstSlot as integer
+    local LastSlot as integer
+    FirstSlot = CollisionEventLoopFirst()
+    LastSlot = CollisionEventLoopLast(Game.FlameList.Flame.Length)
+    if FirstSlot < 0 or LastSlot > Game.FlameList.Flame.Length then exitfunction
+    for i = FirstSlot to LastSlot
         if Game.FlameList.Flame[i].Enabled = TRUE and CollisionEventSourceAllowed(PROJECTILE_EVENT_FLAME_ROCKET,i)
             for k = 0 to FlarakList.Length
                 if Game.FlameList.Flame[i].Enabled = TRUE
@@ -633,7 +638,12 @@ function FlarakRocketCollidePlasma(Game ref as TGame,Now as integer)
     local Entry as float
     local i as integer
     local k as integer
-    for i = 0 to Game.PlasmaBlitzList.PlasmaBlitz.Length
+    local FirstSlot as integer
+    local LastSlot as integer
+    FirstSlot = CollisionEventLoopFirst()
+    LastSlot = CollisionEventLoopLast(Game.PlasmaBlitzList.PlasmaBlitz.Length)
+    if FirstSlot < 0 or LastSlot > Game.PlasmaBlitzList.PlasmaBlitz.Length then exitfunction
+    for i = FirstSlot to LastSlot
         if Game.PlasmaBlitzList.PlasmaBlitz[i].Enabled = TRUE and CollisionEventSourceAllowed(PROJECTILE_EVENT_PLASMA_ROCKET,i)
             for k = 0 to FlarakList.Length
                 Entry = FlarakRocketPlasmaEntry(FlarakList[k].Rocket1,Game.PlasmaBlitzList.PlasmaBlitz[i])
@@ -1424,7 +1434,12 @@ endfunction
 
 function FlarakRocketImpactEvents(Game ref as TGame,Now as integer)
     local k as integer
-    for k = 0 to FlarakList.Length
+    local FirstSlot as integer
+    local LastSlot as integer
+    FirstSlot = CollisionEventLoopFirst()
+    LastSlot = CollisionEventLoopLast(FlarakList.Length)
+    if FirstSlot < 0 or LastSlot > FlarakList.Length then exitfunction
+    for k = FirstSlot to LastSlot
         if CollisionEventSourceAllowed(PROJECTILE_EVENT_ROCKET_IMPACT,k)
             FlarakRocketImpactEvent(FlarakList[k].Rocket1,Game,Now,k,1)
             FlarakRocketImpactEvent(FlarakList[k].Rocket2,Game,Now,k,2)

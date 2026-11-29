@@ -253,6 +253,7 @@ global CollisionDebugSummary as string
 global CollisionDebugTraceStarted as integer
 global CollisionDebugSequence as integer
 global CollisionDebugScans as integer
+global CollisionDebugCacheReuses as integer
 global CollisionDebugApplied as integer
 global CollisionDebugReplayFailed as integer
 global CollisionDebugReverse as integer
@@ -260,6 +261,7 @@ global CollisionDebugLastTime as float
 
 function CollisionDebugBeginEvents()
     CollisionDebugScans = 0
+    CollisionDebugCacheReuses = 0
     CollisionDebugApplied = 0
     CollisionDebugReplayFailed = 0
     CollisionDebugReverse = 0
@@ -524,6 +526,41 @@ function CollisionDebugRunSelfTests()
     ProjectileFlarakPose.Length = -1
     ProjectileFlarakPose.Insert(F)
     if CollisionFlarakPoseFind(1) = -1 and CollisionFlarakPoseFind(257) = 0 then Passed = Passed+1
+    // 53-64: replay bounds, conservative invalidation whitelist, and
+    // stable selection/reuse of actual candidates after a harmless event.
+    ProjectileEventMode = 2
+    ProjectileEventSource = 7
+    if CollisionEventLoopFirst() = 7 and CollisionEventLoopLast(12) = 7 then Passed = Passed+1
+    ProjectileEventMode = 1
+    if CollisionEventLoopFirst() = 0 and CollisionEventLoopLast(12) = 12 then Passed = Passed+1
+    if CollisionEventCanReuse(PROJECTILE_EVENT_PLAYER_BULLET,1) and CollisionEventCanReuse(PROJECTILE_EVENT_PLAYER_BULLET,5) then Passed = Passed+1
+    if CollisionEventCanReuse(PROJECTILE_EVENT_ENEMY_BULLET,2) and CollisionEventCanReuse(PROJECTILE_EVENT_ENEMY_BULLET,4) then Passed = Passed+1
+    if CollisionEventCanReuse(PROJECTILE_EVENT_ENEMY_BULLET,1) = FALSE then Passed = Passed+1
+    if CollisionEventCanReuse(PROJECTILE_EVENT_PLAYER_BULLET,6) = FALSE and CollisionEventCanReuse(PROJECTILE_EVENT_PLAYER_BULLET,9) = FALSE then Passed = Passed+1
+    if CollisionEventCanReuse(PROJECTILE_EVENT_GRENADE,4) = FALSE and CollisionEventCanReuse(PROJECTILE_EVENT_BOMB_IMPACT,2) = FALSE then Passed = Passed+1
+    ProjectileEventCandidates.Length = -1
+    ProjectileEventCollectCache = TRUE
+    ProjectileEventCandidateIndex = -1
+    ProjectileEventKind = 0
+    Entry = CollisionEventAccept(PROJECTILE_EVENT_ENEMY_BULLET,1,0,2,100,200,0.4)
+    Entry = CollisionEventAccept(PROJECTILE_EVENT_PLAYER_BULLET,2,0,1,100,200,0.2)
+    Entry = CollisionEventAccept(PROJECTILE_EVENT_GRENADE,3,1,4,100,200,0.2)
+    Entry = CollisionEventAccept(PROJECTILE_EVENT_PLAYER_BULLET,4,0,1,100,200,-1)
+    ProjectileEventCollectCache = FALSE
+    if ProjectileEventCandidates.Length = 2 then Passed = Passed+1
+    if ProjectileEventKind = PROJECTILE_EVENT_PLAYER_BULLET and ProjectileEventCandidateIndex = 1 then Passed = Passed+1
+    ProjectileEventCandidates[1].Enabled = FALSE
+    CollisionEventPickCached()
+    if ProjectileEventKind = PROJECTILE_EVENT_GRENADE and ProjectileEventCandidateIndex = 2 then Passed = Passed+1
+    ProjectileEventCandidates[2].Enabled = FALSE
+    CollisionEventPickCached()
+    if ProjectileEventKind = PROJECTILE_EVENT_ENEMY_BULLET and ProjectileEventCandidateIndex = 0 then Passed = Passed+1
+    ProjectileEventCandidates[0].Enabled = FALSE
+    CollisionEventPickCached()
+    if ProjectileEventKind = 0 and ProjectileEventCandidateIndex = -1 then Passed = Passed+1
+    ProjectileEventCandidates.Length = -1
+    ProjectileEventCandidateIndex = -1
+    ProjectileEventCollectCache = FALSE
     ProjectileFlarakPose = SavedFlarak
     ProjectileBoxPose = Saved
     ProjectileBoxStartMs = SavedStart
@@ -535,7 +572,7 @@ function CollisionDebugRunSelfTests()
     ProjectileEventZone = SavedZone
     ProjectileEventTime = SavedTime
     ProjectileEventApplied = SavedApplied
-    CollisionDebugSummary = Str(Passed)+"/52"
+    CollisionDebugSummary = Str(Passed)+"/64"
 endfunction
 
 
@@ -568,12 +605,12 @@ function ExplosionDebugDrawResults()
     else
         SetTextString(ExplosionDebugResultText,"B03: "+ExplosionDebugSummary+" | B03e: "+CollisionDebugSummary)
     endif
-    if ExplosionDebugSummary = "18/18" and CollisionDebugSummary = "52/52"
+    if ExplosionDebugSummary = "18/18" and CollisionDebugSummary = "64/64"
         SetTextColor(ExplosionDebugResultText,100,255,100,255)
     else
         SetTextColor(ExplosionDebugResultText,255,255,255,255)
     endif
-    SetTextString(ExplosionDebugEventText,"Shift+F10 CSV "+Str(ExplosionDebugTraceEnabled)+" | events "+Str(CollisionDebugApplied)+" scans "+Str(CollisionDebugScans)+" replay errors "+Str(CollisionDebugReplayFailed)+" reverse "+Str(CollisionDebugReverse))
+    SetTextString(ExplosionDebugEventText,"Shift+F10 CSV "+Str(ExplosionDebugTraceEnabled)+" | events "+Str(CollisionDebugApplied)+" scans "+Str(CollisionDebugScans)+" cached "+Str(CollisionDebugCacheReuses)+" replay errors "+Str(CollisionDebugReplayFailed)+" reverse "+Str(CollisionDebugReverse))
     DrawText(ExplosionDebugResultText)
     DrawText(ExplosionDebugEventText)
     CollisionPerfDraw()

@@ -243,7 +243,12 @@ function BulletCollide(BulletList ref as TBulletList,Sonec ref as TSonec,Shield 
     local k as integer
     local TargetEntry as float
 
-    for i = 0 to BulletList.Bullet.Length
+    local FirstSlot as integer
+    local LastSlot as integer
+    FirstSlot = CollisionEventLoopFirst()
+    LastSlot = CollisionEventLoopLast(BulletList.Bullet.Length)
+    if FirstSlot < 0 or LastSlot > BulletList.Bullet.Length then exitfunction
+    for i = FirstSlot to LastSlot
         if BulletList.Bullet[i].Enabled = TRUE and CollisionEventSourceAllowed(PROJECTILE_EVENT_ENEMY_BULLET,i)
             if BulletList.Bullet[i].CollisionData.CollisionType = TYPEENEMY and BulletList.Bullet[i].SonecSweepReady = TRUE
                 local OldHit as integer
@@ -478,7 +483,12 @@ function BulletCollidePlayerTargets(BulletList ref as TBulletList,OrbList ref as
     local StartMs as integer
     local Impact as TPosition
 
-    for i = 0 to BulletList.Bullet.Length
+    local FirstSlot as integer
+    local LastSlot as integer
+    FirstSlot = CollisionEventLoopFirst()
+    LastSlot = CollisionEventLoopLast(BulletList.Bullet.Length)
+    if FirstSlot < 0 or LastSlot > BulletList.Bullet.Length then exitfunction
+    for i = FirstSlot to LastSlot
         if BulletList.Bullet[i].Enabled = TRUE and BulletList.Bullet[i].CollisionData.CollisionType = TYPEPLAYERONE and CollisionEventSourceAllowed(PROJECTILE_EVENT_PLAYER_BULLET,i)
             BestType = 0
             BestIndex = -1

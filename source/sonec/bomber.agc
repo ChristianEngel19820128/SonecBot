@@ -308,7 +308,12 @@ function BomberBombCollidePlasmaBlitz(Bomber ref as TBomber,PlasmaBlitzList ref 
     local Entry as float
     local HitPosition as TPosition
 
-    for i = 0 to PlasmaBlitzList.PlasmaBlitz.Length
+    local FirstSlot as integer
+    local LastSlot as integer
+    FirstSlot = CollisionEventLoopFirst()
+    LastSlot = CollisionEventLoopLast(PlasmaBlitzList.PlasmaBlitz.Length)
+    if FirstSlot < 0 or LastSlot > PlasmaBlitzList.PlasmaBlitz.Length then exitfunction
+    for i = FirstSlot to LastSlot
         if PlasmaBlitzList.PlasmaBlitz[i].Enabled = TRUE and CollisionEventSourceAllowed(PROJECTILE_EVENT_PLASMA_BOMB,i)
             for k = 0 to BOMBER_BOMB_COUNT-1
                 if Bomber.Bomb[k].Enabled = TRUE
@@ -335,7 +340,12 @@ function BomberBombCollideFlames(Bomber ref as TBomber,FlameList ref as TFlameLi
     local Entry as float
     local HitPosition as TPosition
 
-    for i = 0 to FlameList.Flame.Length
+    local FirstSlot as integer
+    local LastSlot as integer
+    FirstSlot = CollisionEventLoopFirst()
+    LastSlot = CollisionEventLoopLast(FlameList.Flame.Length)
+    if FirstSlot < 0 or LastSlot > FlameList.Flame.Length then exitfunction
+    for i = FirstSlot to LastSlot
         if FlameList.Flame[i].Enabled = TRUE and CollisionEventSourceAllowed(PROJECTILE_EVENT_FLAME_BOMB,i)
             Radius = FlameCollisionRadius(FlameList.Flame[i])+BOMBER_BOMB_SHOT_RADIUS
             for k = 0 to BOMBER_BOMB_COUNT-1
@@ -474,7 +484,12 @@ function BomberBombCollideAll(Bomber ref as TBomber,Game ref as TGame,Now as int
     local DamageResult as TDamageResult
     local MechanicalSlot as integer
 
-    for i = 0 to BOMBER_BOMB_COUNT-1
+    local FirstSlot as integer
+    local LastSlot as integer
+    FirstSlot = CollisionEventLoopFirst()
+    LastSlot = CollisionEventLoopLast(BOMBER_BOMB_COUNT-1)
+    if FirstSlot < 0 or LastSlot > BOMBER_BOMB_COUNT-1 then exitfunction
+    for i = FirstSlot to LastSlot
         if Bomber.Bomb[i].Enabled = TRUE and CollisionEventSourceAllowed(PROJECTILE_EVENT_BOMB_IMPACT,i)
             BestType = 0
             BestIndex = -1

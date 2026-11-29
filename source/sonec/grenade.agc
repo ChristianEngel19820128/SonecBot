@@ -190,7 +190,12 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
     local Contact as TProjectileContact
     local BestContact as TProjectileContact
     local BoxContact as integer
-    for i = 0 to Game.GrenadeList.Grenade.Length
+    local FirstSlot as integer
+    local LastSlot as integer
+    FirstSlot = CollisionEventLoopFirst()
+    LastSlot = CollisionEventLoopLast(Game.GrenadeList.Grenade.Length)
+    if FirstSlot < 0 or LastSlot > Game.GrenadeList.Grenade.Length then exitfunction
+    for i = FirstSlot to LastSlot
         if Game.GrenadeList.Grenade[i].Enabled = TRUE and CollisionEventSourceAllowed(PROJECTILE_EVENT_GRENADE,i)
             BestEntry = 2
             BestType = 0

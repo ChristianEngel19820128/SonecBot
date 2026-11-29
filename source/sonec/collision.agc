@@ -808,6 +808,59 @@ global ProjectileEventTime as float
 global ProjectileEventApplied as integer
 global ProjectileEventFirstScan as integer
 
+// Only the nearest candidate per consuming projectile and actual contacts
+// for penetrating weapons are recorded. Order is the original scan order.
+type TProjectileEventCandidate
+    Enabled as integer
+    Kind as integer
+    Source as integer
+    Target as integer
+    Zone as integer
+    ContactMs as float
+endtype
+global ProjectileEventCandidates as TProjectileEventCandidate[-1]
+global ProjectileEventCollectCache as integer
+global ProjectileEventCandidateIndex as integer
+
+function CollisionEventLoopFirst()
+    if ProjectileEventMode = 2 then exitfunction ProjectileEventSource
+endfunction 0
+
+function CollisionEventLoopLast(LastSlot as integer)
+    if ProjectileEventMode = 2 then exitfunction ProjectileEventSource
+endfunction LastSlot
+
+// These existing branches only consume their bullet and update delayed HP,
+// hit flash and trace. No candidate can target the consumed bullet, and
+// target removal is handled outside the event phase. All other event
+// families conservatively invalidate the candidate cache.
+function CollisionEventCanReuse(Kind as integer,Zone as integer)
+    if Kind = PROJECTILE_EVENT_PLAYER_BULLET
+        if Zone >= 1 and Zone <= 5 then exitfunction TRUE
+    endif
+    if Kind = PROJECTILE_EVENT_ENEMY_BULLET
+        if Zone >= 2 and Zone <= 4 then exitfunction TRUE
+    endif
+endfunction FALSE
+
+function CollisionEventPickCached()
+    local i as integer
+    ProjectileEventKind = 0
+    ProjectileEventCandidateIndex = -1
+    for i = 0 to ProjectileEventCandidates.Length
+        if ProjectileEventCandidates[i].Enabled = TRUE
+            if ProjectileEventKind = 0 or ProjectileEventCandidates[i].ContactMs < ProjectileEventTime
+                ProjectileEventKind = ProjectileEventCandidates[i].Kind
+                ProjectileEventSource = ProjectileEventCandidates[i].Source
+                ProjectileEventTarget = ProjectileEventCandidates[i].Target
+                ProjectileEventZone = ProjectileEventCandidates[i].Zone
+                ProjectileEventTime = ProjectileEventCandidates[i].ContactMs
+                ProjectileEventCandidateIndex = i
+            endif
+        endif
+    next i
+endfunction
+
 function CollisionEventSourceAllowed(Kind as integer,Source as integer)
     if ProjectileEventMode <> 2 then exitfunction TRUE
     if ProjectileEventKind = Kind and ProjectileEventSource = Source then exitfunction TRUE
@@ -815,10 +868,20 @@ endfunction FALSE
 
 function CollisionEventAccept(Kind as integer,Source as integer,Target as integer,Zone as integer,StartMs as integer,EndMs as integer,Entry as float)
     local T as float
+    local Candidate as TProjectileEventCandidate
     if Entry < 0 or Entry > 1 then exitfunction FALSE
     if ProjectileEventMode = 0 then exitfunction TRUE
     T = (StartMs-ProjectileBoxStartMs)*1.0+(EndMs-StartMs)*Entry
     if ProjectileEventMode = 1
+        if ProjectileEventCollectCache = TRUE
+            Candidate.Enabled = TRUE
+            Candidate.Kind = Kind
+            Candidate.Source = Source
+            Candidate.Target = Target
+            Candidate.Zone = Zone
+            Candidate.ContactMs = T
+            ProjectileEventCandidates.Insert(Candidate)
+        endif
         // Strict comparison preserves pass/slot order for exact ties.
         if ProjectileEventKind = 0 or T < ProjectileEventTime
             ProjectileEventKind = Kind
@@ -826,6 +889,7 @@ function CollisionEventAccept(Kind as integer,Source as integer,Target as intege
             ProjectileEventTarget = Target
             ProjectileEventZone = Zone
             ProjectileEventTime = T
+            if ProjectileEventCollectCache = TRUE then ProjectileEventCandidateIndex = ProjectileEventCandidates.Length
         endif
         exitfunction FALSE
     endif
@@ -836,39 +900,85 @@ function CollisionEventAccept(Kind as integer,Source as integer,Target as intege
 endfunction FALSE
 
 function CollisionEventPass(Game ref as TGame,Now as integer)
+    local k as integer
+    local HasBomb as integer
+    local HasRocket as integer
+    for k = 0 to BOMBER_BOMB_COUNT-1
+        if Game.Bomber.Bomb[k].Enabled = TRUE
+            HasBomb = TRUE
+            exit
+        endif
+    next k
+    for k = 0 to FlarakList.Length
+        if FlarakList[k].Rocket1.Active = TRUE or FlarakList[k].Rocket2.Active = TRUE
+            HasRocket = TRUE
+            exit
+        endif
+    next k
     // Natural impacts win exact ties; consuming shots then penetrating
     // interceptors. No damage is applied by these passes during collection.
-    BomberBombCollideAll(Game.Bomber,Game,Now)
-    FlarakRocketImpactEvents(Game,Now)
+    if HasBomb = TRUE then BomberBombCollideAll(Game.Bomber,Game,Now)
+    if HasRocket = TRUE then FlarakRocketImpactEvents(Game,Now)
     BulletCollide(Game.BulletList,Game.Sonec,Game.Shield,Game,Now)
     BulletCollidePlayerTargets(Game.BulletList,Game.OrbList,Game.WalkerList,Game.MineList,Game.SimpleMineList,Game.ChestList,Game.Drone,Game,Now)
     GrenadeCollideAll(Game,Now)
-    BomberBombCollideFlames(Game.Bomber,Game.FlameList,Game,Now)
-    FlarakRocketCollideFlames(Game,Now)
-    BomberBombCollidePlasmaBlitz(Game.Bomber,Game.PlasmaBlitzList,Game,Now)
-    FlarakRocketCollidePlasma(Game,Now)
+    if HasBomb = TRUE then BomberBombCollideFlames(Game.Bomber,Game.FlameList,Game,Now)
+    if HasRocket = TRUE then FlarakRocketCollideFlames(Game,Now)
+    if HasBomb = TRUE then BomberBombCollidePlasmaBlitz(Game.Bomber,Game.PlasmaBlitzList,Game,Now)
+    if HasRocket = TRUE then FlarakRocketCollidePlasma(Game,Now)
+endfunction
+
+// Replay only the selected family. Its outer loop is limited to the
+// selected source, and the existing narrow-phase/target check still runs.
+function CollisionEventReplay(Game ref as TGame,Now as integer)
+    if ProjectileEventKind = PROJECTILE_EVENT_BOMB_IMPACT then BomberBombCollideAll(Game.Bomber,Game,Now)
+    if ProjectileEventKind = PROJECTILE_EVENT_ROCKET_IMPACT then FlarakRocketImpactEvents(Game,Now)
+    if ProjectileEventKind = PROJECTILE_EVENT_ENEMY_BULLET then BulletCollide(Game.BulletList,Game.Sonec,Game.Shield,Game,Now)
+    if ProjectileEventKind = PROJECTILE_EVENT_PLAYER_BULLET then BulletCollidePlayerTargets(Game.BulletList,Game.OrbList,Game.WalkerList,Game.MineList,Game.SimpleMineList,Game.ChestList,Game.Drone,Game,Now)
+    if ProjectileEventKind = PROJECTILE_EVENT_GRENADE then GrenadeCollideAll(Game,Now)
+    if ProjectileEventKind = PROJECTILE_EVENT_FLAME_BOMB then BomberBombCollideFlames(Game.Bomber,Game.FlameList,Game,Now)
+    if ProjectileEventKind = PROJECTILE_EVENT_FLAME_ROCKET then FlarakRocketCollideFlames(Game,Now)
+    if ProjectileEventKind = PROJECTILE_EVENT_PLASMA_BOMB then BomberBombCollidePlasmaBlitz(Game.Bomber,Game.PlasmaBlitzList,Game,Now)
+    if ProjectileEventKind = PROJECTILE_EVENT_PLASMA_ROCKET then FlarakRocketCollidePlasma(Game,Now)
 endfunction
 
 function CollisionResolveProjectileEvents(Game ref as TGame,Now as integer)
+    local Reuse as integer
     ProjectileEventFirstScan = TRUE
     CollisionDebugBeginEvents()
+    Reuse = FALSE
     repeat
         ProjectileEventMode = 1
         ProjectileEventKind = 0
         ProjectileEventApplied = FALSE
-        CollisionEventPass(Game,Now)
-        CollisionDebugScans = CollisionDebugScans+1
+        ProjectileEventCandidateIndex = -1
+        if Reuse = TRUE
+            CollisionEventPickCached()
+            if ProjectileEventKind > 0 then CollisionDebugCacheReuses = CollisionDebugCacheReuses+1
+        else
+            ProjectileEventCandidates.Length = -1
+            ProjectileEventCollectCache = TRUE
+            CollisionEventPass(Game,Now)
+            ProjectileEventCollectCache = FALSE
+            CollisionDebugScans = CollisionDebugScans+1
+        endif
         ProjectileEventFirstScan = FALSE
         if ProjectileEventKind = 0 then exit
         ProjectileEventMode = 2
-        CollisionEventPass(Game,Now)
-        // Every accepted event consumes at least one projectile. A failed
-        // replay is a defensive stop, not a retry loop.
+        CollisionEventReplay(Game,Now)
         if ProjectileEventApplied = FALSE
             CollisionDebugReplayFailed = CollisionDebugReplayFailed+1
             exit
         endif
         CollisionDebugWriteEvent(Now)
+        Reuse = CollisionEventCanReuse(ProjectileEventKind,ProjectileEventZone)
+        if ProjectileEventCandidateIndex >= 0 and ProjectileEventCandidateIndex <= ProjectileEventCandidates.Length
+            ProjectileEventCandidates[ProjectileEventCandidateIndex].Enabled = FALSE
+        else
+            Reuse = FALSE
+        endif
     until FALSE
+    ProjectileEventCollectCache = FALSE
+    ProjectileEventCandidates.Length = -1
     ProjectileEventMode = 0
 endfunction
