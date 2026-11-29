@@ -1133,32 +1133,87 @@ function ExplosionWaveFlarak(E ref as TExplosion,F ref as TFlarak,World ref as T
     next k
 endfunction FALSE
 
-function ExplosionFlarakHits(E ref as TExplosion,F ref as TFlarak,World ref as TWorld)
+// Keep both legacy predicates independently: squared-distance area gate
+// and CalcRadius/platform protection can round differently at the edge.
+function ExplosionClippedFlarakHits(E ref as TExplosion,F ref as TFlarak)
     local IX as integer
     local IY as integer
+    local MinIX as integer
+    local MaxIX as integer
+    local MinIY as integer
+    local MaxIY as integer
     local P as TPosition
     local R as float
-    local Best as float
-    local Found as integer
+    local CX as float
+    local CY as float
+    local RadiusSquared as float
+    local AreaFound as integer
+    local DamageFound as integer
     local G as TFlarakPointGeometry
+    R = E.ObjectData.Radius
+    CX = E.ObjectData.Position.x
+    CY = E.ObjectData.Position.y
+    if R <= 0 then exitfunction FALSE
+    // Same broad phase as FlarakAreaHits.
+    if CX+R < F.WorldX-45 or CX-R > F.WorldX+45 then exitfunction FALSE
+    if CY+R < F.WorldY-55 or CY-R > F.WorldY+40 then exitfunction FALSE
+    FlarakPreparePointGeometry(F,G)
+    if G.Active = FALSE then exitfunction FALSE
+    RadiusSquared = R*R
+    MinIX = -23
+    MaxIX = 23
+    MinIY = -28
+    MaxIY = 20
+    // All deployed shapes lie within 26px of the pivot (see FlarakCircleHits).
+    // Keep an extra lattice step and use the full old bounds for unusual
+    // poses/coordinates. The partially exposed stem is even smaller.
+    if Abs(F.WorldX) < 1000000 and Abs(F.WorldY) < 1000000
+        if F.CurrentFrame = 5
+            MinIX = -14
+            MaxIX = 14
+            MinIY = -14
+            MaxIY = 14
+        endif
+        if F.CurrentFrame >= 2 and F.CurrentFrame <= 4
+            MinIX = -4
+            MaxIX = 4
+            MinIY = -1
+            MaxIY = 8
+        endif
+    endif
+    for IX = MinIX to MaxIX
+        P.x = F.WorldX+IX*2
+        for IY = MinIY to MaxIY
+            P.y = F.WorldY+IY*2
+            if FlarakPreparedPointHits(G,P.x,P.y)
+                if AreaFound = FALSE
+                    if P.x >= CX-R and P.x <= CX+R and P.y >= CY-R and P.y <= CY+R
+                        if (P.x-CX)*(P.x-CX)+(P.y-CY)*(P.y-CY) <= RadiusSquared then AreaFound = TRUE
+                    endif
+                endif
+                if DamageFound = FALSE
+                    if ExplosionPointHits(E,P) then DamageFound = TRUE
+                endif
+                if AreaFound = TRUE and DamageFound = TRUE then exitfunction TRUE
+            endif
+        next IY
+    next IX
+endfunction FALSE
+
+function ExplosionFlarakHits(E ref as TExplosion,F ref as TFlarak,World ref as TWorld)
+    local R as float
+    local Found as integer
     R = E.ObjectData.Radius
     if E.Profile.DamageMode = EXPLOSION_MODE_WAVE
         Found = ExplosionWaveFlarak(E,F,World)
         exitfunction Found
     endif
-    if FlarakAreaHits(F,World,E.ObjectData.Position.x,E.ObjectData.Position.y,R,R,TRUE) = FALSE then exitfunction FALSE
-    if E.LimitDamageBelowY = FALSE then exitfunction TRUE
-    FlarakPreparePointGeometry(F,G)
-    for IX = -23 to 23
-        P.x = F.WorldX+IX*2
-        for IY = -28 to 20
-            P.y = F.WorldY+IY*2
-            if FlarakPreparedPointHits(G,P.x,P.y)
-                if ExplosionPointHits(E,P) then exitfunction TRUE
-            endif
-        next IY
-    next IX
-endfunction FALSE
+    if E.LimitDamageBelowY = TRUE
+        Found = ExplosionClippedFlarakHits(E,F)
+        exitfunction Found
+    endif
+    Found = FlarakAreaHits(F,World,E.ObjectData.Position.x,E.ObjectData.Position.y,R,R,TRUE)
+endfunction Found
 
 function ExplosionCollideSonec(ExplosionList ref as TExplosionList,Sonec ref as TSonec,Shield ref as TShield,Now as integer)
 

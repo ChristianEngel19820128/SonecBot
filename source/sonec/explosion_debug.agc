@@ -178,6 +178,98 @@ function ExplosionDebugTraceHit(E ref as TExplosion,Kind as integer,Id as intege
     CloseFile(FileID)
 endfunction
 
+// Reference for the former two-pass clipped explosion path.
+function ExplosionDebugClippedFlarakReference(E ref as TExplosion,F ref as TFlarak,W ref as TWorld)
+    local IX as integer
+    local IY as integer
+    local P as TPosition
+    local R as float
+    R = E.ObjectData.Radius
+    if FlarakAreaHits(F,W,E.ObjectData.Position.x,E.ObjectData.Position.y,R,R,TRUE) = FALSE then exitfunction FALSE
+    for IX = -23 to 23
+        P.x = F.WorldX+IX*2
+        for IY = -28 to 20
+            P.y = F.WorldY+IY*2
+            if FlarakPointHits(F,W,P.x,P.y)
+                if ExplosionPointHits(E,P) then exitfunction TRUE
+            endif
+        next IY
+    next IX
+endfunction FALSE
+
+function ExplosionDebugClippedFlarakTest(Variant as integer)
+    local E as TExplosion
+    local F as TFlarak
+    local W as TWorld
+    local FrameIndex as integer
+    local AngleIndex as integer
+    local CaseIndex as integer
+    local Expected as integer
+    local HitCount as integer
+    local MissCount as integer
+    F.Enabled = TRUE
+    F.Variant = Variant
+    F.WorldX = 123.25
+    F.WorldY = 80.5
+    F.FlakRiseStartMs = 1000
+    E.Profile.DamageMode = EXPLOSION_MODE_BOMB
+    E.LimitDamageBelowY = TRUE
+    E.DamageMaxY = F.WorldY
+    E.ImpactPlateLeftX = F.WorldX-10
+    E.ImpactPlateRightX = F.WorldX+10
+    for FrameIndex = 1 to 5
+        F.CurrentFrame = FrameIndex
+        for AngleIndex = 0 to 3
+            F.CurrentLauncherAngle = AngleIndex*45
+            F.NowMs = 1000+AngleIndex*250
+            for CaseIndex = 0 to 7
+                E.ObjectData.Position.x = F.WorldX
+                E.ObjectData.Position.y = F.WorldY
+                E.ObjectData.Radius = 30
+                select CaseIndex
+                    case 0
+                        E.ObjectData.Radius = 2
+                    endcase
+                    case 1
+                        E.ObjectData.Position.y = F.WorldY-18
+                        E.ObjectData.Radius = 1
+                    endcase
+                    case 2
+                        E.ObjectData.Position.x = F.WorldX-35
+                        E.ObjectData.Radius = 20
+                    endcase
+                    case 3
+                        E.ObjectData.Position.x = F.WorldX+35
+                        E.ObjectData.Radius = 20
+                    endcase
+                    case 4
+                        E.ObjectData.Position.y = F.WorldY+14
+                        E.ObjectData.Radius = 2
+                    endcase
+                    case 5
+                        E.ObjectData.Position.x = F.WorldX+14
+                        E.ObjectData.Position.y = F.WorldY-4
+                        E.ObjectData.Radius = 10
+                    endcase
+                    case 6
+                        E.ObjectData.Position.x = F.WorldX+100
+                    endcase
+                endselect
+                Expected = ExplosionDebugClippedFlarakReference(E,F,W)
+                if ExplosionFlarakHits(E,F,W) <> Expected then exitfunction FALSE
+                if Expected = TRUE
+                    HitCount = HitCount+1
+                else
+                    MissCount = MissCount+1
+                endif
+            next CaseIndex
+        next AngleIndex
+    next FrameIndex
+    if HitCount = 0 or MissCount = 0 then exitfunction FALSE
+    F.Destroyed = TRUE
+    if ExplosionFlarakHits(E,F,W) then exitfunction FALSE
+endfunction TRUE
+
 // Local synthetic geometry and histories; no live HP or explosion insertion.
 function ExplosionDebugRunSelfTests()
     local E as TExplosion
@@ -251,7 +343,9 @@ function ExplosionDebugRunSelfTests()
     if ExplosionWaveShape(E,A,A,0) then Passed = Passed+1
     ExplosionPreviousPose = Saved
     ExplosionDebugTesting = FALSE
-    ExplosionDebugSummary = Str(Passed)+"/18"
+    if ExplosionDebugClippedFlarakTest(FLARAK_VARIANT_ROCKET) then Passed = Passed+1
+    if ExplosionDebugClippedFlarakTest(FLARAK_VARIANT_FLAK) then Passed = Passed+1
+    ExplosionDebugSummary = Str(Passed)+"/20"
 endfunction
 
 
@@ -681,7 +775,7 @@ function ExplosionDebugDrawResults()
     else
         SetTextString(ExplosionDebugResultText,"B03: "+ExplosionDebugSummary+" | B03e: "+CollisionDebugSummary)
     endif
-    if ExplosionDebugSummary = "18/18" and CollisionDebugSummary = "67/67"
+    if ExplosionDebugSummary = "20/20" and CollisionDebugSummary = "67/67"
         SetTextColor(ExplosionDebugResultText,100,255,100,255)
     else
         SetTextColor(ExplosionDebugResultText,255,255,255,255)
