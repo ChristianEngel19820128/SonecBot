@@ -162,5 +162,51 @@ endfunction Value
 //
 //--------------------------------------------------------------------
 
+// Shared target-relative 2px raster window. Keep integer indices so the
+// original sample coordinates (Origin+Index*2) never change.
+type TRasterAxisWindow2
+    FirstIndex as integer
+    LastIndex as integer
+endtype
 
-
+function RasterClipAxis2(Window ref as TRasterAxisWindow2,Origin as float,Lower as float,Upper as float)
+    local Lo as integer
+    local Hi as integer
+    local MidIndex as integer
+    local Point as float
+    if Window.FirstIndex > Window.LastIndex then exitfunction
+    // Invalid/uncertain inputs: leave the original raster intact.
+    if Lower <= Upper
+        Point = Origin+Window.FirstIndex*2
+        if Point < Lower
+            Lo = Window.FirstIndex
+            Hi = Window.LastIndex+1
+            while Lo < Hi
+                MidIndex = Lo+Floor((Hi-Lo)/2.0)
+                Point = Origin+MidIndex*2
+                if Point < Lower
+                    Lo = MidIndex+1
+                else
+                    Hi = MidIndex
+                endif
+            endwhile
+            Window.FirstIndex = Lo
+        endif
+        if Window.FirstIndex > Window.LastIndex then exitfunction
+        Point = Origin+Window.LastIndex*2
+        if Point > Upper
+            Lo = Window.FirstIndex
+            Hi = Window.LastIndex+1
+            while Lo < Hi
+                MidIndex = Lo+Floor((Hi-Lo)/2.0)
+                Point = Origin+MidIndex*2
+                if Point <= Upper
+                    Lo = MidIndex+1
+                else
+                    Hi = MidIndex
+                endif
+            endwhile
+            Window.LastIndex = Lo-1
+        endif
+    endif
+endfunction

@@ -334,6 +334,112 @@ function ExplosionDebugAdaptiveFlarakTest(Variant as integer)
 endfunction TRUE
 
 // Local synthetic geometry and histories; no live HP or explosion insertion.
+// Compare the shared axis window with exact enumeration, including
+// tangent endpoints, fractional coordinates and empty windows.
+function ExplosionDebugRasterWindowTest()
+    local W as TRasterAxisWindow2
+    local Origin as float
+    local Lower as float
+    local Upper as float
+    local P as float
+    local i as integer
+    local j as integer
+    local k as integer
+    local Expected as integer
+    local Actual as integer
+    for i = 0 to 4
+        Origin = 123.25+i*0.125
+        if i = 3 then Origin = 999999.5
+        if i = 4 then Origin = -999999.5
+        for j = -35 to 35
+            Lower = Origin+j
+            Upper = Lower+Abs(j)*0.25
+            W.FirstIndex = -23
+            W.LastIndex = 23
+            RasterClipAxis2(W,Origin,Lower,Upper)
+            for k = -23 to 23
+                P = Origin+k*2
+                Expected = FALSE
+                if P >= Lower and P <= Upper then Expected = TRUE
+                Actual = FALSE
+                if k >= W.FirstIndex and k <= W.LastIndex then Actual = TRUE
+                if Expected <> Actual then exitfunction FALSE
+            next k
+        next j
+    next i
+endfunction TRUE
+
+function ExplosionDebugWindowFlarakTest(Variant as integer)
+    local E as TExplosion
+    local F as TFlarak
+    local W as TWorld
+    local PoseIndex as integer
+    local CaseIndex as integer
+    local ModeIndex as integer
+    local Expected as integer
+    local Hits as integer
+    local Misses as integer
+    F.Enabled = TRUE
+    F.Variant = Variant
+    F.FlakRiseStartMs = 1000
+    for PoseIndex = 0 to 5
+        F.WorldX = 123.25
+        F.WorldY = -80.5
+        if PoseIndex = 4 then F.WorldX = 999990.25
+        if PoseIndex = 5 then F.WorldX = 1000010.25
+        F.CurrentFrame = 5
+        if PoseIndex = 0 then F.CurrentFrame = 2
+        if PoseIndex = 1 then F.CurrentFrame = 4
+        F.CurrentLauncherAngle = PoseIndex*37
+        F.NowMs = 1000+PoseIndex*100
+        E.DamageMaxY = F.WorldY-4
+        E.ImpactPlateLeftX = F.WorldX-18
+        E.ImpactPlateRightX = F.WorldX+18
+        for ModeIndex = 0 to 1
+            E.LimitDamageBelowY = ModeIndex
+            E.Profile.DamageMode = EXPLOSION_MODE_AREA
+            if ModeIndex = 1 then E.Profile.DamageMode = EXPLOSION_MODE_BOMB
+            for CaseIndex = 0 to 15
+                E.ObjectData.Position.x = F.WorldX+(CaseIndex-8)*4
+                E.ObjectData.Position.y = F.WorldY+(CaseIndex-8)*1.5
+                E.ObjectData.Radius = 2+CaseIndex*0.5
+                if CaseIndex = 0
+                    E.ObjectData.Position.x = F.WorldX
+                    E.ObjectData.Position.y = F.WorldY+14
+                    E.ObjectData.Radius = 0.25
+                endif
+                if CaseIndex = 1
+                    E.ObjectData.Position.x = F.WorldX+1
+                    E.ObjectData.Position.y = F.WorldY+1
+                    E.ObjectData.Radius = 1
+                endif
+                if CaseIndex = 2
+                    E.ObjectData.Position.x = F.WorldX+40
+                    E.ObjectData.Position.y = F.WorldY
+                    E.ObjectData.Radius = 10
+                endif
+                if CaseIndex = 3
+                    E.ObjectData.Position.x = F.WorldX
+                    E.ObjectData.Position.y = F.WorldY-4
+                    E.ObjectData.Radius = 50
+                endif
+                if ModeIndex = 1
+                    Expected = ExplosionDebugClippedFlarakReference(E,F,W)
+                else
+                    Expected = FlarakAreaHits(F,W,E.ObjectData.Position.x,E.ObjectData.Position.y,E.ObjectData.Radius,E.ObjectData.Radius,TRUE)
+                endif
+                if ExplosionFlarakHits(E,F,W) <> Expected then exitfunction FALSE
+                if Expected = TRUE
+                    Hits = Hits+1
+                else
+                    Misses = Misses+1
+                endif
+            next CaseIndex
+        next ModeIndex
+    next PoseIndex
+    if Hits = 0 or Misses = 0 then exitfunction FALSE
+endfunction TRUE
+
 function ExplosionDebugRunSelfTests()
     local E as TExplosion
     local A as TPosition
@@ -410,7 +516,10 @@ function ExplosionDebugRunSelfTests()
     if ExplosionDebugClippedFlarakTest(FLARAK_VARIANT_FLAK) then Passed = Passed+1
     if ExplosionDebugAdaptiveFlarakTest(FLARAK_VARIANT_ROCKET) then Passed = Passed+1
     if ExplosionDebugAdaptiveFlarakTest(FLARAK_VARIANT_FLAK) then Passed = Passed+1
-    ExplosionDebugSummary = Str(Passed)+"/22"
+    if ExplosionDebugRasterWindowTest() then Passed = Passed+1
+    if ExplosionDebugWindowFlarakTest(FLARAK_VARIANT_ROCKET) then Passed = Passed+1
+    if ExplosionDebugWindowFlarakTest(FLARAK_VARIANT_FLAK) then Passed = Passed+1
+    ExplosionDebugSummary = Str(Passed)+"/25"
 endfunction
 
 
@@ -1121,7 +1230,7 @@ function ExplosionDebugDrawResults()
     else
         SetTextString(ExplosionDebugResultText,"B03: "+ExplosionDebugSummary+" | B03e: "+CollisionDebugSummary)
     endif
-    if ExplosionDebugSummary = "22/22" and CollisionDebugSummary = "70/70"
+    if ExplosionDebugSummary = "25/25" and CollisionDebugSummary = "70/70"
         SetTextColor(ExplosionDebugResultText,100,255,100,255)
     else
         SetTextColor(ExplosionDebugResultText,255,255,255,255)

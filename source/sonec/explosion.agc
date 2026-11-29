@@ -1147,6 +1147,11 @@ function ExplosionAreaFlarakHits(E ref as TExplosion,F ref as TFlarak)
     local StartIY as integer
     local LastGridX as integer
     local LastGridY as integer
+    local BaseIX as integer
+    local BaseIY as integer
+    local XWindow as TRasterAxisWindow2
+    local YWindow as TRasterAxisWindow2
+    local ClipRadius as float
     local MinIX as integer
     local MaxIX as integer
     local MinIY as integer
@@ -1192,14 +1197,40 @@ function ExplosionAreaFlarakHits(E ref as TExplosion,F ref as TFlarak)
             MaxIY = 8
         endif
     endif
+    BaseIX = MinIX
+    BaseIY = MinIY
+    XWindow.FirstIndex = MinIX
+    XWindow.LastIndex = MaxIX
+    YWindow.FirstIndex = MinIY
+    YWindow.LastIndex = MaxIY
+    // Area uses the exact old AABB. Clipped explosions also need the
+    // independent CalcRadius witness; allow a conservative 2px margin
+    // for its sqrt/power rounding. Outside the bounded coordinate regime,
+    // leave that path's original window unchanged.
+    if E.LimitDamageBelowY = FALSE
+        RasterClipAxis2(XWindow,F.WorldX,CX-R,CX+R)
+        RasterClipAxis2(YWindow,F.WorldY,CY-R,CY+R)
+    else
+        if Abs(F.WorldX) < 1000000 and Abs(F.WorldY) < 1000000 and Abs(CX) < 1000000 and Abs(CY) < 1000000 and R < 1000000
+            ClipRadius = R+2.0
+            RasterClipAxis2(XWindow,F.WorldX,CX-ClipRadius,CX+ClipRadius)
+            RasterClipAxis2(YWindow,F.WorldY,CY-ClipRadius,CY+ClipRadius)
+        endif
+    endif
+    MinIX = XWindow.FirstIndex
+    MaxIX = XWindow.LastIndex
+    MinIY = YWindow.FirstIndex
+    MaxIY = YWindow.LastIndex
+    if MinIX > MaxIX or MinIY > MaxIY then exitfunction FALSE
     // Four disjoint 4px sublattices exactly partition the old 2px raster.
     // First try the coarse grid. A miss is never final until all remaining
     // points have been checked. Keep independent witnesses across passes.
     for PassIndex = 0 to 3
         OffsetX = floor(PassIndex/2.0)
         OffsetY = PassIndex-OffsetX*2
-        StartIX = MinIX+OffsetX
-        StartIY = MinIY+OffsetY
+        // Retain the old coarse-grid parity after clipping the window.
+        StartIX = BaseIX+OffsetX+2*Ceil((MinIX-BaseIX-OffsetX)/2.0)
+        StartIY = BaseIY+OffsetY+2*Ceil((MinIY-BaseIY-OffsetY)/2.0)
         LastGridX = floor((MaxIX-StartIX)/2.0)
         LastGridY = floor((MaxIY-StartIY)/2.0)
         for GridX = 0 to LastGridX
