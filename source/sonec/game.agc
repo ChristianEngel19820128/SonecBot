@@ -337,6 +337,7 @@ function GameDo(Game ref as TGame,Now as integer)
 	endif
 	CloudMoveAll(Game.CloudList,Game.World,Now)
 	SonecDamageBegin(Now)
+    CollisionCaptureBoxes(Game,Now)
 	SonecMove(Game.Sonec,Game.ChestList,Game.World,Game.Screen,Now)
 	
 	

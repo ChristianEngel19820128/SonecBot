@@ -598,19 +598,8 @@ function BomberCollideWeapons(Bomber ref as TBomber,Game ref as TGame,Now as int
     // MG: swept segment versus enlarged body rectangle.
     for i = 0 to Game.BulletList.Bullet.Length
         if Bomber.Enabled = TRUE and Game.BulletList.Bullet[i].Enabled = TRUE and Game.BulletList.Bullet[i].CollisionData.CollisionType = TYPEPLAYERONE
-            Dx = Game.BulletList.Bullet[i].ObjectData.Position.x-Game.BulletList.Bullet[i].PreviousPosition.x
-            Dy = Game.BulletList.Bullet[i].ObjectData.Position.y-Game.BulletList.Bullet[i].PreviousPosition.y
-            LengthSq = Dx*Dx+Dy*Dy
-            Fraction = 0
-            if LengthSq > 0
-                Fraction = ((Bomber.Position.x-Game.BulletList.Bullet[i].PreviousPosition.x)*Dx+(Bomber.Position.y-Game.BulletList.Bullet[i].PreviousPosition.y)*Dy)/LengthSq
-                if Fraction < 0 then Fraction = 0
-                if Fraction > 1 then Fraction = 1
-            endif
-            NearX = Game.BulletList.Bullet[i].PreviousPosition.x+Fraction*Dx
-            NearY = Game.BulletList.Bullet[i].PreviousPosition.y+Fraction*Dy
-            Radius = Game.BulletList.Bullet[i].ObjectData.Radius
-            if NearX >= MinPos.x-Radius and NearX <= MaxPos.x+Radius and NearY >= MinPos.y-Radius and NearY <= MaxPos.y+Radius
+            Fraction = CollisionBulletBoxEntry(Game.BulletList.Bullet[i],MinPos,MaxPos,DAMAGE_OBJECT_BOMBER,Bomber.FlameTargetId,0)
+            if Fraction >= 0
                 BomberTakeDamage(Bomber,Game,Game.BulletList.Bullet[i].BulletData.Damage,Now,Game.BulletList.Bullet[i].BulletData.DamageOrigin)
                 BulletDelete(Game.BulletList,i)
             endif

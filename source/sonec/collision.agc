@@ -265,3 +265,164 @@ function CollisionTargetAtEntry(B0 as TPosition,B1 as TPosition,BT0 as integer,B
     local P as TPosition
     P = CollisionPositionAtTime(B0,B1,BT0,BT1,AT0+(AT1-AT0)*Entry)
 endfunction P
+
+
+// Frame-start geometry, keyed by stable identity rather than recycled slots.
+global ProjectileBoxPose as TProjectileBoxPose[-1]
+global ProjectileBoxStartMs as integer
+global ProjectileBoxEndMs as integer
+#constant PROJECTILE_TARGET_PLATE 1000
+
+function CollisionBoxPoseSave(Kind as integer,Id as integer,Zone as integer,A as TPosition,B as TPosition)
+    local P as TProjectileBoxPose
+    P.Kind = Kind
+    P.TargetId = Id
+    P.Zone = Zone
+    P.MinPos = A
+    P.MaxPos = B
+    ProjectileBoxPose.Insert(P)
+endfunction
+
+function CollisionCaptureBoxes(Game ref as TGame,Now as integer)
+    local k as integer
+    local A as TPosition
+    local B as TPosition
+    ProjectileBoxPose.Length = -1
+    ProjectileBoxStartMs = SonecDamageFrameStartMs
+    ProjectileBoxEndMs = Now
+    for k = 0 to Game.OrbList.Orb.Length
+        if Game.OrbList.Orb[k].Enabled = TRUE then CollisionBoxPoseSave(DAMAGE_OBJECT_ORB,Game.OrbList.Orb[k].FlameTargetId,0,Game.OrbList.Orb[k].CollisionData.Position1,Game.OrbList.Orb[k].CollisionData.Position2)
+    next k
+    for k = 0 to Game.ChestList.Chest.Length
+        if Game.ChestList.Chest[k].Enabled = TRUE then CollisionBoxPoseSave(DAMAGE_OBJECT_CHEST,Game.ChestList.Chest[k].FlameTargetId,0,Game.ChestList.Chest[k].CollisionData.Position1,Game.ChestList.Chest[k].CollisionData.Position2)
+    next k
+    for k = 0 to Game.PlateList.Plate.Length
+        if Game.PlateList.Plate[k].Enabled = TRUE then CollisionBoxPoseSave(PROJECTILE_TARGET_PLATE,Game.PlateList.Plate[k].WeaponDepthId,0,Game.PlateList.Plate[k].CollisionData.Position1,Game.PlateList.Plate[k].CollisionData.Position2)
+    next k
+    for k = 0 to Game.WalkerList.Walker.Length
+        if Game.WalkerList.Walker[k].Enabled = TRUE then CollisionBoxPoseSave(DAMAGE_OBJECT_WALKER,Game.WalkerList.Walker[k].FlameTargetId,0,Game.WalkerList.Walker[k].WalkerCollisionData.Tower.Position1,Game.WalkerList.Walker[k].WalkerCollisionData.Tower.Position2)
+    next k
+    if Game.Drone.Enabled = TRUE
+        A.x = Game.Drone.Position.x-23
+        A.y = Game.Drone.Position.y-15
+        B.x = Game.Drone.Position.x+23
+        B.y = Game.Drone.Position.y+15
+        CollisionBoxPoseSave(DAMAGE_OBJECT_DRONE,Game.Drone.FlameTargetId,0,A,B)
+    endif
+    if Game.Bomber.Enabled = TRUE
+        A.x = Game.Bomber.Position.x-BOMBER_HIT_HALF_WIDTH
+        A.y = Game.Bomber.Position.y-BOMBER_HIT_HALF_HEIGHT
+        B.x = Game.Bomber.Position.x+BOMBER_HIT_HALF_WIDTH
+        B.y = Game.Bomber.Position.y+BOMBER_HIT_HALF_HEIGHT
+        CollisionBoxPoseSave(DAMAGE_OBJECT_BOMBER,Game.Bomber.FlameTargetId,0,A,B)
+    endif
+    for k = 0 to JumppodList.Length
+        if JumppodList[k].Enabled = TRUE
+            CollisionBoxPoseSave(DAMAGE_OBJECT_JUMPPOD,JumppodList[k].FlameTargetId,0,JumppodList[k].Lower.CollisionData.Position1,JumppodList[k].Lower.CollisionData.Position2)
+            CollisionBoxPoseSave(DAMAGE_OBJECT_JUMPPOD,JumppodList[k].FlameTargetId,1,JumppodList[k].Upper.CollisionData.Position1,JumppodList[k].Upper.CollisionData.Position2)
+        endif
+    next k
+endfunction
+
+// Each moving AABB face is linear; intersect the four linear inequalities.
+function CollisionMovingBoxEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1 as integer,A as TPosition,B as TPosition,HW as float,HH as float,Kind as integer,Id as integer,Zone as integer,Contact ref as TProjectileContact)
+    local k as integer
+    local Slot as integer
+    local T0 as float
+    local T1 as float
+    local U0 as float
+    local U1 as float
+    local P as TPosition
+    local Q as TPosition
+    local L0 as TPosition
+    local L1 as TPosition
+    local H0 as TPosition
+    local H1 as TPosition
+    local G0 as float[3]
+    local G1 as float[3]
+    local Enter as float
+    local Leave as float
+    local V as float
+    local Entry as float
+    Slot = -1
+    for k = 0 to ProjectileBoxPose.Length
+        if ProjectileBoxPose[k].Kind = Kind and ProjectileBoxPose[k].TargetId = Id and ProjectileBoxPose[k].Zone = Zone
+            Slot = k
+            exit
+        endif
+    next k
+    T0 = ProjectileBoxStartMs
+    T1 = ProjectileBoxEndMs
+    if AT0 > T0 then T0 = AT0
+    if AT1 < T1 then T1 = AT1
+    // New targets are eligible only at their current pose/time.
+    if Slot < 0 then T0 = ProjectileBoxEndMs
+    if T1 < T0 then exitfunction -1.0
+    U0 = 1
+    U1 = 1
+    if AT1 > AT0
+        U0 = (T0-AT0)/(AT1-AT0)
+        U1 = (T1-AT0)/(AT1-AT0)
+    endif
+    P = CollisionPositionAt(A0,A1,U0)
+    Q = CollisionPositionAt(A0,A1,U1)
+    L0 = A
+    L1 = A
+    H0 = B
+    H1 = B
+    if Slot >= 0
+        L0 = CollisionPositionAtTime(ProjectileBoxPose[Slot].MinPos,A,ProjectileBoxStartMs,ProjectileBoxEndMs,T0)
+        L1 = CollisionPositionAtTime(ProjectileBoxPose[Slot].MinPos,A,ProjectileBoxStartMs,ProjectileBoxEndMs,T1)
+        H0 = CollisionPositionAtTime(ProjectileBoxPose[Slot].MaxPos,B,ProjectileBoxStartMs,ProjectileBoxEndMs,T0)
+        H1 = CollisionPositionAtTime(ProjectileBoxPose[Slot].MaxPos,B,ProjectileBoxStartMs,ProjectileBoxEndMs,T1)
+    endif
+    G0[0] = P.x-L0.x+HW
+    G1[0] = Q.x-L1.x+HW
+    G0[1] = H0.x-P.x+HW
+    G1[1] = H1.x-Q.x+HW
+    G0[2] = P.y-L0.y+HH
+    G1[2] = Q.y-L1.y+HH
+    G0[3] = H0.y-P.y+HH
+    G1[3] = H1.y-Q.y+HH
+    Enter = 0
+    Leave = 1
+    for k = 0 to 3
+        if G0[k] < 0 and G1[k] < 0 then exitfunction -1.0
+        if G0[k] < 0
+            V = -G0[k]/(G1[k]-G0[k])
+            if V > Enter then Enter = V
+        endif
+        if G1[k] < 0
+            V = G0[k]/(G0[k]-G1[k])
+            if V < Leave then Leave = V
+        endif
+    next k
+    if Enter > Leave then exitfunction -1.0
+    Entry = U0+(U1-U0)*Enter
+    Contact.Fraction = Entry
+    Contact.TimeMs = T0+(T1-T0)*Enter
+    Contact.ProjectilePosition = CollisionPositionAt(P,Q,Enter)
+    L0 = CollisionPositionAt(L0,L1,Enter)
+    H0 = CollisionPositionAt(H0,H1,Enter)
+    Contact.TargetPosition.x = (L0.x+H0.x)*0.5
+    Contact.TargetPosition.y = (L0.y+H0.y)*0.5
+    Contact.ContactPosition = Contact.ProjectilePosition
+    if Contact.ContactPosition.x < L0.x then Contact.ContactPosition.x = L0.x
+    if Contact.ContactPosition.x > H0.x then Contact.ContactPosition.x = H0.x
+    if Contact.ContactPosition.y < L0.y then Contact.ContactPosition.y = L0.y
+    if Contact.ContactPosition.y > H0.y then Contact.ContactPosition.y = H0.y
+endfunction Entry
+
+function CollisionBulletBoxEntry(Bullet ref as TBullet,A as TPosition,B as TPosition,Kind as integer,Id as integer,Zone as integer)
+    local Contact as TProjectileContact
+    local Entry as float
+    local StartMs as integer
+    StartMs = Bullet.SonecSweepStartMs
+    if Bullet.SonecSweepReady = FALSE and StartMs < SonecDamageFrameStartMs then StartMs = SonecDamageFrameStartMs
+    Entry = CollisionMovingBoxEntry(Bullet.PreviousPosition,Bullet.ObjectData.Position,StartMs,Bullet.SonecSweepEndMs,A,B,Bullet.ObjectData.Radius,Bullet.ObjectData.Radius,Kind,Id,Zone,Contact)
+endfunction Entry
+
+function CollisionGrenadeBoxEntry(Grenade ref as TGrenade,A as TPosition,B as TPosition,Kind as integer,Id as integer,Zone as integer,Contact ref as TProjectileContact)
+    local Entry as float
+    Entry = CollisionMovingBoxEntry(Grenade.PreviousPosition,Grenade.ObjectData.Position,Grenade.SweepStartMs,Grenade.SweepEndMs,A,B,Grenade.ObjectData.Size.Height*0.5,Grenade.ObjectData.Size.Width*0.5,Kind,Id,Zone,Contact)
+endfunction Entry

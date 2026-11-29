@@ -429,8 +429,8 @@ endfunction
 function JumppodBulletEntry(Bullet ref as TBullet,Pod ref as TJumppod)
     local Entry as float
     local Other as float
-    Entry = BulletBoxSweepEntry(Bullet,Pod.Lower.CollisionData.Position1,Pod.Lower.CollisionData.Position2)
-    Other = BulletBoxSweepEntry(Bullet,Pod.Upper.CollisionData.Position1,Pod.Upper.CollisionData.Position2)
+    Entry = CollisionBulletBoxEntry(Bullet,Pod.Lower.CollisionData.Position1,Pod.Lower.CollisionData.Position2,DAMAGE_OBJECT_JUMPPOD,Pod.FlameTargetId,0)
+    Other = CollisionBulletBoxEntry(Bullet,Pod.Upper.CollisionData.Position1,Pod.Upper.CollisionData.Position2,DAMAGE_OBJECT_JUMPPOD,Pod.FlameTargetId,1)
     if Other >= 0 and (Entry < 0 or Other < Entry) then Entry = Other
 endfunction Entry
 

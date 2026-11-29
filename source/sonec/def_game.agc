@@ -312,6 +312,14 @@ type TProtoMine
 	AnimMine as TProtoData
 endtype
 	
+type TProjectileBoxPose
+    Kind as integer
+    TargetId as integer
+    Zone as integer
+    MinPos as TPosition
+    MaxPos as TPosition
+endtype
+
 type TProjectileContact
     Fraction as float
     TimeMs as float

@@ -434,7 +434,7 @@ function BulletCollidePlayerTargets(BulletList ref as TBulletList,OrbList ref as
 
             for k = 0 to OrbList.Orb.Length
                 if OrbList.Orb[k].Enabled = TRUE
-                    Entry = BulletBoxSweepEntry(BulletList.Bullet[i],OrbList.Orb[k].CollisionData.Position1,OrbList.Orb[k].CollisionData.Position2)
+                    Entry = CollisionBulletBoxEntry(BulletList.Bullet[i],OrbList.Orb[k].CollisionData.Position1,OrbList.Orb[k].CollisionData.Position2,DAMAGE_OBJECT_ORB,OrbList.Orb[k].FlameTargetId,0)
                     if Entry >= 0 and Entry < BestEntry
                         BestEntry = Entry
                         BestType = 1
@@ -445,7 +445,7 @@ function BulletCollidePlayerTargets(BulletList ref as TBulletList,OrbList ref as
 
             for k = 0 to WalkerList.Walker.Length
                 if WalkerList.Walker[k].Enabled = TRUE and WeaponDepthAllows(BulletList.Bullet[i].WeaponDepth,Game.PlateList,WalkerList.Walker[k].PlateIndex,FALSE) = TRUE
-                    Entry = BulletBoxSweepEntry(BulletList.Bullet[i],WalkerList.Walker[k].WalkerCollisionData.Tower.Position1,WalkerList.Walker[k].WalkerCollisionData.Tower.Position2)
+                    Entry = CollisionBulletBoxEntry(BulletList.Bullet[i],WalkerList.Walker[k].WalkerCollisionData.Tower.Position1,WalkerList.Walker[k].WalkerCollisionData.Tower.Position2,DAMAGE_OBJECT_WALKER,WalkerList.Walker[k].FlameTargetId,0)
                     if Entry >= 0 and Entry < BestEntry
                         BestEntry = Entry
                         BestType = 2
@@ -478,7 +478,7 @@ function BulletCollidePlayerTargets(BulletList ref as TBulletList,OrbList ref as
 
             for k = 0 to ChestList.Chest.Length
                 if ChestList.Chest[k].Enabled = TRUE and WeaponDepthAllows(BulletList.Bullet[i].WeaponDepth,Game.PlateList,ChestList.Chest[k].CollisionData.Index,ChestList.Chest[k].IsBackground) = TRUE
-                    Entry = BulletBoxSweepEntry(BulletList.Bullet[i],ChestList.Chest[k].CollisionData.Position1,ChestList.Chest[k].CollisionData.Position2)
+                    Entry = CollisionBulletBoxEntry(BulletList.Bullet[i],ChestList.Chest[k].CollisionData.Position1,ChestList.Chest[k].CollisionData.Position2,DAMAGE_OBJECT_CHEST,ChestList.Chest[k].FlameTargetId,0)
                     if Entry >= 0 and Entry < BestEntry
                         BestEntry = Entry
                         BestType = 5
@@ -493,7 +493,7 @@ function BulletCollidePlayerTargets(BulletList ref as TBulletList,OrbList ref as
                 DroneMin.y = Drone.Position.y-15
                 DroneMax.x = Drone.Position.x+23
                 DroneMax.y = Drone.Position.y+15
-                Entry = BulletBoxSweepEntry(BulletList.Bullet[i],DroneMin,DroneMax)
+                Entry = CollisionBulletBoxEntry(BulletList.Bullet[i],DroneMin,DroneMax,DAMAGE_OBJECT_DRONE,Drone.FlameTargetId,0)
                 if Entry >= 0 and Entry < BestEntry
                     BestEntry = Entry
                     BestType = 6
@@ -645,7 +645,7 @@ function BulletCollideChest(BulletList ref as TBulletList,ChestList ref as TChes
 		if BulletList.Bullet[i].Enabled = TRUE
 			for k = 0 to ChestList.Chest.Length
 				if ChestList.Chest[k].Enabled = TRUE and WeaponDepthAllows(BulletList.Bullet[i].WeaponDepth,PlateList,ChestList.Chest[k].CollisionData.Index,ChestList.Chest[k].IsBackground) = TRUE
-					if BoxInBox(BulletList.Bullet[i].CollisionData.Position1,BulletList.Bullet[i].CollisionData.Position2,ChestList.Chest[k].CollisionData.Position1,ChestList.Chest[k].CollisionData.Position2)
+					if BulletList.Bullet[i].Enabled = TRUE and CollisionBulletBoxEntry(BulletList.Bullet[i],ChestList.Chest[k].CollisionData.Position1,ChestList.Chest[k].CollisionData.Position2,DAMAGE_OBJECT_CHEST,ChestList.Chest[k].FlameTargetId,0) >= 0
 						DamageApplyDelayedHealth(ChestList.Chest[k].Health,BulletList.Bullet[i].BulletData.Damage,BulletList.Bullet[i].BulletData.DamageOrigin,DAMAGE_OBJECT_CHEST,ChestList.Chest[k].FlameTargetId)
 						BulletDelete(BulletList,i)
 						ColorSet(ChestList.Chest[k].SpriteData.Color,255,0,0,255)

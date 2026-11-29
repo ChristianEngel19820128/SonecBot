@@ -211,6 +211,8 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
     local MaxPos as TPosition
     local Impact as TPosition
     local Contact as TProjectileContact
+    local BestContact as TProjectileContact
+    local BoxContact as integer
     for i = 0 to Game.GrenadeList.Grenade.Length
         if Game.GrenadeList.Grenade[i].Enabled = TRUE
             BestEntry = 2
@@ -250,9 +252,10 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
             next k
             for k = 0 to Game.OrbList.Orb.Length
                 if Game.OrbList.Orb[k].Enabled = TRUE
-                    Entry = GrenadeBoxEntry(Game.GrenadeList.Grenade[i],Game.OrbList.Orb[k].CollisionData.Position1,Game.OrbList.Orb[k].CollisionData.Position2)
+                    Entry = CollisionGrenadeBoxEntry(Game.GrenadeList.Grenade[i],Game.OrbList.Orb[k].CollisionData.Position1,Game.OrbList.Orb[k].CollisionData.Position2,DAMAGE_OBJECT_ORB,Game.OrbList.Orb[k].FlameTargetId,0,Contact)
                     if Entry >= 0 and Entry < BestEntry
                         BestEntry = Entry
+                        BestContact = Contact
                         BestType = 4
                         BestIndex = k
                     endif
@@ -280,9 +283,10 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
             next k
             for k = 0 to Game.ChestList.Chest.Length
                 if Game.ChestList.Chest[k].Enabled = TRUE and WeaponDepthAllows(Game.GrenadeList.Grenade[i].WeaponDepth,Game.PlateList,Game.ChestList.Chest[k].CollisionData.Index,Game.ChestList.Chest[k].IsBackground) = TRUE
-                    Entry = GrenadeBoxEntry(Game.GrenadeList.Grenade[i],Game.ChestList.Chest[k].CollisionData.Position1,Game.ChestList.Chest[k].CollisionData.Position2)
+                    Entry = CollisionGrenadeBoxEntry(Game.GrenadeList.Grenade[i],Game.ChestList.Chest[k].CollisionData.Position1,Game.ChestList.Chest[k].CollisionData.Position2,DAMAGE_OBJECT_CHEST,Game.ChestList.Chest[k].FlameTargetId,0,Contact)
                     if Entry >= 0 and Entry < BestEntry
                         BestEntry = Entry
+                        BestContact = Contact
                         BestType = 7
                         BestIndex = k
                     endif
@@ -290,9 +294,10 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
             next k
             for k = 0 to Game.WalkerList.Walker.Length
                 if Game.WalkerList.Walker[k].Enabled = TRUE and WeaponDepthAllows(Game.GrenadeList.Grenade[i].WeaponDepth,Game.PlateList,Game.WalkerList.Walker[k].PlateIndex,FALSE) = TRUE
-                    Entry = GrenadeBoxEntry(Game.GrenadeList.Grenade[i],Game.WalkerList.Walker[k].WalkerCollisionData.Tower.Position1,Game.WalkerList.Walker[k].WalkerCollisionData.Tower.Position2)
+                    Entry = CollisionGrenadeBoxEntry(Game.GrenadeList.Grenade[i],Game.WalkerList.Walker[k].WalkerCollisionData.Tower.Position1,Game.WalkerList.Walker[k].WalkerCollisionData.Tower.Position2,DAMAGE_OBJECT_WALKER,Game.WalkerList.Walker[k].FlameTargetId,0,Contact)
                     if Entry >= 0 and Entry < BestEntry
                         BestEntry = Entry
+                        BestContact = Contact
                         BestType = 8
                         BestIndex = k
                     endif
@@ -303,9 +308,10 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
                 MinPos.y = Game.Drone.Position.y-15
                 MaxPos.x = Game.Drone.Position.x+23
                 MaxPos.y = Game.Drone.Position.y+15
-                Entry = GrenadeBoxEntry(Game.GrenadeList.Grenade[i],MinPos,MaxPos)
+                Entry = CollisionGrenadeBoxEntry(Game.GrenadeList.Grenade[i],MinPos,MaxPos,DAMAGE_OBJECT_DRONE,Game.Drone.FlameTargetId,0,Contact)
                 if Entry >= 0 and Entry < BestEntry
                     BestEntry = Entry
+                    BestContact = Contact
                     BestType = 9
                     BestIndex = -1
                 endif
@@ -322,15 +328,17 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
             next k
             for k = 0 to JumppodList.Length
                 if JumppodList[k].Enabled = TRUE and WeaponDepthAllows(Game.GrenadeList.Grenade[i].WeaponDepth,Game.PlateList,JumppodList[k].PlateIndex,FALSE) = TRUE
-                    Entry = GrenadeBoxEntry(Game.GrenadeList.Grenade[i],JumppodList[k].Lower.CollisionData.Position1,JumppodList[k].Lower.CollisionData.Position2)
+                    Entry = CollisionGrenadeBoxEntry(Game.GrenadeList.Grenade[i],JumppodList[k].Lower.CollisionData.Position1,JumppodList[k].Lower.CollisionData.Position2,DAMAGE_OBJECT_JUMPPOD,JumppodList[k].FlameTargetId,0,Contact)
                     if Entry >= 0 and Entry < BestEntry
                         BestEntry = Entry
+                        BestContact = Contact
                         BestType = 11
                         BestIndex = k
                     endif
-                    Entry = GrenadeBoxEntry(Game.GrenadeList.Grenade[i],JumppodList[k].Upper.CollisionData.Position1,JumppodList[k].Upper.CollisionData.Position2)
+                    Entry = CollisionGrenadeBoxEntry(Game.GrenadeList.Grenade[i],JumppodList[k].Upper.CollisionData.Position1,JumppodList[k].Upper.CollisionData.Position2,DAMAGE_OBJECT_JUMPPOD,JumppodList[k].FlameTargetId,1,Contact)
                     if Entry >= 0 and Entry < BestEntry
                         BestEntry = Entry
+                        BestContact = Contact
                         BestType = 11
                         BestIndex = k
                     endif
@@ -338,9 +346,10 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
             next k
             for k = 0 to Game.PlateList.Plate.Length
                 if Game.PlateList.Plate[k].Enabled = TRUE and WeaponDepthAllows(Game.GrenadeList.Grenade[i].WeaponDepth,Game.PlateList,k,FALSE) = TRUE
-                    Entry = GrenadeBoxEntry(Game.GrenadeList.Grenade[i],Game.PlateList.Plate[k].CollisionData.Position1,Game.PlateList.Plate[k].CollisionData.Position2)
+                    Entry = CollisionGrenadeBoxEntry(Game.GrenadeList.Grenade[i],Game.PlateList.Plate[k].CollisionData.Position1,Game.PlateList.Plate[k].CollisionData.Position2,PROJECTILE_TARGET_PLATE,Game.PlateList.Plate[k].WeaponDepthId,0,Contact)
                     if Entry >= 0 and Entry < BestEntry
                         BestEntry = Entry
+                        BestContact = Contact
                         BestType = 12
                         BestIndex = k
                     endif
@@ -351,15 +360,19 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
                 MinPos.y = Game.Bomber.Position.y-BOMBER_HIT_HALF_HEIGHT
                 MaxPos.x = Game.Bomber.Position.x+BOMBER_HIT_HALF_WIDTH
                 MaxPos.y = Game.Bomber.Position.y+BOMBER_HIT_HALF_HEIGHT
-                Entry = GrenadeBoxEntry(Game.GrenadeList.Grenade[i],MinPos,MaxPos)
+                Entry = CollisionGrenadeBoxEntry(Game.GrenadeList.Grenade[i],MinPos,MaxPos,DAMAGE_OBJECT_BOMBER,Game.Bomber.FlameTargetId,0,Contact)
                 if Entry >= 0 and Entry < BestEntry
                     BestEntry = Entry
+                    BestContact = Contact
                     BestType = 13
                     BestIndex = -1
                 endif
             endif
             if BestType > 0
                 Impact = CollisionPositionAt(Game.GrenadeList.Grenade[i].PreviousPosition,Game.GrenadeList.Grenade[i].ObjectData.Position,BestEntry)
+                BoxContact = FALSE
+                if BestType = 4 or BestType = 7 or BestType = 8 or BestType = 9 or BestType = 11 or BestType = 12 or BestType = 13 then BoxContact = TRUE
+                if BoxContact = TRUE then Impact = BestContact.ContactPosition
                 Damage = Game.GrenadeList.Grenade[i].BulletData.Damage
                 // Intercepted projectile and grenade each explode once.
                 // The common GrenadeDestroy call below uses the swept contact.
