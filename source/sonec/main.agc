@@ -308,7 +308,11 @@ repeat
                 if DiagnosticBaseLevel = 3
                     DiagnosticBaseSmokeCycle(Game,CurrentNow)
                 else
-                    if DiagnosticBaseLevel = 0 and DiagnosticStressLevel = 0 then DiagnosticGameplaySmokeCycle(Game,CurrentNow)
+                    if DiagnosticBaseLevel = 2
+                        DiagnosticBaseCloudBoundsCycle(Game,CurrentNow)
+                    else
+                        if DiagnosticBaseLevel = 0 and DiagnosticStressLevel = 0 then DiagnosticGameplaySmokeCycle(Game,CurrentNow)
+                    endif
                 endif
             endif
             if GetKeyPressed(KEY_1) = 1 and DiagnosticBaseLevel = 0 then FramePerfToggle()

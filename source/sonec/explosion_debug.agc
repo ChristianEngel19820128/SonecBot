@@ -2041,6 +2041,7 @@ function DiagnosticBaseResetRound()
 endfunction
 
 function DiagnosticBaseLeave()
+    CloudBoundsExperiment = FALSE
     SmokeExperimentClear()
     DiagnosticBaseLevel = 0
     RenderCloudHidden = DiagnosticBasePreviousCloud
@@ -2072,6 +2073,7 @@ function DiagnosticBaseCycle(Game ref as TGame,Now as integer)
         DiagnosticBasePreviousParticles = RenderParticlesHidden
         DiagnosticBasePreviousCull = RenderCloudCullDisabled
     endif
+    CloudBoundsExperiment = FALSE
     DiagnosticBaseLevel = DiagnosticBaseLevel+1
     if DiagnosticBaseLevel > 3
         DiagnosticBaseLeave()
@@ -2082,6 +2084,12 @@ function DiagnosticBaseCycle(Game ref as TGame,Now as integer)
         RenderPerfResetLayers()
         DiagnosticBaseRestart(Game,Now)
     endif
+endfunction
+
+function DiagnosticBaseCloudBoundsCycle(Game ref as TGame,Now as integer)
+    if DiagnosticBaseLevel <> 2 then exitfunction
+    CloudBoundsExperiment = 1-CloudBoundsExperiment
+    DiagnosticBaseRestart(Game,Now)
 endfunction
 
 function DiagnosticBaseSmokeCycle(Game ref as TGame,Now as integer)
@@ -2165,6 +2173,7 @@ function DiagnosticBasePrepare(Game ref as TGame,Now as integer)
             ColorSet(Game.CloudList.Cloud[CloudIndex].SpriteData.Color,230,230,230,20)
             Game.CloudList.Cloud[CloudIndex].ObjectData.Size.Width = GetImageWidth(Game.ProtoCloud.AnimCloud[AssetIndex].Image.ID)*ScaleValue
             Game.CloudList.Cloud[CloudIndex].ObjectData.Size.Height = GetImageHeight(Game.ProtoCloud.AnimCloud[AssetIndex].Image.ID)*ScaleValue
+            CloudCacheDeleteBounds(Game.CloudList.Cloud[CloudIndex])
             Game.CloudList.Cloud[CloudIndex].DrawRadius = Sqrt(Game.CloudList.Cloud[CloudIndex].ObjectData.Size.Width*Game.CloudList.Cloud[CloudIndex].ObjectData.Size.Width+Game.CloudList.Cloud[CloudIndex].ObjectData.Size.Height*Game.CloudList.Cloud[CloudIndex].ObjectData.Size.Height)*0.5+2.0
             Game.CloudList.Cloud[CloudIndex].ObjectData.MoveSpeedMax.x = 0.0025
             Game.CloudList.Cloud[CloudIndex].ObjectData.MoveSpeedMax.y = 0.0025
@@ -2293,7 +2302,10 @@ function DiagnosticNumberBankDraw()
         if DiagnosticBaseFailed = TRUE then StatusText = "setup FAILED"
         LabelText = "BASE "+Str(DiagnosticBaseLevel)+"/3 "+StatusText
         if DiagnosticBaseLevel = 1 then LabelText = LabelText+" | sky"
-        if DiagnosticBaseLevel = 2 then LabelText = LabelText+" | 30 clouds"
+        if DiagnosticBaseLevel = 2
+            LabelText = LabelText+" | 30 clouds | A reference bounds | K A/B"
+            if CloudBoundsExperiment = TRUE then LabelText = "BASE 2/3 "+StatusText+" | 30 clouds | B cached bounds | K A/B"
+        endif
         if DiagnosticBaseLevel = 3
             LabelText = LabelText+" | smoke original"
             if SmokeExperimentMode = 1 then LabelText = "BASE 3/3 "+StatusText+" | cloud exact"

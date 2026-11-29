@@ -933,6 +933,8 @@ type TProtoCloud
 endtype
 
 type TCloud
+	DeleteMarginX as float
+	DeleteMarginY as float
 	DrawRadius as float
 	Enabled as integer
 	CloudType as integer

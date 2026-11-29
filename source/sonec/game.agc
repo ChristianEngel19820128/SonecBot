@@ -355,7 +355,7 @@ function GameDo(Game ref as TGame,Now as integer)
     if FramePerfActive = TRUE then SimPerfMark(0)
 	
 	BackgroundDo(Game.Background,Game.World,Now)
-	if DiagnosticStressLevel = 0 and DiagnosticBaseLevel = 0 and CloudCountAll(Game.CloudList) < 50
+	if DiagnosticStressLevel = 0 and DiagnosticBaseLevel = 0 and CloudCountAll(Game.CloudList) < CLOUD_PRODUCTION_LIMIT
 		if random(0,10000) < 50
 			CloudCreate(Game.CloudList,Game.ProtoCloud,Game.World,Now)
 		endif

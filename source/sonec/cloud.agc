@@ -3,6 +3,10 @@
 // 
 //----------------------------------------------------------------------
 
+#constant CLOUD_PRODUCTION_LIMIT 30
+// V2-only A/B: normal gameplay retains the reference movement path.
+global CloudBoundsExperiment as integer
+
 function ProtoCloudLoad(ProtoCloud ref as TProtoCloud,File as TFilePath)
 	
 	local i as integer
@@ -35,7 +39,7 @@ function CloudInit(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud,Wor
 	CloudList.FirstFree = 0
 	
 	for i = 0 to random(1,35)
-		if random(0,100) < 75
+		if random(0,100) < 75 and CloudList.Cloud.Length < CLOUD_PRODUCTION_LIMIT-1
 			Position.x = random(0,World.Size.Width)-World.Size.Width*0.25
 			Position.y = random(0,World.Size.Height)
 			CloudAdd(CloudList,ProtoCloud,World,Position,Now)
@@ -47,6 +51,12 @@ endfunction
 //----------------------------------------------------------------------
 // 
 //----------------------------------------------------------------------
+
+// Preserve the reference double scaling in the deletion margins.
+function CloudCacheDeleteBounds(Cloud ref as TCloud)
+	Cloud.DeleteMarginX = Cloud.ObjectData.Size.Width*Cloud.SpriteData.Scale
+	Cloud.DeleteMarginY = Cloud.ObjectData.Size.Height*Cloud.SpriteData.Scale
+endfunction
 
 function CloudNew(Cloud ref as TCloud,ProtoCloud ref as TProtoCloud,World ref as TWorld,Position ref as TPosition,Now)
 	
@@ -77,6 +87,7 @@ function CloudNew(Cloud ref as TCloud,ProtoCloud ref as TProtoCloud,World ref as
 	
 	Cloud.ObjectData.Size.Width = GetImageWidth(ProtoCloud.AnimCloud[Cloud.CloudType].Image.ID)*Cloud.SpriteData.Scale
 	Cloud.ObjectData.Size.Height = GetImageHeight(ProtoCloud.AnimCloud[Cloud.CloudType].Image.ID)*Cloud.SpriteData.Scale
+	CloudCacheDeleteBounds(Cloud)
 	// Half diagonal encloses the centered sprite at every rotation.
 	Cloud.DrawRadius = sqrt(Cloud.ObjectData.Size.Width*Cloud.ObjectData.Size.Width+Cloud.ObjectData.Size.Height*Cloud.ObjectData.Size.Height)*0.5+2.0
 	
@@ -136,6 +147,8 @@ function CloudCreate(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud,W
 	local Cloud as TCloud
 	local Position as TPosition
 	local CloudType as integer
+	local Remaining as integer
+	local LastSpawn as integer
 	
 	Value = FALSE
 	
@@ -144,7 +157,10 @@ function CloudCreate(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud,W
 		Position.x = 0
 		Position.y = 0
 		
-		for k = 0 to random(1,5)
+		Remaining = CLOUD_PRODUCTION_LIMIT-CloudCountAll(CloudList)
+		LastSpawn = random(1,5)
+		if LastSpawn >= Remaining then LastSpawn = Remaining-1
+		for k = 0 to LastSpawn
 			
 			CloudAdd(CloudList,ProtoCloud,World,Position,Now)
 			Value = TRUE
@@ -234,6 +250,10 @@ endfunction
 function CloudMoveAll(CloudList ref as TCloudList,World ref as TWorld,Now as integer)
 
 	Local i as integer
+	if CloudBoundsExperiment = TRUE
+		CloudMoveAllCached(CloudList,World,Now)
+		exitfunction
+	endif
 	
 	for i = 0 to CloudList.Cloud.Length
 		if CloudList.Cloud[i].Enabled = TRUE
@@ -248,6 +268,33 @@ function CloudMoveAll(CloudList ref as TCloudList,World ref as TWorld,Now as int
 						CloudDelete(CloudList,i)
 					else
 						if CloudList.Cloud[i].ObjectData.Position.x < -CloudList.Cloud[i].ObjectData.Size.Width*CloudList.Cloud[i].SpriteData.Scale
+							CloudDelete(CloudList,i)
+						endif
+					endif
+				endif
+			endif
+		endif
+	next i
+	
+endfunction
+
+function CloudMoveAllCached(CloudList ref as TCloudList,World ref as TWorld,Now as integer)
+
+	Local i as integer
+	
+	for i = 0 to CloudList.Cloud.Length
+		if CloudList.Cloud[i].Enabled = TRUE
+			CloudMove(CloudList.Cloud[i],World,Now)
+			if CloudList.Cloud[i].ObjectData.Position.y > World.Size.Height+CloudList.Cloud[i].DeleteMarginY
+				CloudDelete(CloudList,i)
+			else
+				if CloudList.Cloud[i].ObjectData.Position.y < -CloudList.Cloud[i].DeleteMarginY
+					CloudDelete(CloudList,i)
+				else
+					if CloudList.Cloud[i].ObjectData.Position.x > World.Size.Width+CloudList.Cloud[i].DeleteMarginX
+						CloudDelete(CloudList,i)
+					else
+						if CloudList.Cloud[i].ObjectData.Position.x < -CloudList.Cloud[i].DeleteMarginX
 							CloudDelete(CloudList,i)
 						endif
 					endif
