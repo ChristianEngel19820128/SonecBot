@@ -954,6 +954,10 @@ type TCloud
 	FlatRotationAlign as integer
 	FlatTimer as TTime
 	FlatStamp as integer
+	FlatDeleteMinX as float
+	FlatDeleteMaxX as float
+	FlatDeleteMinY as float
+	FlatDeleteMaxY as float
 	DeleteMarginX as float
 	DeleteMarginY as float
 	DrawRadius as float

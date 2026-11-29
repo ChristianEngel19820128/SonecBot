@@ -640,3 +640,5 @@ Wolken-Paket E (experimentell): flache Hot-Fields für Welt-/Screenposition, Ges
 Wolken-Paket F (experimentell): E plus dedizierter Stamp, strikte Now > Stamp+10, Delta seit letzter Bewegung, ursprüngliche Float-Multiplikationsreihenfolge Delta*0.001*10.0*100.0 beibehalten, kein TimeGet/TimebasedCalc/TimeReset im heißen Pfad. Winkel/RNG/Bewegungsgleichungen unverändert; Float-Rundung und tatsächlicher AGK-Lauf offen.
 
 Wolken-Paket G (experimentell): F plus einmalig vorzeichenbehaftete Rotation aus unveränderter RotationAlignment; kein Richtungszweig pro Bewegungsupdate. Fixture-Override vor Cache-Init, bei Recycling neu initialisiert. Laufzeit offen.
+
+Wolken-Paket H (experimentell): G plus vier vorberechnete absolute Löschgrenzen, gleiche strikte Vergleiche. Weltgröße wird im V2-Setup festgelegt (WorldInit), Cache bei Seed-Initialisierung und Recycling; keine Änderung an Weltposition/Kamera. Produktionsintegration erfordert weiter konstante Weltgröße; Laufzeit offen.

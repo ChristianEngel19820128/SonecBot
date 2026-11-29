@@ -2224,7 +2224,7 @@ function DiagnosticBasePrepare(Game ref as TGame,Now as integer)
             Game.CloudList.Cloud[CloudIndex].ObjectData.MoveAlignment.y = Mod(k+1,2)
             Game.CloudList.Cloud[CloudIndex].ObjectData.RotationAlignment = Mod(k,2)
             Game.CloudList.Cloud[CloudIndex].ObjectData.Rotation = 0.005
-            if CloudBenchmarkMode >= 1 then CloudFlatInit(Game.CloudList.Cloud[CloudIndex])
+            if CloudBenchmarkMode >= 1 then CloudFlatInit(Game.CloudList.Cloud[CloudIndex],Game.World)
             DiagnosticBaseCloudSeed[k] = Game.CloudList.Cloud[CloudIndex]
         next k
         if CloudCountAll(Game.CloudList) <> DIAGNOSTIC_BASE_CLOUD_COUNT
@@ -2293,7 +2293,7 @@ function DiagnosticBaseCloudRestore(Game ref as TGame,SeedIndex as integer,Now a
     Cloud.ObjectData.Position.y = Game.World.Position.y+Game.Screen.Height*(Floor(SeedIndex/6.0)+0.5)/5.0
     TimeReset(Cloud.ObjectData.MoveTimer,Now)
     SpritePositionCalc(Cloud.SpriteData.Position,Cloud.ObjectData.Position,Game.World.Position)
-    if CloudBenchmarkMode >= 1 then CloudFlatInit(Cloud)
+    if CloudBenchmarkMode >= 1 then CloudFlatInit(Cloud,Game.World)
     CloudInsertPrepared(Game.CloudList,Game.ProtoCloud,Cloud)
 endfunction
 

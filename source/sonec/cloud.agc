@@ -418,7 +418,7 @@ function CloudMoveDense(Cloud ref as TCloud,World ref as TWorld,Now as integer)
 
 endfunction
 
-function CloudFlatInit(Cloud ref as TCloud)
+function CloudFlatInit(Cloud ref as TCloud,World ref as TWorld)
     Cloud.FlatX = Cloud.ObjectData.Position.x
     Cloud.FlatY = Cloud.ObjectData.Position.y
     Cloud.FlatScreenY = Cloud.SpriteData.Position.y
@@ -438,6 +438,10 @@ function CloudFlatInit(Cloud ref as TCloud)
     Cloud.FlatScale = Cloud.SpriteData.Scale
     Cloud.FlatTimer = Cloud.ObjectData.MoveTimer
     Cloud.FlatStamp = Cloud.ObjectData.MoveTimer.Stamp
+    Cloud.FlatDeleteMinX = -Cloud.DeleteMarginX
+    Cloud.FlatDeleteMaxX = World.Size.Width+Cloud.DeleteMarginX
+    Cloud.FlatDeleteMinY = -Cloud.DeleteMarginY
+    Cloud.FlatDeleteMaxY = World.Size.Height+Cloud.DeleteMarginY
 endfunction
 
 function CloudMoveFlat(Cloud ref as TCloud,World ref as TWorld,Now as integer)
@@ -604,6 +608,10 @@ endfunction
 function CloudMoveAll(CloudList ref as TCloudList,World ref as TWorld,Now as integer)
 
 	Local i as integer
+	if CloudDenseExperiment = TRUE and CloudBenchmarkMode >= 4 and CloudIndividualIDs.Length >= 0
+		CloudMoveAllFlatBounds(CloudList,World,Now)
+		exitfunction
+	endif
 	if CloudDenseExperiment = TRUE and CloudBenchmarkMode >= 3 and CloudIndividualIDs.Length >= 0
 		CloudMoveAllFlatSigned(CloudList,World,Now)
 		exitfunction
@@ -791,6 +799,34 @@ function CloudMoveAllFlatSigned(CloudList ref as TCloudList,World ref as TWorld,
                     RemoveCloud = TRUE
                 else
                     if CloudList.Cloud[i].FlatX < -CloudList.Cloud[i].DeleteMarginX then RemoveCloud = TRUE
+                endif
+            endif
+        endif
+        if RemoveCloud = TRUE
+            CloudDenseRemoveAt(CloudList,i)
+        else
+            i = i+1
+        endif
+    endwhile
+endfunction
+
+function CloudMoveAllFlatBounds(CloudList ref as TCloudList,World ref as TWorld,Now as integer)
+    local i as integer
+    local RemoveCloud as integer
+    i = 0
+    while i <= CloudList.Cloud.Length
+        CloudMoveFlatSigned(CloudList.Cloud[i],World,Now)
+        RemoveCloud = FALSE
+        if CloudList.Cloud[i].FlatY > CloudList.Cloud[i].FlatDeleteMaxY
+            RemoveCloud = TRUE
+        else
+            if CloudList.Cloud[i].FlatY < CloudList.Cloud[i].FlatDeleteMinY
+                RemoveCloud = TRUE
+            else
+                if CloudList.Cloud[i].FlatX > CloudList.Cloud[i].FlatDeleteMaxX
+                    RemoveCloud = TRUE
+                else
+                    if CloudList.Cloud[i].FlatX < CloudList.Cloud[i].FlatDeleteMinX then RemoveCloud = TRUE
                 endif
             endif
         endif
