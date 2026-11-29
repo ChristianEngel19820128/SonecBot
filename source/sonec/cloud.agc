@@ -16,6 +16,8 @@ global CloudIndividualBuildMs as integer
 // Production alone binds changing slot contents; V2 C keeps its fixed seed table.
 global CloudProductionIndividual as integer
 global CloudProductionImages as integer[-1]
+// Free resource slots are independent of dense cloud array indices.
+global CloudProductionFree as integer[-1]
 global CloudProductionSpriteCount as integer
 global CloudProductionReuses as integer
 global CloudProductionReplacements as integer
@@ -29,6 +31,7 @@ function CloudIndividualClear()
     CloudIndividualIDs.Length = -1
     CloudIndividualBuildMs = 0
     CloudProductionImages.Length = -1
+    CloudProductionFree.Length = -1
     CloudProductionSpriteCount = 0
     CloudProductionReuses = 0
     CloudProductionReplacements = 0
@@ -215,6 +218,18 @@ endfunction
 function CloudInsertPrepared(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud,Cloud ref as TCloud)
     local Found as integer
     local i as integer
+    if CloudProductionIndividual = TRUE
+        if CloudProductionFree.Length >= 0
+            Cloud.FixtureSlot = CloudProductionFree[CloudProductionFree.Length]
+            CloudProductionFree.Remove(CloudProductionFree.Length)
+        else
+            Cloud.FixtureSlot = CloudIndividualIDs.Length+1
+        endif
+        CloudList.Cloud.Insert(Cloud)
+        i = CloudList.Cloud.Length
+        CloudProductionBind(CloudList.Cloud[i],ProtoCloud,CloudList.Cloud[i].FixtureSlot)
+        exitfunction
+    endif
     if CloudDenseExperiment = TRUE
         CloudList.Cloud.Insert(Cloud)
         exitfunction
@@ -237,7 +252,6 @@ function CloudInsertPrepared(CloudList ref as TCloudList,ProtoCloud ref as TProt
 		CloudList.Cloud[i] = Cloud
 		CloudList.FirstFree = i+1
 	endif
-	if CloudProductionIndividual = TRUE then CloudProductionBind(CloudList.Cloud[i],ProtoCloud,i)
 
 endfunction
 
@@ -409,7 +423,7 @@ endfunction
 function CloudMoveAll(CloudList ref as TCloudList,World ref as TWorld,Now as integer)
 
 	Local i as integer
-	if CloudDenseExperiment = TRUE and CloudIndividualIDs.Length >= 0
+	if CloudProductionIndividual = TRUE or (CloudDenseExperiment = TRUE and CloudIndividualIDs.Length >= 0)
 		CloudMoveAllDense(CloudList,World,Now)
 		exitfunction
 	endif
@@ -475,7 +489,11 @@ endfunction
 // D removes in ascending order. Do not increment i after Remove shifts the next cloud down.
 // The fixture consumes removed seed identities after the movement pass.
 function CloudDenseRemoveAt(CloudList ref as TCloudList,Index as integer)
-    CloudDenseRemoved.Insert(CloudList.Cloud[Index].FixtureSlot)
+    if CloudProductionIndividual = TRUE
+        CloudProductionFree.Insert(CloudList.Cloud[Index].FixtureSlot)
+    else
+        CloudDenseRemoved.Insert(CloudList.Cloud[Index].FixtureSlot)
+    endif
     CloudList.Cloud.Remove(Index)
 endfunction
 
@@ -576,18 +594,16 @@ function CloudDrawAll(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud,
 		next i
 		exitfunction
 	endif
-	// A missing production ID uses the reference renderer for that slot.
+	// Production D: resource slots survive array compaction; missing IDs fall back.
 	if CloudProductionIndividual = TRUE
-		if CloudIndividualIDs.Length = CloudList.Cloud.Length
-			for i = 0 to CloudList.Cloud.Length
-				if CloudIndividualIDs[i] > 0
-					CloudDrawIndividual(CloudList.Cloud[i],CloudIndividualIDs[i],ScaleMin,ScaleMax)
-				else
-					CloudDraw(CloudList.Cloud[i],ProtoCloud,ScaleMin,ScaleMax)
-				endif
-			next i
-			exitfunction
-		endif
+		for i = 0 to CloudList.Cloud.Length
+			if CloudIndividualIDs[CloudList.Cloud[i].FixtureSlot] > 0
+				CloudDrawIndividualDense(CloudList.Cloud[i],CloudIndividualIDs[CloudList.Cloud[i].FixtureSlot],ScaleMin,ScaleMax)
+			else
+				CloudDraw(CloudList.Cloud[i],ProtoCloud,ScaleMin,ScaleMax)
+			endif
+		next i
+		exitfunction
 	endif
 	if CloudProductionIndividual = FALSE and CloudIndividualIDs.Length >= 0 and CloudIndividualIDs.Length = CloudList.Cloud.Length
 		for i = 0 to CloudList.Cloud.Length
@@ -608,7 +624,7 @@ endfunction
 function CloudCountAll(CloudList ref as TCloudList)
 	local i as integer
 	local Count as integer
-	if CloudDenseExperiment = TRUE then exitfunction CloudList.Cloud.Length+1
+	if CloudProductionIndividual = TRUE or CloudDenseExperiment = TRUE then exitfunction CloudList.Cloud.Length+1
 	
 	Count = 0
 	
