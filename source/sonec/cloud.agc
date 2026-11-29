@@ -433,6 +433,8 @@ function CloudFlatInit(Cloud ref as TCloud)
     Cloud.FlatAngle = Cloud.SpriteData.Angle
     Cloud.FlatRotationAlign = Cloud.ObjectData.RotationAlignment
     Cloud.FlatRotation = Cloud.ObjectData.Rotation
+    Cloud.FlatSignedRotation = Cloud.FlatRotation
+    if Cloud.ObjectData.RotationAlignment <> 1 then Cloud.FlatSignedRotation = -Cloud.FlatRotation
     Cloud.FlatScale = Cloud.SpriteData.Scale
     Cloud.FlatTimer = Cloud.ObjectData.MoveTimer
     Cloud.FlatStamp = Cloud.ObjectData.MoveTimer.Stamp
@@ -544,6 +546,57 @@ function CloudMoveFlatTimer(Cloud ref as TCloud,World ref as TWorld,Now as integ
 
 endfunction
 
+function CloudMoveFlatSigned(Cloud ref as TCloud,World ref as TWorld,Now as integer)
+
+	local Delta as integer
+	local CalcRange as float
+	if Now > Cloud.FlatStamp+10
+		Delta = Now-Cloud.FlatStamp
+		CalcRange = Delta*0.001*10.0*100.0
+
+			Cloud.FlatAngle = Cloud.FlatAngle + Cloud.FlatSignedRotation
+
+			if Random(0,100) < 15
+				Cloud.FlatAlignX = random(0,1)
+			endif
+			
+			if Cloud.FlatAlignY = 0
+				if Cloud.FlatSpeedX < Cloud.FlatMaxX
+					Cloud.FlatSpeedX = Cloud.FlatSpeedX - Cloud.FlatAccelX
+				endif
+			else
+				if Cloud.FlatSpeedX > 0
+					Cloud.FlatSpeedX = Cloud.FlatSpeedX + Cloud.FlatAccelX
+				endif
+			endif
+			
+			Cloud.FlatSpeedX = Cloud.FlatSpeedX - Cloud.FlatAccelX
+			
+			if Random(0,100) < 15
+				Cloud.FlatAlignY = random(0,1)
+			endif
+			
+			if Cloud.FlatAlignY = 0
+				if Cloud.FlatSpeedY < Cloud.FlatMaxY
+					Cloud.FlatSpeedY = Cloud.FlatSpeedY - Cloud.FlatAccelY
+				endif
+			else
+				if Cloud.FlatSpeedY > 0
+					Cloud.FlatSpeedY = Cloud.FlatSpeedY + Cloud.FlatAccelY
+				endif
+			endif
+			
+			Cloud.FlatX = Cloud.FlatX + Cloud.FlatSpeedX * CalcRange
+			Cloud.FlatY = Cloud.FlatY + Cloud.FlatSpeedY * CalcRange
+			
+			Cloud.FlatScreenY = Cloud.FlatY-World.Position.y
+			
+			Cloud.FlatStamp = Now
+			
+		endif
+
+endfunction
+
 //----------------------------------------------------------------------
 // 
 //----------------------------------------------------------------------
@@ -551,6 +604,10 @@ endfunction
 function CloudMoveAll(CloudList ref as TCloudList,World ref as TWorld,Now as integer)
 
 	Local i as integer
+	if CloudDenseExperiment = TRUE and CloudBenchmarkMode >= 3 and CloudIndividualIDs.Length >= 0
+		CloudMoveAllFlatSigned(CloudList,World,Now)
+		exitfunction
+	endif
 	if CloudDenseExperiment = TRUE and CloudBenchmarkMode >= 2 and CloudIndividualIDs.Length >= 0
 		CloudMoveAllFlatTimer(CloudList,World,Now)
 		exitfunction
@@ -695,6 +752,34 @@ function CloudMoveAllFlatTimer(CloudList ref as TCloudList,World ref as TWorld,N
     i = 0
     while i <= CloudList.Cloud.Length
         CloudMoveFlatTimer(CloudList.Cloud[i],World,Now)
+        RemoveCloud = FALSE
+        if CloudList.Cloud[i].FlatY > World.Size.Height+CloudList.Cloud[i].DeleteMarginY
+            RemoveCloud = TRUE
+        else
+            if CloudList.Cloud[i].FlatY < -CloudList.Cloud[i].DeleteMarginY
+                RemoveCloud = TRUE
+            else
+                if CloudList.Cloud[i].FlatX > World.Size.Width+CloudList.Cloud[i].DeleteMarginX
+                    RemoveCloud = TRUE
+                else
+                    if CloudList.Cloud[i].FlatX < -CloudList.Cloud[i].DeleteMarginX then RemoveCloud = TRUE
+                endif
+            endif
+        endif
+        if RemoveCloud = TRUE
+            CloudDenseRemoveAt(CloudList,i)
+        else
+            i = i+1
+        endif
+    endwhile
+endfunction
+
+function CloudMoveAllFlatSigned(CloudList ref as TCloudList,World ref as TWorld,Now as integer)
+    local i as integer
+    local RemoveCloud as integer
+    i = 0
+    while i <= CloudList.Cloud.Length
+        CloudMoveFlatSigned(CloudList.Cloud[i],World,Now)
         RemoveCloud = FALSE
         if CloudList.Cloud[i].FlatY > World.Size.Height+CloudList.Cloud[i].DeleteMarginY
             RemoveCloud = TRUE

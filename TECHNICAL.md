@@ -638,3 +638,5 @@ Wolken A/B, Schritt 1 – Entwicklerabnahme 8/8 auf 45773ba (29.11.2026): AGK-Co
 Wolken-Paket E (experimentell): flache Hot-Fields für Welt-/Screenposition, Geschwindigkeit, Beschleunigung, Ausrichtung, Winkel/Scale und separater TTime; E nutzt identische Bewegungsgleichungen, Zeitfunktionen, Culling und Löschmargen, Seed-Init/Recycling synchronisieren die Felder. Alte Struktur bleibt für A–D vorhanden (TCloud größer, keine Speicherersparnis behauptet). E nur V2, Auswahl/Automatik folgen im Paket; Compile/Messung offen.
 
 Wolken-Paket F (experimentell): E plus dedizierter Stamp, strikte Now > Stamp+10, Delta seit letzter Bewegung, ursprüngliche Float-Multiplikationsreihenfolge Delta*0.001*10.0*100.0 beibehalten, kein TimeGet/TimebasedCalc/TimeReset im heißen Pfad. Winkel/RNG/Bewegungsgleichungen unverändert; Float-Rundung und tatsächlicher AGK-Lauf offen.
+
+Wolken-Paket G (experimentell): F plus einmalig vorzeichenbehaftete Rotation aus unveränderter RotationAlignment; kein Richtungszweig pro Bewegungsupdate. Fixture-Override vor Cache-Init, bei Recycling neu initialisiert. Laufzeit offen.

@@ -947,6 +947,7 @@ type TCloud
 	FlatAccelY as float
 	FlatAngle as float
 	FlatRotation as float
+	FlatSignedRotation as float
 	FlatScale as float
 	FlatAlignX as integer
 	FlatAlignY as integer
