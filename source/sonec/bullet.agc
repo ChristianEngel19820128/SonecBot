@@ -237,6 +237,11 @@ function BulletCollide(BulletList ref as TBulletList,Sonec ref as TSonec,Shield 
     local UpperEntry as float
     local LowerEntry as float
     local NewEntry as float
+    local BestEntry as float
+    local BestType as integer
+    local BestIndex as integer
+    local k as integer
+    local TargetEntry as float
 
     for i = 0 to BulletList.Bullet.Length
         if BulletList.Bullet[i].Enabled = TRUE
@@ -272,7 +277,59 @@ function BulletCollide(BulletList ref as TBulletList,Sonec ref as TSonec,Shield 
                     Entry = OldEntry
                     if Entry >= 0 then DamageHit = TRUE
                 endif
+                BestEntry = 2
+                BestType = 0
+                BestIndex = -1
                 if DamageHit = TRUE
+                    BestEntry = Entry
+                    BestType = 1
+                endif
+                for k = 0 to Game.MineList.Mine.Length
+                    if Game.MineList.Mine[k].Enabled = TRUE
+                        TargetEntry = BulletMineSweepEntry(BulletList.Bullet[i],Game.MineList.Mine[k])
+                        if TargetEntry >= 0 and TargetEntry < BestEntry
+                            BestEntry = TargetEntry
+                            BestType = 2
+                            BestIndex = k
+                        endif
+                    endif
+                next k
+                for k = 0 to Game.SimpleMineList.Mine.Length
+                    if Game.SimpleMineList.Mine[k].Enabled = TRUE
+                        TargetEntry = BulletMineSweepEntry(BulletList.Bullet[i],Game.SimpleMineList.Mine[k])
+                        if TargetEntry >= 0 and TargetEntry < BestEntry
+                            BestEntry = TargetEntry
+                            BestType = 3
+                            BestIndex = k
+                        endif
+                    endif
+                next k
+                for k = 0 to Game.ChestList.Chest.Length
+                    if Game.ChestList.Chest[k].Enabled = TRUE and WeaponDepthAllows(BulletList.Bullet[i].WeaponDepth,Game.PlateList,Game.ChestList.Chest[k].CollisionData.Index,Game.ChestList.Chest[k].IsBackground) = TRUE
+                        TargetEntry = CollisionBulletBoxEntry(BulletList.Bullet[i],Game.ChestList.Chest[k].CollisionData.Position1,Game.ChestList.Chest[k].CollisionData.Position2,DAMAGE_OBJECT_CHEST,Game.ChestList.Chest[k].FlameTargetId,0)
+                        if TargetEntry >= 0 and TargetEntry < BestEntry
+                            BestEntry = TargetEntry
+                            BestType = 4
+                            BestIndex = k
+                        endif
+                    endif
+                next k
+                if BestType = 2
+                    DamageApplyDelayedHealth(Game.MineList.Mine[BestIndex].Health,BulletList.Bullet[i].BulletData.Damage,BulletList.Bullet[i].BulletData.DamageOrigin,DAMAGE_OBJECT_SMART_MINE,Game.MineList.Mine[BestIndex].FlameTargetId)
+                    ColorSet(Game.MineList.Mine[BestIndex].SpriteData.Color,255,0,0,255)
+                    BulletDelete(BulletList,i)
+                endif
+                if BestType = 3
+                    DamageApplyDelayedHealth(Game.SimpleMineList.Mine[BestIndex].Health,BulletList.Bullet[i].BulletData.Damage,BulletList.Bullet[i].BulletData.DamageOrigin,DAMAGE_OBJECT_SIMPLE_MINE,Game.SimpleMineList.Mine[BestIndex].FlameTargetId)
+                    ColorSet(Game.SimpleMineList.Mine[BestIndex].SpriteData.Color,255,0,0,255)
+                    BulletDelete(BulletList,i)
+                endif
+                if BestType = 4
+                    DamageApplyDelayedHealth(Game.ChestList.Chest[BestIndex].Health,BulletList.Bullet[i].BulletData.Damage,BulletList.Bullet[i].BulletData.DamageOrigin,DAMAGE_OBJECT_CHEST,Game.ChestList.Chest[BestIndex].FlameTargetId)
+                    ColorSet(Game.ChestList.Chest[BestIndex].SpriteData.Color,255,0,0,255)
+                    BulletDelete(BulletList,i)
+                endif
+                if BestType = 1
                     // Diagnostic only: identify which body circle(s) the active sweep touched.
                     if SONEC_TWO_CIRCLE_TEST = 1 and SONEC_TWO_CIRCLE_DAMAGE = 1
                         local DebugHitUntil as integer
@@ -414,12 +471,41 @@ function BulletCollidePlayerTargets(BulletList ref as TBulletList,OrbList ref as
     local Entry as float
     local DroneMin as TPosition
     local DroneMax as TPosition
+    local StartMs as integer
+    local Impact as TPosition
 
     for i = 0 to BulletList.Bullet.Length
         if BulletList.Bullet[i].Enabled = TRUE and BulletList.Bullet[i].CollisionData.CollisionType = TYPEPLAYERONE
             BestType = 0
             BestIndex = -1
             BestEntry = 2
+            StartMs = BulletList.Bullet[i].SonecSweepStartMs
+            if BulletList.Bullet[i].SonecSweepReady = FALSE and StartMs < SonecDamageFrameStartMs then StartMs = SonecDamageFrameStartMs
+            // Preserve old tie priority: intercepted bombs, rockets, then bodies.
+            for k = 0 to BOMBER_BOMB_COUNT-1
+                if Game.Bomber.Bomb[k].Enabled = TRUE
+                    Entry = CollisionTimedCircleEntry(BulletList.Bullet[i].PreviousPosition,BulletList.Bullet[i].ObjectData.Position,StartMs,BulletList.Bullet[i].SonecSweepEndMs,Game.Bomber.Bomb[k].PreviousPosition,Game.Bomber.Bomb[k].Position,Game.Bomber.Bomb[k].SweepStartMs,Game.Bomber.Bomb[k].LastMoveMs,BOMBER_BOMB_SHOT_RADIUS+BulletList.Bullet[i].ObjectData.Radius)
+                    if Entry >= 0 and Entry < BestEntry
+                        BestEntry = Entry
+                        BestType = 9
+                        BestIndex = k
+                    endif
+                endif
+            next k
+            for k = 0 to FlarakList.Length
+                Entry = FlarakRocketBulletEntry(FlarakList[k].Rocket1,BulletList.Bullet[i])
+                if Entry >= 0 and Entry < BestEntry
+                    BestEntry = Entry
+                    BestType = 10
+                    BestIndex = k
+                endif
+                Entry = FlarakRocketBulletEntry(FlarakList[k].Rocket2,BulletList.Bullet[i])
+                if Entry >= 0 and Entry < BestEntry
+                    BestEntry = Entry
+                    BestType = 11
+                    BestIndex = k
+                endif
+            next k
 
             for k = 0 to OrbList.Orb.Length
                 if OrbList.Orb[k].Enabled = TRUE
@@ -512,6 +598,37 @@ function BulletCollidePlayerTargets(BulletList ref as TBulletList,OrbList ref as
                     endif
                 endif
             next k
+            if Game.Bomber.Enabled = TRUE
+                DroneMin.x = Game.Bomber.Position.x-BOMBER_HIT_HALF_WIDTH
+                DroneMin.y = Game.Bomber.Position.y-BOMBER_HIT_HALF_HEIGHT
+                DroneMax.x = Game.Bomber.Position.x+BOMBER_HIT_HALF_WIDTH
+                DroneMax.y = Game.Bomber.Position.y+BOMBER_HIT_HALF_HEIGHT
+                Entry = CollisionBulletBoxEntry(BulletList.Bullet[i],DroneMin,DroneMax,DAMAGE_OBJECT_BOMBER,Game.Bomber.FlameTargetId,0)
+                if Entry >= 0 and Entry < BestEntry
+                    BestEntry = Entry
+                    BestType = 12
+                endif
+            endif
+            if BestType = 9
+                Impact = CollisionTargetAtEntry(Game.Bomber.Bomb[BestIndex].PreviousPosition,Game.Bomber.Bomb[BestIndex].Position,Game.Bomber.Bomb[BestIndex].SweepStartMs,Game.Bomber.Bomb[BestIndex].LastMoveMs,StartMs,BulletList.Bullet[i].SonecSweepEndMs,BestEntry)
+                Game.Bomber.Bomb[BestIndex].Enabled = FALSE
+                ExplosionAddAttributed(Game.ExplosionList,Game.ProtoExplosion,Game,1,Impact,Now,BulletList.Bullet[i].BulletData.DamageOrigin)
+                BulletDelete(BulletList,i)
+            endif
+            if BestType = 10
+                FlarakRocketInterceptSweep(FlarakList[BestIndex].Rocket1,Game,Now,BulletList.Bullet[i].BulletData.DamageOrigin,StartMs,BulletList.Bullet[i].SonecSweepEndMs,BestEntry)
+                FlarakMarkFree(BestIndex)
+                BulletDelete(BulletList,i)
+            endif
+            if BestType = 11
+                FlarakRocketInterceptSweep(FlarakList[BestIndex].Rocket2,Game,Now,BulletList.Bullet[i].BulletData.DamageOrigin,StartMs,BulletList.Bullet[i].SonecSweepEndMs,BestEntry)
+                FlarakMarkFree(BestIndex)
+                BulletDelete(BulletList,i)
+            endif
+            if BestType = 12
+                BomberTakeDamage(Game.Bomber,Game,BulletList.Bullet[i].BulletData.Damage,Now,BulletList.Bullet[i].BulletData.DamageOrigin)
+                BulletDelete(BulletList,i)
+            endif
             if BestType = 8
                 JumppodApplyDamage(BestIndex,Game,BulletList.Bullet[i].BulletData.Damage,Now,BulletList.Bullet[i].BulletData.DamageOrigin)
                 BulletDelete(BulletList,i)

@@ -595,17 +595,6 @@ function BomberCollideWeapons(Bomber ref as TBomber,Game ref as TGame,Now as int
     MaxPos.x = Bomber.Position.x+BOMBER_HIT_HALF_WIDTH
     MaxPos.y = Bomber.Position.y+BOMBER_HIT_HALF_HEIGHT
 
-    // MG: swept segment versus enlarged body rectangle.
-    for i = 0 to Game.BulletList.Bullet.Length
-        if Bomber.Enabled = TRUE and Game.BulletList.Bullet[i].Enabled = TRUE and Game.BulletList.Bullet[i].CollisionData.CollisionType = TYPEPLAYERONE
-            Fraction = CollisionBulletBoxEntry(Game.BulletList.Bullet[i],MinPos,MaxPos,DAMAGE_OBJECT_BOMBER,Bomber.FlameTargetId,0)
-            if Fraction >= 0
-                BomberTakeDamage(Bomber,Game,Game.BulletList.Bullet[i].BulletData.Damage,Now,Game.BulletList.Bullet[i].BulletData.DamageOrigin)
-                BulletDelete(Game.BulletList,i)
-            endif
-        endif
-    next i
-
     // Flamethrower: penetrating particles damage each live body at timed intervals.
     for i = 0 to Game.FlameList.Flame.Length
         if Bomber.Enabled = TRUE and Game.FlameList.Flame[i].Enabled = TRUE
