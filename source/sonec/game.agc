@@ -123,6 +123,7 @@ function GameInit(Game ref as TGame,Now as integer)
 
 	DiagnosticCsvReset()
     FramePerfReset()
+    DiagnosticNumberBank = FALSE
     CollisionPerfEnabled = FALSE
 	DamageReset()
 	Game.IsPause = FALSE

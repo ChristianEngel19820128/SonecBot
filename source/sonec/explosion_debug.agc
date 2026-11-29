@@ -1,5 +1,7 @@
 // B03a/b: F10 toggles diagnostic geometry; F11 area, F12 platform bomb.
 global ExplosionDebugVisible as integer
+global DiagnosticNumberBank as integer
+global DiagnosticNumberBankText as integer
 global ExplosionDebugLineSprite as integer
 global ExplosionDebugText as integer
 global ExplosionDebugTraceEnabled as integer
@@ -20,7 +22,7 @@ function ExplosionDebugInput(Game ref as TGame,Now as integer)
     local BombPressed as integer
     if GAME_DEBUG_ENABLED = 0 then exitfunction
     if ExplosionDebugVisible = FALSE then exitfunction
-    if GetKeyState(KEY_SHIFT) = 1
+    if DiagnosticNumberBank = TRUE
         AreaPressed = GetKeyPressed(KEY_4)
         WavePressed = GetKeyPressed(KEY_5)
         BombPressed = GetKeyPressed(KEY_6)
@@ -99,7 +101,7 @@ function ExplosionDebugDraw(Game ref as TGame)
         SetTextSize(ExplosionDebugText,12)
         SetTextPosition(ExplosionDebugText,8,120)
     endif
-    SetTextString(ExplosionDebugText,"B03 Shift+2 geometry | Shift+4 area | +5 wave | +6 bomb | JSON "+Str(ExplosionConfigLoaded)+" fallback "+Str(ExplosionConfigFallbacks)+" | wave frames "+Str(Game.ProtoExplosion.AnimExplosion[5].Length+1)+" graphic "+Str(ExplosionConfig.Wave.Graphic))
+    SetTextString(ExplosionDebugText,"B03 M bank: 2 geometry | 4 area | 5 wave | 6 bomb | JSON "+Str(ExplosionConfigLoaded)+" fallback "+Str(ExplosionConfigFallbacks)+" | wave frames "+Str(Game.ProtoExplosion.AnimExplosion[5].Length+1)+" graphic "+Str(ExplosionConfig.Wave.Graphic))
     DrawText(ExplosionDebugText)
     for i = 0 to Game.ExplosionList.Explosion.Length
         if Game.ExplosionList.Explosion[i].Enabled = TRUE
@@ -613,7 +615,7 @@ function ExplosionDebugDrawResults()
         SetTextColor(ExplosionDebugEventText,255,255,255,255)
     endif
     if ExplosionDebugSummary = ""
-        SetTextString(ExplosionDebugResultText,"Shift+3: run B03 / B03e selftests")
+        SetTextString(ExplosionDebugResultText,"M then 3: run B03 / B03e selftests")
     else
         SetTextString(ExplosionDebugResultText,"B03: "+ExplosionDebugSummary+" | B03e: "+CollisionDebugSummary)
     endif
@@ -622,7 +624,7 @@ function ExplosionDebugDrawResults()
     else
         SetTextColor(ExplosionDebugResultText,255,255,255,255)
     endif
-    SetTextString(ExplosionDebugEventText,"Shift+8 CSV "+Str(ExplosionDebugTraceEnabled)+" | events "+Str(CollisionDebugApplied)+" scans "+Str(CollisionDebugScans)+" cached "+Str(CollisionDebugCacheReuses)+" replay errors "+Str(CollisionDebugReplayFailed)+" reverse "+Str(CollisionDebugReverse))
+    SetTextString(ExplosionDebugEventText,"B03 CSV "+Str(ExplosionDebugTraceEnabled)+" | events "+Str(CollisionDebugApplied)+" scans "+Str(CollisionDebugScans)+" cached "+Str(CollisionDebugCacheReuses)+" replay errors "+Str(CollisionDebugReplayFailed)+" reverse "+Str(CollisionDebugReverse))
     DrawText(ExplosionDebugResultText)
     DrawText(ExplosionDebugEventText)
 endfunction
@@ -749,7 +751,7 @@ function DiagnosticCsvDraw()
     if DiagnosticCsvAllowed = FALSE
         Label$ = "CSV BLOCKED on this platform | selftests / profiler available"
     else
-        Label$ = "CSV 0 damage "+Str(DamageTraceEnabled)+" | Shift+8 explosion/projectile "+Str(ExplosionDebugTraceEnabled)+" | Shift+7 edge "+Str(SonecEdgeCsvEnabled)+" measure "+Str(ExplosionMeasureEnabled)
+        Label$ = "CSV 0 (normal bank) damage "+Str(DamageTraceEnabled)+" | M bank 8 explosion/projectile "+Str(ExplosionDebugTraceEnabled)+" | 7 edge "+Str(SonecEdgeCsvEnabled)+" measure "+Str(ExplosionMeasureEnabled)
     endif
     SetTextString(DiagnosticCsvText,Label$)
     DrawText(DiagnosticCsvText)
@@ -906,7 +908,7 @@ function FramePerfDraw(Now as integer)
         SetTextColor(FramePerfHudC,255,255,255,255)
     endif
     if FramePerfHudFrames = 0 or Now-FramePerfLastHudMs >= 250
-        Label$ = "Shift+1 loop ("+Str(FramePerfIntervals)+") frame ms avg/max "+Str(FramePerfIntervalSum/FramePerfIntervals,2)+"/"+Str(FramePerfIntervalPeak)
+        Label$ = "P loop ("+Str(FramePerfIntervals)+") frame ms avg/max "+Str(FramePerfIntervalSum/FramePerfIntervals,2)+"/"+Str(FramePerfIntervalPeak)
         Label$ = Label$+" | >20/34/50 ms "+Str(FramePerfSlow20)+"/"+Str(FramePerfSlow34)+"/"+Str(FramePerfSlow50)
         SetTextString(FramePerfHudA,Label$)
         Label$ = "ms avg/max input "+FramePerfPhaseLabel(0)+" sim "+FramePerfPhaseLabel(1)+" anim "+FramePerfPhaseLabel(2)
@@ -922,4 +924,18 @@ function FramePerfDraw(Now as integer)
     DrawText(FramePerfHudA)
     DrawText(FramePerfHudB)
     DrawText(FramePerfHudC)
+endfunction
+
+
+// Persistent visual indication of the alternate bank, even when neither
+// the geometry overlay nor the profiler is enabled.
+function DiagnosticNumberBankDraw()
+    if DiagnosticNumberBank = FALSE then exitfunction
+    if DiagnosticNumberBankText = 0
+        DiagnosticNumberBankText = CreateText("M: diagnostic bank ON | 1/P profiler | 2 geometry | 3 tests | 4/5/6 blasts | 7/8 CSV")
+        SetTextSize(DiagnosticNumberBankText,12)
+        SetTextPosition(DiagnosticNumberBankText,8,266)
+        SetTextColor(DiagnosticNumberBankText,255,220,100,255)
+    endif
+    DrawText(DiagnosticNumberBankText)
 endfunction

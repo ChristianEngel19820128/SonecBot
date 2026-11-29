@@ -293,7 +293,11 @@ repeat
                 endif
             endif
         endif
-        if GetKeyState(KEY_SHIFT) = 1
+        // Plain P is an immediate profiler shortcut. M selects the
+        // alternate number bank without relying on modifier keycodes.
+        if GetKeyPressed(KEY_P) = 1 then FramePerfToggle()
+        if GetKeyPressed(KEY_M) = 1 then DiagnosticNumberBank = 1-DiagnosticNumberBank
+        if DiagnosticNumberBank = TRUE
             if GetKeyPressed(KEY_1) = 1 then FramePerfToggle()
             if GetKeyPressed(KEY_2) = 1 then ExplosionDebugVisible = 1-ExplosionDebugVisible
             if GetKeyPressed(KEY_3) = 1 then ExplosionDebugStartSelfTests()
@@ -416,6 +420,7 @@ repeat
                 CollisionPerfDraw(Now)
                 DiagnosticCsvDraw()
                 FramePerfDraw(Now)
+                DiagnosticNumberBankDraw()
             endif
 			if Game.IsPause = TRUE
 				Drawtext(Pause)
