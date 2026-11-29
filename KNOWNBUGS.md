@@ -22,3 +22,5 @@ Zwischenstand 45afa73: B03e 64/64, Ereignisphase 0.09/4 ms, Flak 0.04/2 ms im Wi
 Nachtest 29.11.: Windows nur geringfügige Rest-Ruckler; HTML5 sehr deutliche Verbesserung, besonders Flammenwerfer. Historische allgemeine HTML5-Performance und 75-Hz-Beobachtung (M1, TECHNICAL.md Abschnitt 6) können auf weitere Ursachen hinweisen, nicht als neue B03e-Regression belegt. Restproblem offen, weitere Kollisionsänderung erst bei Messbefund; Game-Loop-Diagnose vorgeschlagen.
 
 Weitere konkrete Ursache gefunden: zwei alte CSV-Diagnosen automatisch aktiv (Edge je Update, Explosionsmessung Windows je Explosion). Freigegebene Korrektur: zentral Windows-only und opt-in, Browser-Sperre vor Datenaufbereitung/I/O; Laufzeitnachweis offen. Zusammenhang mit Rucklern nicht quantifiziert.
+
+Nachtest 66b42c8: 82/82 Selbsttests, Windows-HUD CSV-Flags 0, Flammen-/Flak-Spitzen 2/1 ms. HTML5 Rest-Ruckler; lokaler VSync-aus/Rate-75-Versuch laut Entwickler nur 45 FPS, VSync reaktiviert. Ursache nicht isoliert; Game-Loop-Profilierung empfohlen. CSV-Dateizeitstempel/HTML5-BLOCKED-Anzeige noch nicht separat bestätigt.
