@@ -565,6 +565,7 @@ function SmokeAdd(Emitter ref as TSmokeEmitter,Position as TPosition,Density as 
     local RandomPosition as TPosition
     if Emitter.Active = FALSE or Emitter.SessionID <> SmokeSessionID or Density <= 0 or SmokeLoadedCount <= 0 then exitfunction
     if Now < Emitter.NextMs then exitfunction
+    if DiagnosticGameplaySmokeMode > 0 and FramePerfActive = TRUE then DetailPerfStart(44)
     Ramp = (Now-Emitter.StartMs)/(SMOKE_RAMP_MS*1.0)
     if Ramp < 0 then Ramp = 0
     if Ramp > 1 then Ramp = 1
@@ -578,6 +579,10 @@ function SmokeAdd(Emitter ref as TSmokeEmitter,Position as TPosition,Density as 
         RandomPosition.x = RandomPosition.x - 5.0 + random(0,1000)/100
         SmokeInsertParticle(RandomPosition,CarrierY,Now)
     next i
+    if DiagnosticGameplaySmokeMode > 0 and FramePerfActive = TRUE
+        DetailPerfEnd(44)
+        DiagnosticGameplaySmokeBirths = DiagnosticGameplaySmokeBirths+ParticleCount
+    endif
 endfunction
 
 // Absolute age in virtual game milliseconds: independent of frame rate,

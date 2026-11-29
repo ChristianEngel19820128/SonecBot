@@ -1611,6 +1611,16 @@ global FramePerfHudA as integer
 global FramePerfHudB as integer
 global FramePerfHudC as integer
 
+// Separate real-game smoke A/B; never use the V3 fixture for this test.
+global DiagnosticGameplaySmokeMode as integer
+global DiagnosticGameplaySmokeBirths as integer
+global DiagnosticGameplaySmokePreviousPerf as integer
+global DiagnosticGameplaySmokePreviousCollision as integer
+global DiagnosticGameplaySmokePreviousCloud as integer
+global DiagnosticGameplaySmokePreviousSky as integer
+global DiagnosticGameplaySmokePreviousParticles as integer
+global DiagnosticGameplaySmokePreviousCull as integer
+
 function FramePerfReset()
     local i as integer
     FramePerfActive = FALSE
@@ -1628,6 +1638,7 @@ function FramePerfReset()
     FramePerfSlow34 = 0
     FramePerfSlow50 = 0
     FramePerfHudFrames = 0
+    DiagnosticGameplaySmokeBirths = 0
     SimPerfReset()
     DetailPerfReset()
     for i = 0 to 5
@@ -1799,6 +1810,7 @@ endfunction
 
 function DiagnosticStressCycle(Game ref as TGame,Now as integer)
     if GAME_DEBUG_ENABLED = 0 then exitfunction
+    DiagnosticGameplaySmokeLeave()
     if DiagnosticStressLevel = 0 then DiagnosticStressPreviousPerf = FramePerfEnabled
     DiagnosticStressLevel = DiagnosticStressLevel+1
     if DiagnosticStressLevel > 3
@@ -1975,6 +1987,51 @@ global DiagnosticBasePreviousSky as integer
 global DiagnosticBasePreviousParticles as integer
 global DiagnosticBasePreviousCull as integer
 
+// Exit before entering other diagnostics. Their normal GameInit follows.
+function DiagnosticGameplaySmokeLeave()
+    if DiagnosticGameplaySmokeMode = 0 then exitfunction
+    SmokeExperimentClear()
+    DiagnosticGameplaySmokeMode = 0
+    FramePerfEnabled = DiagnosticGameplaySmokePreviousPerf
+    CollisionPerfEnabled = DiagnosticGameplaySmokePreviousCollision
+    RenderCloudHidden = DiagnosticGameplaySmokePreviousCloud
+    RenderSkyHidden = DiagnosticGameplaySmokePreviousSky
+    RenderParticlesHidden = DiagnosticGameplaySmokePreviousParticles
+    RenderCloudCullDisabled = DiagnosticGameplaySmokePreviousCull
+    FramePerfReset()
+endfunction
+
+// K in ordinary play: original -> Q -> off. Restart the round so no
+// particles with old cache IDs or disabled slots enter the dense path.
+function DiagnosticGameplaySmokeCycle(Game ref as TGame,Now as integer)
+    if GAME_DEBUG_ENABLED = 0 or DiagnosticStressLevel > 0 or DiagnosticBaseLevel > 0 then exitfunction
+    if DiagnosticGameplaySmokeMode = 0
+        DiagnosticGameplaySmokePreviousPerf = FramePerfEnabled
+        DiagnosticGameplaySmokePreviousCollision = CollisionPerfEnabled
+        DiagnosticGameplaySmokePreviousCloud = RenderCloudHidden
+        DiagnosticGameplaySmokePreviousSky = RenderSkyHidden
+        DiagnosticGameplaySmokePreviousParticles = RenderParticlesHidden
+        DiagnosticGameplaySmokePreviousCull = RenderCloudCullDisabled
+        SmokeExperimentClear()
+        DiagnosticGameplaySmokeMode = 1
+    else
+        if DiagnosticGameplaySmokeMode = 1
+            SmokeExperimentSet(Game.ProtoCloud,16)
+            DiagnosticGameplaySmokeMode = 2
+        else
+            DiagnosticGameplaySmokeLeave()
+        endif
+    endif
+    if DiagnosticGameplaySmokeMode > 0
+        FramePerfEnabled = TRUE
+        CollisionPerfEnabled = FALSE
+        RenderPerfResetLayers()
+        FramePerfReset()
+    endif
+    GameInit(Game,Now)
+    DiagnosticStressSwitched = TRUE
+endfunction
+
 function DiagnosticBaseResetRound()
     DiagnosticBaseReady = FALSE
     DiagnosticBaseFailed = FALSE
@@ -2009,6 +2066,7 @@ endfunction
 
 function DiagnosticBaseCycle(Game ref as TGame,Now as integer)
     if GAME_DEBUG_ENABLED = 0 then exitfunction
+    DiagnosticGameplaySmokeLeave()
     if DiagnosticStressLevel > 0 then DiagnosticStressLeave()
     if DiagnosticBaseLevel = 0
         DiagnosticBasePreviousPerf = FramePerfEnabled
@@ -2214,14 +2272,14 @@ endfunction
 function DiagnosticNumberBankDraw()
     local LabelText as string
     local StatusText as string
-    if DiagnosticNumberBank = FALSE and DiagnosticStressLevel = 0 and DiagnosticBaseLevel = 0 then exitfunction
+    if DiagnosticNumberBank = FALSE and DiagnosticStressLevel = 0 and DiagnosticBaseLevel = 0 and DiagnosticGameplaySmokeMode = 0 then exitfunction
     if DiagnosticNumberBankText = 0
         DiagnosticNumberBankText = CreateText("")
         SetTextSize(DiagnosticNumberBankText,12)
         SetTextPosition(DiagnosticNumberBankText,8,266)
         SetTextColor(DiagnosticNumberBankText,255,220,100,255)
     endif
-    LabelText = "M bank ON | 1/P profiler | 2 geom | 3 tests | 4/5/6 blasts | 7/8 CSV | 9/0/N/C render | B stress | V base"
+    LabelText = "M bank ON | 1/P profiler | 2 geom | 3 tests | 4/5/6 blasts | 7/8 CSV | 9/0/N/C render | B stress | V base | K smoke A/B"
     if DiagnosticStressLevel > 0
         StatusText = "setup"
         if DiagnosticStressReady = TRUE then StatusText = "running"
@@ -2298,6 +2356,14 @@ function DiagnosticNumberBankDraw()
         else
             LabelText = LabelText+" | 9/0/N/C A/B restart | V next/off"
         endif
+    endif
+    if DiagnosticGameplaySmokeMode > 0
+        LabelText = "GAME smoke original"
+        if DiagnosticGameplaySmokeMode = 2
+            LabelText = "GAME smoke Q "+Str(SmokeExperimentPoolCount)+" build "+Str(SmokeExperimentBuildMs)+"ms ID "+Str(SmokeExperimentLookupID)
+            if SmokeExperimentFailed = TRUE then LabelText = "GAME smoke Q POOL FAILED (original fallback)"
+        endif
+        LabelText = LabelText+" | "+Str(FramePerfIntervalSum/1000.0,1)+"s | M bank + K next/off"
     endif
     if LabelText <> DiagnosticStressHudString
         SetTextString(DiagnosticNumberBankText,LabelText)
@@ -2649,6 +2715,12 @@ function DetailPerfDraw(Now as integer)
             S = "Clouds active min/avg/max "+Str(DiagnosticBaseCloudMin)+"/"+Str(DiagnosticBaseCloudSum/DetailPerfFrames,1)+"/"+Str(DiagnosticBaseCloudMax)
             S = S+" draw/skip avg "+Str(DiagnosticBaseCloudDrawSum/DetailPerfFrames,1)+"/"+Str(DiagnosticBaseCloudSkipSum/DetailPerfFrames,1)+" recycle "+Str(DiagnosticBaseCloudRecycles)
             SetTextString(DetailPerfText[10],S)
+        endif
+        if DiagnosticGameplaySmokeMode > 0
+            S = "GAME smoke avg/max/worst: draw "+DetailPerfLabel(40)+" update "+DetailPerfLabel(42)
+            SetTextString(DetailPerfText[8],S)
+            S = "Smoke emit "+DetailPerfLabel(44)+" | born "+Str(DiagnosticGameplaySmokeBirths)+" slots "+Str(SmokeParticles.Length+1)
+            SetTextString(DetailPerfText[9],S)
         endif
         DetailPerfLastMs = Now
         DetailPerfHudFrames = DetailPerfFrames

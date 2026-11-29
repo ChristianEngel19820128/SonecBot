@@ -583,9 +583,9 @@ function GameDo(Game ref as TGame,Now as integer)
 	ExplosionProcessAll(Game,Now)
     if FramePerfActive = TRUE then SimPerfMark(8)
 	// Visual effects after all destruction paths and platform removal.
-    if FramePerfActive = TRUE and DiagnosticBaseLevel > 0 then DetailPerfStart(42)
+    if FramePerfActive = TRUE and (DiagnosticBaseLevel > 0 or DiagnosticGameplaySmokeMode > 0) then DetailPerfStart(42)
 	SmokeDoAll(Now)
-    if FramePerfActive = TRUE and DiagnosticBaseLevel > 0 then DetailPerfEnd(42)
+    if FramePerfActive = TRUE and (DiagnosticBaseLevel > 0 or DiagnosticGameplaySmokeMode > 0) then DetailPerfEnd(42)
 	JumppodSmokeDoAll(Game.PlateList,Now)
 	FlarakSmokeDoAll(Game.PlateList,Now)
 	// D5c: consume one destruction event after all weapon collisions.
@@ -712,9 +712,9 @@ function GameDraw(Game ref as TGame)
 	BomberDraw(Game.Bomber,Game.ProtoBomber,Game.World)
 	WalkerDrawAll(Game.WalkerList,Game.ProtoWalker,Game.World)
     if RenderParticlesHidden = FALSE
-        if FramePerfActive = TRUE and DiagnosticBaseLevel > 0 then DetailPerfStart(40)
+        if FramePerfActive = TRUE and (DiagnosticBaseLevel > 0 or DiagnosticGameplaySmokeMode > 0) then DetailPerfStart(40)
         SmokeDrawAll(Game.World)
-        if FramePerfActive = TRUE and DiagnosticBaseLevel > 0 then DetailPerfEnd(40)
+        if FramePerfActive = TRUE and (DiagnosticBaseLevel > 0 or DiagnosticGameplaySmokeMode > 0) then DetailPerfEnd(40)
     endif
 	
 	InenergieDraw(Game.Inenergie,Game.ProtoInenergie)
