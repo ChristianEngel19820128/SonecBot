@@ -933,6 +933,8 @@ type TProtoCloud
 endtype
 
 type TCloud
+	// V2 seed identity is independent of the current array index.
+	FixtureSlot as integer
 	DeleteMarginX as float
 	DeleteMarginY as float
 	DrawRadius as float
@@ -943,8 +945,6 @@ type TCloud
 endtype
 
 type TCloudList
-	ActiveCount as integer
-	CountMismatches as integer
 	FirstFree as integer
 	Cloud as TCloud[-1]
 	CreateTimer as TTime

@@ -6,8 +6,9 @@
 #constant CLOUD_PRODUCTION_LIMIT 30
 // Cached bounds are standard; V2 alone can opt into the historical reference.
 global CloudReferenceBounds as integer
-// V2 D selects the cached count; all modes maintain it for verification.
-global CloudCountExperiment as integer
+// D is a V2-only dense experiment; production C keeps its slot ownership.
+global CloudDenseExperiment as integer
+global CloudDenseRemoved as integer[-1]
 // Slot table owns the sprites, never TCloud or its seed. V2 retains its historical modes.
 global CloudIndividualExperiment as integer
 global CloudIndividualIDs as integer[-1]
@@ -127,20 +128,14 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function CloudResetSlots(CloudList ref as TCloudList)
-    CloudList.Cloud.Length = -1
-    CloudList.FirstFree = 0
-    CloudList.ActiveCount = 0
-    CloudList.CountMismatches = 0
-endfunction
-
 function CloudInit(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud,World ref as TWorld,Now as integer)
 	
 	local i as integer
 	local Position as TPosition
 	
 	TimeSet(CloudList.CreateTimer,1000,1)
-	CloudResetSlots(CloudList)
+	CloudList.Cloud.Length = -1
+	CloudList.FirstFree = 0
 	
 	for i = 0 to random(1,35)
 		if random(0,100) < 75 and CloudList.Cloud.Length < CLOUD_PRODUCTION_LIMIT-1
@@ -210,14 +205,20 @@ endfunction
 //----------------------------------------------------------------------
 
 function CloudAdd(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud,World ref as TWorld,Position ref as TPosition,Now as integer)
-	
-	local Found as integer
-	local i as integer
-	local k as integer
-	local Cloud as TCloud
-	
-	CloudNew(Cloud,ProtoCloud,World,Position,Now)
-			
+    local Cloud as TCloud
+    CloudNew(Cloud,ProtoCloud,World,Position,Now)
+    CloudInsertPrepared(CloudList,ProtoCloud,Cloud)
+endfunction
+
+// Same reference insertion for production C and the controlled C churn.
+// D inserts a prepared cloud directly, without a free-slot scan.
+function CloudInsertPrepared(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud,Cloud ref as TCloud)
+    local Found as integer
+    local i as integer
+    if CloudDenseExperiment = TRUE
+        CloudList.Cloud.Insert(Cloud)
+        exitfunction
+    endif
 	Found = FALSE
 	i = CloudList.FirstFree
 	while Found = FALSE and i <= CloudList.Cloud.Length
@@ -236,7 +237,6 @@ function CloudAdd(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud,Worl
 		CloudList.Cloud[i] = Cloud
 		CloudList.FirstFree = i+1
 	endif
-	CloudList.ActiveCount = CloudList.ActiveCount+1
 	if CloudProductionIndividual = TRUE then CloudProductionBind(CloudList.Cloud[i],ProtoCloud,i)
 
 endfunction
@@ -286,7 +286,6 @@ endfunction Value
 
 function CloudDelete(CloudList ref as TCloudList,Index as integer)
 	
-	if CloudList.Cloud[Index].Enabled = TRUE then CloudList.ActiveCount = CloudList.ActiveCount-1
 	CloudList.Cloud[Index].Enabled = FALSE
 	if CloudList.FirstFree > Index
 		CloudList.FirstFree = Index
@@ -351,6 +350,58 @@ function CloudMove(Cloud ref as TCloud,World ref as TWorld,Now as integer)
 
 endfunction
 
+// Identical motion body, with no Enabled test in dense D.
+function CloudMoveDense(Cloud ref as TCloud,World ref as TWorld,Now as integer)
+
+		if TimeGet(Cloud.ObjectData.MoveTimer,Now) > 0
+
+			if Cloud.ObjectData.RotationAlignment = 1
+			Cloud.SpriteData.Angle = Cloud.SpriteData.Angle + Cloud.ObjectData.Rotation
+			else
+				Cloud.SpriteData.Angle = Cloud.SpriteData.Angle - Cloud.ObjectData.Rotation
+			endif
+
+			if Random(0,100) < 15
+				Cloud.ObjectData.MoveAlignment.x = random(0,1)
+			endif
+			
+			if Cloud.ObjectData.MoveAlignment.y = 0
+				if Cloud.ObjectData.MoveSpeed.x < Cloud.ObjectData.MoveSpeedMax.x
+					Cloud.ObjectData.MoveSpeed.x = Cloud.ObjectData.MoveSpeed.x - Cloud.ObjectData.MoveAcceleration.x
+				endif
+			else
+				if Cloud.ObjectData.MoveSpeed.x > 0
+					Cloud.ObjectData.MoveSpeed.x = Cloud.ObjectData.MoveSpeed.x + Cloud.ObjectData.MoveAcceleration.x
+				endif
+			endif
+			
+			Cloud.ObjectData.MoveSpeed.x = Cloud.ObjectData.MoveSpeed.x - Cloud.ObjectData.MoveAcceleration.x
+			
+			if Random(0,100) < 15
+				Cloud.ObjectData.MoveAlignment.y = random(0,1)
+			endif
+			
+			if Cloud.ObjectData.MoveAlignment.y = 0
+				if Cloud.ObjectData.MoveSpeed.y < Cloud.ObjectData.MoveSpeedMax.y
+					Cloud.ObjectData.MoveSpeed.y = Cloud.ObjectData.MoveSpeed.y - Cloud.ObjectData.MoveAcceleration.y
+				endif
+			else
+				if Cloud.ObjectData.MoveSpeed.y > 0
+					Cloud.ObjectData.MoveSpeed.y = Cloud.ObjectData.MoveSpeed.y + Cloud.ObjectData.MoveAcceleration.y
+				endif
+			endif
+			
+			Cloud.ObjectData.Position.x = Cloud.ObjectData.Position.x + Cloud.ObjectData.MoveSpeed.x * Cloud.ObjectData.MoveTimer.CalcRange
+			Cloud.ObjectData.Position.y = Cloud.ObjectData.Position.y + Cloud.ObjectData.MoveSpeed.y * Cloud.ObjectData.MoveTimer.CalcRange
+			
+			SpritePositionCalc(Cloud.SpriteData.Position,Cloud.ObjectData.Position,World.Position)
+			
+			TimeReset(Cloud.ObjectData.MoveTimer,Now)
+			
+		endif
+
+endfunction
+
 //----------------------------------------------------------------------
 // 
 //----------------------------------------------------------------------
@@ -358,6 +409,10 @@ endfunction
 function CloudMoveAll(CloudList ref as TCloudList,World ref as TWorld,Now as integer)
 
 	Local i as integer
+	if CloudDenseExperiment = TRUE and CloudIndividualIDs.Length >= 0
+		CloudMoveAllDense(CloudList,World,Now)
+		exitfunction
+	endif
 	if CloudReferenceBounds = FALSE
 		CloudMoveAllCached(CloudList,World,Now)
 		exitfunction
@@ -417,6 +472,41 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
+// D removes in ascending order. Do not increment i after Remove shifts the next cloud down.
+// The fixture consumes removed seed identities after the movement pass.
+function CloudDenseRemoveAt(CloudList ref as TCloudList,Index as integer)
+    CloudDenseRemoved.Insert(CloudList.Cloud[Index].FixtureSlot)
+    CloudList.Cloud.Remove(Index)
+endfunction
+
+function CloudMoveAllDense(CloudList ref as TCloudList,World ref as TWorld,Now as integer)
+    local i as integer
+    local RemoveCloud as integer
+    i = 0
+    while i <= CloudList.Cloud.Length
+        CloudMoveDense(CloudList.Cloud[i],World,Now)
+        RemoveCloud = FALSE
+        if CloudList.Cloud[i].ObjectData.Position.y > World.Size.Height+CloudList.Cloud[i].DeleteMarginY
+            RemoveCloud = TRUE
+        else
+            if CloudList.Cloud[i].ObjectData.Position.y < -CloudList.Cloud[i].DeleteMarginY
+                RemoveCloud = TRUE
+            else
+                if CloudList.Cloud[i].ObjectData.Position.x > World.Size.Width+CloudList.Cloud[i].DeleteMarginX
+                    RemoveCloud = TRUE
+                else
+                    if CloudList.Cloud[i].ObjectData.Position.x < -CloudList.Cloud[i].DeleteMarginX then RemoveCloud = TRUE
+                endif
+            endif
+        endif
+        if RemoveCloud = TRUE
+            CloudDenseRemoveAt(CloudList,i)
+        else
+            i = i+1
+        endif
+    endwhile
+endfunction
+
 function CloudDraw(Cloud ref as TCloud,ProtoCloud ref as TProtoCloud,ScaleMin as float,ScaleMax as float)
 	
 	if Cloud.Enabled = TRUE
@@ -454,6 +544,24 @@ function CloudDrawIndividual(Cloud ref as TCloud,SpriteID as integer,ScaleMin as
 	
 endfunction
 
+// D is dense: every element is active; seed identity selects the fixed sprite.
+function CloudDrawIndividualDense(Cloud ref as TCloud,SpriteID as integer,ScaleMin as float,ScaleMax as float)
+	
+		if Cloud.SpriteData.Scale >= ScaleMin and Cloud.SpriteData.Scale <= ScaleMax
+			if RenderCloudCullDisabled = FALSE
+                if Cloud.SpriteData.Position.x+Cloud.DrawRadius < 0 or Cloud.SpriteData.Position.x-Cloud.DrawRadius > RenderViewWidth or Cloud.SpriteData.Position.y+Cloud.DrawRadius < 0 or Cloud.SpriteData.Position.y-Cloud.DrawRadius > RenderViewHeight
+                    if FramePerfEnabled = TRUE then RenderCloudSkipped = RenderCloudSkipped+1
+                    exitfunction
+                endif
+            endif
+            if FramePerfEnabled = TRUE then RenderCloudDrawn = RenderCloudDrawn+1
+			SetSpriteAngle(SpriteID,Cloud.SpriteData.Angle)
+			SetSpritePositionByOffset(SpriteID,Cloud.SpriteData.Position.x,Cloud.SpriteData.Position.y)
+			DrawSprite(SpriteID)
+		endif
+	
+endfunction
+
 //----------------------------------------------------------------------
 // 
 //----------------------------------------------------------------------
@@ -462,6 +570,12 @@ function CloudDrawAll(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud,
 	
 	local i as integer
 	
+	if CloudDenseExperiment = TRUE and CloudIndividualIDs.Length >= 0
+		for i = 0 to CloudList.Cloud.Length
+			CloudDrawIndividualDense(CloudList.Cloud[i],CloudIndividualIDs[CloudList.Cloud[i].FixtureSlot],ScaleMin,ScaleMax)
+		next i
+		exitfunction
+	endif
 	// A missing production ID uses the reference renderer for that slot.
 	if CloudProductionIndividual = TRUE
 		if CloudIndividualIDs.Length = CloudList.Cloud.Length
@@ -492,9 +606,9 @@ endfunction
 //----------------------------------------------------------------------
 
 function CloudCountAll(CloudList ref as TCloudList)
-	
 	local i as integer
 	local Count as integer
+	if CloudDenseExperiment = TRUE then exitfunction CloudList.Cloud.Length+1
 	
 	Count = 0
 	

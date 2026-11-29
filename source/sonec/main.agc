@@ -304,6 +304,7 @@ repeat
                 DiagnosticStressCycle(Game,CurrentNow)
             endif
             if GetKeyPressed(KEY_V) = 1 then DiagnosticBaseCycle(Game,CurrentNow)
+            if GetKeyPressed(KEY_H) = 1 then DiagnosticBaseCloudChurnToggle(Game,CurrentNow)
             if GetKeyPressed(KEY_K) = 1
                 if DiagnosticBaseLevel = 3
                     DiagnosticBaseSmokeCycle(Game,CurrentNow)

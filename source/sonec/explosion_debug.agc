@@ -1878,7 +1878,8 @@ function DiagnosticStressPrepare(Game ref as TGame,Now as integer)
     endif
     GameTouchdownStart(Game,Now)
     // No unrelated randomly initialized clouds or scheduled spawns in fixture.
-    CloudResetSlots(Game.CloudList)
+    Game.CloudList.Cloud.Length = -1
+    Game.CloudList.FirstFree = 0
     FlakCount = DiagnosticStressLevel*2-1
     // Fixed support under the ordinary Sonec spawn, separate from targets.
     Slot = DiagnosticStressPlate(Game,ProtoIndex,Game.Screen.Width*0.25,180,Now)
@@ -1975,6 +1976,12 @@ global DiagnosticBaseSmoke as TSmokeEmitter[2]
 // Test-only initial cloud states. Never referenced by normal CloudMoveAll.
 global DiagnosticBaseCloudSeed as TCloud[29]
 global DiagnosticBaseCloudRecycles as integer
+// Optional identical deterministic 20/30 active-load schedule for C and D.
+global DiagnosticBaseCloudChurn as integer
+global DiagnosticBaseCloudChurnHidden as integer
+global DiagnosticBaseCloudChurnNext as integer
+global DiagnosticBaseCloudDrops as integer
+global DiagnosticBaseCloudAdds as integer
 global DiagnosticBaseCloudMin as integer
 global DiagnosticBaseCloudMax as integer
 global DiagnosticBaseCloudSum as float
@@ -2030,6 +2037,9 @@ endfunction
 
 function DiagnosticBaseResetRound()
     CloudIndividualClear()
+    CloudDenseRemoved.Length = -1
+    DiagnosticBaseCloudChurnHidden = FALSE
+    DiagnosticBaseCloudChurnNext = 0
     DiagnosticBaseReady = FALSE
     DiagnosticBaseFailed = FALSE
     DiagnosticBaseDone = FALSE
@@ -2041,7 +2051,8 @@ function DiagnosticBaseResetRound()
 endfunction
 
 function DiagnosticBaseLeave()
-    CloudCountExperiment = FALSE
+    CloudDenseExperiment = FALSE
+    DiagnosticBaseCloudChurn = FALSE
     CloudIndividualExperiment = FALSE
     CloudReferenceBounds = FALSE
     SmokeExperimentClear()
@@ -2075,7 +2086,8 @@ function DiagnosticBaseCycle(Game ref as TGame,Now as integer)
         DiagnosticBasePreviousParticles = RenderParticlesHidden
         DiagnosticBasePreviousCull = RenderCloudCullDisabled
     endif
-    CloudCountExperiment = FALSE
+    CloudDenseExperiment = FALSE
+    DiagnosticBaseCloudChurn = FALSE
     CloudIndividualExperiment = FALSE
     CloudReferenceBounds = FALSE
     DiagnosticBaseLevel = DiagnosticBaseLevel+1
@@ -2092,14 +2104,15 @@ endfunction
 
 function DiagnosticBaseCloudBoundsCycle(Game ref as TGame,Now as integer)
     if DiagnosticBaseLevel <> 2 then exitfunction
-    // B, C, D (cached count), historical A, back to B.
-    if CloudCountExperiment = TRUE
-        CloudCountExperiment = FALSE
+    // B, C, D (dense Remove/Insert), historical A, back to B.
+    if CloudDenseExperiment = TRUE
+        CloudDenseExperiment = FALSE
+        DiagnosticBaseCloudChurn = FALSE
         CloudIndividualExperiment = FALSE
         CloudReferenceBounds = TRUE
     else
         if CloudIndividualExperiment = TRUE
-            CloudCountExperiment = TRUE
+            CloudDenseExperiment = TRUE
         else
             if CloudReferenceBounds = TRUE
                 CloudReferenceBounds = FALSE
@@ -2108,6 +2121,12 @@ function DiagnosticBaseCloudBoundsCycle(Game ref as TGame,Now as integer)
             endif
         endif
     endif
+    DiagnosticBaseRestart(Game,Now)
+endfunction
+
+function DiagnosticBaseCloudChurnToggle(Game ref as TGame,Now as integer)
+    if DiagnosticBaseLevel <> 2 or CloudIndividualExperiment = FALSE then exitfunction
+    DiagnosticBaseCloudChurn = 1-DiagnosticBaseCloudChurn
     DiagnosticBaseRestart(Game,Now)
 endfunction
 
@@ -2172,7 +2191,8 @@ function DiagnosticBasePrepare(Game ref as TGame,Now as integer)
     GameTouchdownStart(Game,Now)
     // Remove the old HUD-test overload only in BASE rounds.
     Game.Sonec.Energy.State = Game.Sonec.Energy.StateMax
-    CloudResetSlots(Game.CloudList)
+    Game.CloudList.Cloud.Length = -1
+    Game.CloudList.FirstFree = 0
     Slot = DiagnosticStressPlate(Game,ProtoIndex,Game.Screen.Width*0.25,180,Now)
     if DiagnosticBaseLevel = 2
         // Actual cloud assets in six columns and five rows, with fixed
@@ -2182,6 +2202,7 @@ function DiagnosticBasePrepare(Game ref as TGame,Now as integer)
             Pos.y = Game.World.Position.y+Game.Screen.Height*(Floor(k/6.0)+0.5)/5.0
             CloudAdd(Game.CloudList,Game.ProtoCloud,Game.World,Pos,Now)
             CloudIndex = Game.CloudList.Cloud.Length
+            Game.CloudList.Cloud[CloudIndex].FixtureSlot = k
             AssetIndex = Mod(k,Game.ProtoCloud.AnimCloud.Length+1)
             ScaleValue = 0.75
             if Mod(k,2) = 1 then ScaleValue = 1.25
@@ -2203,7 +2224,7 @@ function DiagnosticBasePrepare(Game ref as TGame,Now as integer)
             Game.CloudList.Cloud[CloudIndex].ObjectData.Rotation = 0.005
             DiagnosticBaseCloudSeed[k] = Game.CloudList.Cloud[CloudIndex]
         next k
-        if CloudCountAll(Game.CloudList) <> DIAGNOSTIC_BASE_CLOUD_COUNT or Game.CloudList.ActiveCount <> DIAGNOSTIC_BASE_CLOUD_COUNT
+        if CloudCountAll(Game.CloudList) <> DIAGNOSTIC_BASE_CLOUD_COUNT
             DiagnosticBaseFailed = TRUE
             exitfunction
         endif
@@ -2212,6 +2233,10 @@ function DiagnosticBasePrepare(Game ref as TGame,Now as integer)
                 DiagnosticBaseFailed = TRUE
                 exitfunction
             endif
+        endif
+        if DiagnosticBaseCloudValidate(Game) = FALSE
+            DiagnosticBaseFailed = TRUE
+            exitfunction
         endif
     endif
     if DiagnosticBaseLevel = 3
@@ -2227,26 +2252,143 @@ endfunction
 // Keep the visible load constant. Production movement and deletion run
 // first; a departed cloud is then recycled into its original grid cell.
 // Reset its velocity, angle and timer to avoid accumulated drift.
+// Validate the active seed set, slot identity and owned sprite references.
+function DiagnosticBaseCloudValidate(Game ref as TGame)
+    local Seen as integer[29]
+    local k as integer
+    local SeedIndex as integer
+    local Expected as integer
+    for k = 0 to DIAGNOSTIC_BASE_CLOUD_COUNT-1
+        Seen[k] = 0
+    next k
+    for k = 0 to Game.CloudList.Cloud.Length
+        if CloudDenseExperiment = TRUE and Game.CloudList.Cloud[k].Enabled = FALSE then exitfunction FALSE
+        if Game.CloudList.Cloud[k].Enabled = TRUE
+            SeedIndex = Game.CloudList.Cloud[k].FixtureSlot
+            if SeedIndex < 0 or SeedIndex >= DIAGNOSTIC_BASE_CLOUD_COUNT then exitfunction FALSE
+            if CloudDenseExperiment = FALSE and SeedIndex <> k then exitfunction FALSE
+            if Seen[SeedIndex] <> 0 then exitfunction FALSE
+            Seen[SeedIndex] = 1
+        endif
+    next k
+    if CloudIndividualExperiment = TRUE
+        if CloudIndividualIDs.Length <> DIAGNOSTIC_BASE_CLOUD_COUNT-1 then exitfunction FALSE
+    endif
+    for k = 0 to DIAGNOSTIC_BASE_CLOUD_COUNT-1
+        Expected = 1
+        if DiagnosticBaseCloudChurnHidden = TRUE and Mod(k,3) = 0 then Expected = 0
+        if Seen[k] <> Expected then exitfunction FALSE
+        if CloudIndividualExperiment = TRUE
+            if CloudIndividualIDs[k] <= 0 then exitfunction FALSE
+        endif
+    next k
+endfunction TRUE
+
+function DiagnosticBaseCloudRestore(Game ref as TGame,SeedIndex as integer,Now as integer)
+    local Cloud as TCloud
+    Cloud = DiagnosticBaseCloudSeed[SeedIndex]
+    Cloud.ObjectData.Position.y = Game.World.Position.y+Game.Screen.Height*(Floor(SeedIndex/6.0)+0.5)/5.0
+    TimeReset(Cloud.ObjectData.MoveTimer,Now)
+    SpritePositionCalc(Cloud.SpriteData.Position,Cloud.ObjectData.Position,Game.World.Position)
+    CloudInsertPrepared(Game.CloudList,Game.ProtoCloud,Cloud)
+endfunction
+
+// D collects world/screen departures first, then appends their original seeds.
+// Surviving elements retain relative order and sprite identity; recycled ones move to the end.
+function DiagnosticBaseRecycleDenseClouds(Game ref as TGame,Now as integer)
+    local k as integer
+    local ScreenY as float
+    local Recycle as integer
+    k = 0
+    while k <= Game.CloudList.Cloud.Length
+        Recycle = FALSE
+        ScreenY = Game.CloudList.Cloud[k].ObjectData.Position.y-Game.World.Position.y
+        if ScreenY < 0 or ScreenY > Game.Screen.Height then Recycle = TRUE
+        if Game.CloudList.Cloud[k].ObjectData.Position.x < 0 or Game.CloudList.Cloud[k].ObjectData.Position.x > Game.Screen.Width then Recycle = TRUE
+        if Recycle = TRUE
+            CloudDenseRemoveAt(Game.CloudList,k)
+        else
+            k = k+1
+        endif
+    endwhile
+    for k = 0 to CloudDenseRemoved.Length
+        DiagnosticBaseCloudRestore(Game,CloudDenseRemoved[k],Now)
+        if FramePerfActive = TRUE then DiagnosticBaseCloudRecycles = DiagnosticBaseCloudRecycles+1
+    next k
+    if CloudDenseRemoved.Length >= 0 then CloudDenseRemoved.Length = -1
+endfunction
+
+// C uses real CloudDelete/free-slot insertion; D uses real Remove/Insert.
+// Every third seed is held out for two seconds, with no sprite allocation or RNG.
+function DiagnosticBaseCloudChurnDo(Game ref as TGame,Now as integer)
+    local k as integer
+    local SeedIndex as integer
+    if DiagnosticBaseCloudChurn = FALSE or DiagnosticBaseMeasuring = FALSE then exitfunction
+    if Now < DiagnosticBaseCloudChurnNext then exitfunction
+    DiagnosticBaseCloudChurnNext = DiagnosticBaseCloudChurnNext+2000
+    if DiagnosticBaseCloudChurnHidden = FALSE
+        DiagnosticBaseCloudChurnHidden = TRUE
+        if CloudDenseExperiment = TRUE
+            k = 0
+            while k <= Game.CloudList.Cloud.Length
+                SeedIndex = Game.CloudList.Cloud[k].FixtureSlot
+                if Mod(SeedIndex,3) = 0
+                    Game.CloudList.Cloud.Remove(k)
+                    if FramePerfActive = TRUE then DiagnosticBaseCloudDrops = DiagnosticBaseCloudDrops+1
+                else
+                    k = k+1
+                endif
+            endwhile
+        else
+            for k = 0 to DIAGNOSTIC_BASE_CLOUD_COUNT-1
+                if Mod(k,3) = 0
+                    CloudDelete(Game.CloudList,k)
+                    if FramePerfActive = TRUE then DiagnosticBaseCloudDrops = DiagnosticBaseCloudDrops+1
+                endif
+            next k
+        endif
+    else
+        DiagnosticBaseCloudChurnHidden = FALSE
+        for k = 0 to DIAGNOSTIC_BASE_CLOUD_COUNT-1
+            if Mod(k,3) = 0
+                DiagnosticBaseCloudRestore(Game,k,Now)
+                if FramePerfActive = TRUE then DiagnosticBaseCloudAdds = DiagnosticBaseCloudAdds+1
+            endif
+        next k
+    endif
+    if DiagnosticBaseCloudValidate(Game) = FALSE
+        DiagnosticBaseFailed = TRUE
+        Game.IsPause = TRUE
+    endif
+endfunction
+
 function DiagnosticBaseRecycleClouds(Game ref as TGame,Now as integer)
     local k as integer
     local ScreenY as float
     local Recycle as integer
     if DiagnosticBaseLevel <> 2 or DiagnosticBaseReady = FALSE then exitfunction
+    if CloudDenseExperiment = TRUE
+        DiagnosticBaseRecycleDenseClouds(Game,Now)
+        DiagnosticBaseCloudChurnDo(Game,Now)
+        exitfunction
+    endif
     for k = 0 to DIAGNOSTIC_BASE_CLOUD_COUNT-1
-        Recycle = FALSE
-        if Game.CloudList.Cloud[k].Enabled = FALSE then Recycle = TRUE
-        ScreenY = Game.CloudList.Cloud[k].ObjectData.Position.y-Game.World.Position.y
-        if ScreenY < 0 or ScreenY > Game.Screen.Height then Recycle = TRUE
-        if Game.CloudList.Cloud[k].ObjectData.Position.x < 0 or Game.CloudList.Cloud[k].ObjectData.Position.x > Game.Screen.Width then Recycle = TRUE
-        if Recycle = TRUE
-            if Game.CloudList.Cloud[k].Enabled = FALSE then Game.CloudList.ActiveCount = Game.CloudList.ActiveCount+1
-            Game.CloudList.Cloud[k] = DiagnosticBaseCloudSeed[k]
-            Game.CloudList.Cloud[k].ObjectData.Position.y = Game.World.Position.y+Game.Screen.Height*(Floor(k/6.0)+0.5)/5.0
-            TimeReset(Game.CloudList.Cloud[k].ObjectData.MoveTimer,Now)
-            SpritePositionCalc(Game.CloudList.Cloud[k].SpriteData.Position,Game.CloudList.Cloud[k].ObjectData.Position,Game.World.Position)
-            if FramePerfActive = TRUE then DiagnosticBaseCloudRecycles = DiagnosticBaseCloudRecycles+1
+        if DiagnosticBaseCloudChurnHidden = FALSE or Mod(k,3) <> 0
+            Recycle = FALSE
+            if Game.CloudList.Cloud[k].Enabled = FALSE then Recycle = TRUE
+            ScreenY = Game.CloudList.Cloud[k].ObjectData.Position.y-Game.World.Position.y
+            if ScreenY < 0 or ScreenY > Game.Screen.Height then Recycle = TRUE
+            if Game.CloudList.Cloud[k].ObjectData.Position.x < 0 or Game.CloudList.Cloud[k].ObjectData.Position.x > Game.Screen.Width then Recycle = TRUE
+            if Recycle = TRUE
+                Game.CloudList.Cloud[k] = DiagnosticBaseCloudSeed[k]
+                Game.CloudList.Cloud[k].ObjectData.Position.y = Game.World.Position.y+Game.Screen.Height*(Floor(k/6.0)+0.5)/5.0
+                TimeReset(Game.CloudList.Cloud[k].ObjectData.MoveTimer,Now)
+                SpritePositionCalc(Game.CloudList.Cloud[k].SpriteData.Position,Game.CloudList.Cloud[k].ObjectData.Position,Game.World.Position)
+                if FramePerfActive = TRUE then DiagnosticBaseCloudRecycles = DiagnosticBaseCloudRecycles+1
+            endif
         endif
     next k
+    if DiagnosticBaseCloudChurn = TRUE then DiagnosticBaseCloudChurnDo(Game,Now)
 endfunction
 
 function DiagnosticBaseUpdate(Game ref as TGame,Now as integer)
@@ -2264,6 +2406,7 @@ function DiagnosticBaseUpdate(Game ref as TGame,Now as integer)
         if DiagnosticBaseElapsed >= DIAGNOSTIC_BASE_WARMUP_MS
             DiagnosticBaseMeasuring = TRUE
             DiagnosticBaseSampleStart = Now
+            DiagnosticBaseCloudChurnNext = Now+1000
             DiagnosticBaseElapsed = 0
             FramePerfEnabled = TRUE
             FramePerfReset()
@@ -2273,8 +2416,7 @@ function DiagnosticBaseUpdate(Game ref as TGame,Now as integer)
         if DiagnosticBaseElapsed >= DIAGNOSTIC_BASE_SAMPLE_MS
             DiagnosticBaseElapsed = DIAGNOSTIC_BASE_SAMPLE_MS
             if DiagnosticBaseLevel = 2
-                if CloudCountAll(Game.CloudList) <> Game.CloudList.ActiveCount or Game.CloudList.ActiveCount <> DIAGNOSTIC_BASE_CLOUD_COUNT
-                    Game.CloudList.CountMismatches = Game.CloudList.CountMismatches+1
+                if DiagnosticBaseCloudValidate(Game) = FALSE
                     DiagnosticBaseFailed = TRUE
                     Game.IsPause = TRUE
                     exitfunction
@@ -2339,7 +2481,8 @@ function DiagnosticNumberBankDraw()
             LabelText = LabelText+" | 30 clouds | B cached bounds | K B/C/D/A"
             if CloudReferenceBounds = TRUE then LabelText = "BASE 2/3 "+StatusText+" | 30 clouds | A reference bounds | K B/C/D/A"
             if CloudIndividualExperiment = TRUE then LabelText = "BASE 2/3 "+StatusText+" | C individual | sprites "+Str(CloudIndividualIDs.Length+1)+" build "+Str(CloudIndividualBuildMs)+"ms | K B/C/D/A"
-            if CloudCountExperiment = TRUE then LabelText = "BASE 2/3 "+StatusText+" | D cached count | sprites "+Str(CloudIndividualIDs.Length+1)+" build "+Str(CloudIndividualBuildMs)+"ms | K B/C/D/A"
+            if CloudDenseExperiment = TRUE then LabelText = "BASE 2/3 "+StatusText+" | D dense | sprites "+Str(CloudIndividualIDs.Length+1)+" build "+Str(CloudIndividualBuildMs)+"ms | K B/C/D/A"
+            if CloudIndividualExperiment = TRUE then LabelText = LabelText+" | H churn "+Str(DiagnosticBaseCloudChurn)
         endif
         if DiagnosticBaseLevel = 3
             LabelText = LabelText+" | smoke original"
@@ -2432,8 +2575,6 @@ global RenderCloudCullDisabled as integer
 global RenderViewWidth as float
 global RenderViewHeight as float
 global RenderCloudActive as integer
-global RenderCloudCachedCount as integer
-global RenderCloudCountMismatches as integer
 global RenderCloudDrawn as integer
 global RenderCloudSkipped as integer
 global SimPerfStamp as integer
@@ -2542,7 +2683,6 @@ function SimPerfDraw(Now as integer)
         S = "world "+SimPerfLabel(3)+" platform/AI "+SimPerfLabel(4)+" mech "+SimPerfLabel(5)+" shot move "+SimPerfLabel(6)
         SetTextString(SimPerfHudB,S)
         S = "weapon hits "+SimPerfLabel(7)+" explosions "+SimPerfLabel(8)+" effects "+SimPerfLabel(9)
-        S = S+" | count "+Str(RenderCloudCachedCount)+" err "+Str(RenderCloudCountMismatches)
         SetTextString(SimPerfHudC,S)
         S = "Render M bank: 9 cloud "+Str(1-RenderCloudHidden)+" 0 sky "+Str(1-RenderSkyHidden)+" N smoke/jet "+Str(1-RenderParticlesHidden)+" C cull "+Str(1-RenderCloudCullDisabled)
         S = S+" | clouds active/draw/skip "+Str(RenderCloudActive)+"/"+Str(RenderCloudDrawn)+"/"+Str(RenderCloudSkipped)
@@ -2596,6 +2736,8 @@ function DetailPerfReset()
     local i as integer
     DetailPerfFrames = 0
     DiagnosticBaseCloudRecycles = 0
+    DiagnosticBaseCloudDrops = 0
+    DiagnosticBaseCloudAdds = 0
     DiagnosticBaseCloudMin = 0
     DiagnosticBaseCloudMax = 0
     DiagnosticBaseCloudSum = 0
@@ -2770,6 +2912,7 @@ function DetailPerfDraw(Now as integer)
             S = "Clouds active min/avg/max "+Str(DiagnosticBaseCloudMin)+"/"+Str(DiagnosticBaseCloudSum/DetailPerfFrames,1)+"/"+Str(DiagnosticBaseCloudMax)
             S = S+" draw/skip avg "+Str(DiagnosticBaseCloudDrawSum/DetailPerfFrames,1)+"/"+Str(DiagnosticBaseCloudSkipSum/DetailPerfFrames,1)+" recycle "+Str(DiagnosticBaseCloudRecycles)
             if DiagnosticBaseLevel = 2 then S = S+" | own sprites "+Str(CloudIndividualIDs.Length+1)
+            if DiagnosticBaseCloudChurn = TRUE then S = S+" | drop/add "+Str(DiagnosticBaseCloudDrops)+"/"+Str(DiagnosticBaseCloudAdds)
             SetTextString(DetailPerfText[10],S)
         endif
         if DiagnosticGameplaySmokeMode > 0
