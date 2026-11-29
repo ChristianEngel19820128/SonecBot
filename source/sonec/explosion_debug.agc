@@ -2237,6 +2237,12 @@ function DiagnosticBasePrepare(Game ref as TGame,Now as integer)
                 exitfunction
             endif
         endif
+        if CloudBenchmarkMode >= 5
+            for k = 0 to DIAGNOSTIC_BASE_CLOUD_COUNT-1
+                Game.CloudList.Cloud[k].FlatSpriteID = CloudIndividualIDs[k]
+                DiagnosticBaseCloudSeed[k].FlatSpriteID = CloudIndividualIDs[k]
+            next k
+        endif
         if DiagnosticBaseCloudValidate(Game) = FALSE
             DiagnosticBaseFailed = TRUE
             exitfunction
@@ -2270,6 +2276,9 @@ function DiagnosticBaseCloudValidate(Game ref as TGame)
             SeedIndex = Game.CloudList.Cloud[k].FixtureSlot
             if SeedIndex < 0 or SeedIndex >= DIAGNOSTIC_BASE_CLOUD_COUNT then exitfunction FALSE
             if CloudDenseExperiment = FALSE and SeedIndex <> k then exitfunction FALSE
+            if CloudBenchmarkMode >= 5
+                if Game.CloudList.Cloud[k].FlatSpriteID <> CloudIndividualIDs[SeedIndex] then exitfunction FALSE
+            endif
             if Seen[SeedIndex] <> 0 then exitfunction FALSE
             Seen[SeedIndex] = 1
         endif

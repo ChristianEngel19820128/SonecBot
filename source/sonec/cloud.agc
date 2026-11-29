@@ -918,6 +918,12 @@ function CloudDrawAll(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud,
 	
 	local i as integer
 	
+	if CloudDenseExperiment = TRUE and CloudBenchmarkMode >= 5 and CloudIndividualIDs.Length >= 0
+		for i = 0 to CloudList.Cloud.Length
+			CloudDrawIndividualFlat(CloudList.Cloud[i],CloudList.Cloud[i].FlatSpriteID,ScaleMin,ScaleMax)
+		next i
+		exitfunction
+	endif
 	if CloudDenseExperiment = TRUE and CloudBenchmarkMode >= 1 and CloudIndividualIDs.Length >= 0
 		for i = 0 to CloudList.Cloud.Length
 			CloudDrawIndividualFlat(CloudList.Cloud[i],CloudIndividualIDs[CloudList.Cloud[i].FixtureSlot],ScaleMin,ScaleMax)

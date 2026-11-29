@@ -642,3 +642,5 @@ Wolken-Paket F (experimentell): E plus dedizierter Stamp, strikte Now > Stamp+10
 Wolken-Paket G (experimentell): F plus einmalig vorzeichenbehaftete Rotation aus unveränderter RotationAlignment; kein Richtungszweig pro Bewegungsupdate. Fixture-Override vor Cache-Init, bei Recycling neu initialisiert. Laufzeit offen.
 
 Wolken-Paket H (experimentell): G plus vier vorberechnete absolute Löschgrenzen, gleiche strikte Vergleiche. Weltgröße wird im V2-Setup festgelegt (WorldInit), Cache bei Seed-Initialisierung und Recycling; keine Änderung an Weltposition/Kamera. Produktionsintegration erfordert weiter konstante Weltgröße; Laufzeit offen.
+
+Wolken-Paket I (experimentell): H plus direkte FlatSpriteID im aktiven Element und Seed; ID nach Sprite-Build zugewiesen, Restore kopiert sie, Remove verschiebt sie mit. Ownership bleibt in separater Tabelle, Validator prüft Zuordnung; keine doppelte Freigabe. Laufzeit offen.
