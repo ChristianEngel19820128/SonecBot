@@ -304,6 +304,65 @@ function CollisionDebugWriteEvent(Now as integer)
     CloseFile(FileID)
 endfunction
 
+// Compare the prepared raster predicate against the unchanged reference.
+function CollisionDebugPreparedPointTest(Variant as integer)
+    local F as TFlarak
+    local G as TFlarakPointGeometry
+    local W as TWorld
+    local Frame as integer
+    local A as integer
+    local R as integer
+    local IX as integer
+    local IY as integer
+    local X as float
+    local Y as float
+    F.Enabled = TRUE
+    F.Variant = Variant
+    F.WorldX = 123.25
+    F.WorldY = -47.5
+    F.FlakRiseStartMs = 1000
+    for Frame = 1 to 5
+        F.CurrentFrame = Frame
+        for A = 0 to 3
+            F.CurrentLauncherAngle = A*45
+            for R = 0 to 2
+                F.NowMs = 1000+R*250
+                FlarakPreparePointGeometry(F,G)
+                for IX = -12 to 12
+                    X = F.WorldX+IX*2
+                    for IY = -12 to 12
+                        Y = F.WorldY+IY*2
+                        if FlarakPreparedPointHits(G,X,Y) <> FlarakPointHits(F,W,X,Y) then exitfunction FALSE
+                    next IY
+                next IX
+            next R
+        next A
+    next Frame
+    F.Destroyed = TRUE
+    FlarakPreparePointGeometry(F,G)
+    if FlarakPreparedPointHits(G,F.WorldX,F.WorldY+14) then exitfunction FALSE
+endfunction TRUE
+
+function CollisionDebugExplosionEligibleTest()
+    local E as TExplosion
+    local H as TExplosionHit
+    E.Profile.DamageMode = EXPLOSION_MODE_AREA
+    E.Profile.HitIntervalMs = 100
+    E.Hits.Length = -1
+    H.TargetKind = DAMAGE_OBJECT_FLARAK
+    H.TargetId = 42
+    H.Zone = 0
+    H.LastMs = 1000
+    E.Hits.Insert(H)
+    if ExplosionHitEligible(E,DAMAGE_OBJECT_FLARAK,42,0,1099) then exitfunction FALSE
+    if ExplosionHitEligible(E,DAMAGE_OBJECT_FLARAK,42,0,1100) = FALSE then exitfunction FALSE
+    if ExplosionHitEligible(E,DAMAGE_OBJECT_FLARAK,43,0,1001) = FALSE then exitfunction FALSE
+    E.Profile.DamageMode = EXPLOSION_MODE_WAVE
+    if ExplosionHitEligible(E,DAMAGE_OBJECT_FLARAK,42,0,2000) then exitfunction FALSE
+    if ExplosionHitEligible(E,DAMAGE_OBJECT_FLARAK,42,1,2000) = FALSE then exitfunction FALSE
+    if E.Hits.Length <> 0 or E.Hits[0].LastMs <> 1000 then exitfunction FALSE
+endfunction TRUE
+
 // Synthetic checks call the production geometry and arbitration functions.
 // No live targets, HP, sprite creation or event pass execution.
 function CollisionDebugRunSelfTests()
@@ -585,7 +644,10 @@ function CollisionDebugRunSelfTests()
     ProjectileEventZone = SavedZone
     ProjectileEventTime = SavedTime
     ProjectileEventApplied = SavedApplied
-    CollisionDebugSummary = Str(Passed)+"/64"
+    if CollisionDebugPreparedPointTest(FLARAK_VARIANT_ROCKET) then Passed = Passed+1
+    if CollisionDebugPreparedPointTest(FLARAK_VARIANT_FLAK) then Passed = Passed+1
+    if CollisionDebugExplosionEligibleTest() then Passed = Passed+1
+    CollisionDebugSummary = Str(Passed)+"/67"
 endfunction
 
 
@@ -619,7 +681,7 @@ function ExplosionDebugDrawResults()
     else
         SetTextString(ExplosionDebugResultText,"B03: "+ExplosionDebugSummary+" | B03e: "+CollisionDebugSummary)
     endif
-    if ExplosionDebugSummary = "18/18" and CollisionDebugSummary = "64/64"
+    if ExplosionDebugSummary = "18/18" and CollisionDebugSummary = "67/67"
         SetTextColor(ExplosionDebugResultText,100,255,100,255)
     else
         SetTextColor(ExplosionDebugResultText,255,255,255,255)

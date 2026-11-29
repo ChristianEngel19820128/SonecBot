@@ -532,6 +532,7 @@ endfunction Entry
 function CollisionFlarakEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1 as integer,HW as float,HH as float,F ref as TFlarak,World ref as TWorld,Contact ref as TProjectileContact,Circle as integer)
     local Old as TFlarak
     local Pose as TFlarak
+    local G as TFlarakPointGeometry
     local P as TPosition
     local Q as TPosition
     local MinPos as TPosition
@@ -631,13 +632,14 @@ function CollisionFlarakEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1
                 Q = P
             endif
         else
+            FlarakPreparePointGeometry(Pose,G)
             BestD = 1000000000
             // Only examine samples in the grenade's immediate rectangle.
             for ix = ceil((P.x-HW-Pose.WorldX)/2.0) to floor((P.x+HW-Pose.WorldX)/2.0)
                 for iy = ceil((P.y-HH-Pose.WorldY)/2.0) to floor((P.y+HH-Pose.WorldY)/2.0)
                     Q.x = Pose.WorldX+ix*2
                     Q.y = Pose.WorldY+iy*2
-                    if FlarakPointHits(Pose,World,Q.x,Q.y)
+                    if FlarakPreparedPointHits(G,Q.x,Q.y)
                         Dist = (Q.x-P.x)*(Q.x-P.x)+(Q.y-P.y)*(Q.y-P.y)
                         if Dist < BestD
                             BestD = Dist

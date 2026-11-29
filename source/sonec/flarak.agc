@@ -1189,6 +1189,80 @@ function FlarakCircleHits(F ref as TFlarak,CX as float,CY as float,R as float)
     endif
 endfunction FALSE
 
+// Prepared point geometry: identical shapes and operation order to
+// FlarakPointHits. Rebuild for each actual/interpolated target pose.
+type TFlarakPointGeometry
+    Active as integer
+    HasLauncher as integer
+    HasFlak as integer
+    X as float
+    Y as float
+    StemTop as float
+    StemBottom as float
+    C as float
+    S as float
+    CircleX as float
+    CircleY as float
+endtype
+
+function FlarakPreparePointGeometry(F ref as TFlarak,G ref as TFlarakPointGeometry)
+    local Angle as float
+    local StemHeight as float
+    local RiseProgress as float
+    local RiseOffset as float
+    local FlakOffsetY as float
+    local GunX as float
+    local GunY as float
+    G.Active = FALSE
+    G.HasLauncher = FALSE
+    G.HasFlak = FALSE
+    if F.Enabled = FALSE or F.Destroyed = TRUE or F.CurrentFrame <= 1 then exitfunction
+    G.Active = TRUE
+    G.X = F.WorldX
+    G.Y = F.WorldY
+    StemHeight = (F.CurrentFrame-1)*3.5
+    G.StemTop = F.WorldY+15-StemHeight
+    G.StemBottom = F.WorldY+15
+    if F.CurrentFrame <> 5 then exitfunction
+    G.HasLauncher = TRUE
+    Angle = F.CurrentLauncherAngle
+    if F.Variant = FLARAK_VARIANT_FLAK then Angle = -Angle
+    G.C = Cos(Angle)
+    G.S = Sin(Angle)
+    if F.Variant = FLARAK_VARIANT_FLAK and ProtoFlarak.FlakSprite > 0
+        G.HasFlak = TRUE
+        RiseProgress = (F.NowMs-F.FlakRiseStartMs)*1.0/FLARAK_FLAK_RISE_MS
+        if RiseProgress < 0 then RiseProgress = 0
+        if RiseProgress > 1 then RiseProgress = 1
+        RiseOffset = FLARAK_FLAK_RISE_PX*(1.0-RiseProgress)
+        FlakOffsetY = FLARAK_FLAK_FINAL_OFFSET_Y+RiseOffset
+        GunX = F.WorldX-FlakOffsetY*G.S
+        GunY = F.WorldY+FlakOffsetY*G.C
+        G.CircleX = GunX-11*G.S
+        G.CircleY = GunY+11*G.C
+    endif
+endfunction
+
+function FlarakPreparedPointHits(G ref as TFlarakPointGeometry,PX as float,PY as float)
+    local DX as float
+    local DY as float
+    local LX as float
+    local LY as float
+    if G.Active = FALSE then exitfunction FALSE
+    if Abs(PX-G.X) <= 6 and PY >= G.StemTop and PY <= G.StemBottom then exitfunction TRUE
+    if G.HasLauncher = FALSE then exitfunction FALSE
+    DX = PX-G.X
+    DY = PY-G.Y
+    LX = DX*G.C+DY*G.S
+    LY = -DX*G.S+DY*G.C
+    if Abs(LX) <= 17 and Abs(LY) <= 7 then exitfunction TRUE
+    if G.HasFlak = TRUE
+        DX = PX-G.CircleX
+        DY = PY-G.CircleY
+        if DY <= 0 and DX*DX+DY*DY <= 225 then exitfunction TRUE
+    endif
+endfunction FALSE
+
 // Conservative area overlap using samples over a source circle or AABB.
 // Reuses the precise point shapes, never the protected silo sprite.
 function FlarakAreaHits(F ref as TFlarak,World ref as TWorld,CX as float,CY as float,HalfW as float,HalfH as float,IsCircle as integer)
@@ -1197,12 +1271,14 @@ function FlarakAreaHits(F ref as TFlarak,World ref as TWorld,CX as float,CY as f
     local PX as float
     local PY as float
     local Radius as float
+    local G as TFlarakPointGeometry
     if F.Enabled = FALSE or F.Destroyed = TRUE or F.CurrentFrame <= 1 then exitfunction FALSE
     if HalfW <= 0 or HalfH <= 0 then exitfunction FALSE
     // Broad phase covers the complete deployed assembly and avoids scanning
     // the full area of a large explosion.
     if CX+HalfW < F.WorldX-45 or CX-HalfW > F.WorldX+45 then exitfunction FALSE
     if CY+HalfH < F.WorldY-55 or CY-HalfH > F.WorldY+40 then exitfunction FALSE
+    FlarakPreparePointGeometry(F,G)
     Radius = HalfW
     // Sample the TARGET footprint at 2px spacing, independent of blast size.
     for IX = -23 to 23
@@ -1212,7 +1288,7 @@ function FlarakAreaHits(F ref as TFlarak,World ref as TWorld,CX as float,CY as f
                 PY = F.WorldY+IY*2
                 if PY >= CY-HalfH and PY <= CY+HalfH
                     if IsCircle = FALSE or (PX-CX)*(PX-CX)+(PY-CY)*(PY-CY) <= Radius*Radius
-                        if FlarakPointHits(F,World,PX,PY) then exitfunction TRUE
+                        if FlarakPreparedPointHits(G,PX,PY) then exitfunction TRUE
                     endif
                 endif
             next IY

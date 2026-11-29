@@ -463,6 +463,18 @@ function ExplosionResolveLifetime(E ref as TExplosion,Proto ref as TProtoExplosi
 endfunction
 
 // A zero timestamp is valid; entry presence, not time, identifies a first hit.
+// Read-only eligibility; the actual acceptance and trace remain unchanged.
+function ExplosionHitEligible(E ref as TExplosion,Kind as integer,Id as integer,Zone as integer,Now as integer)
+    local k as integer
+    for k = 0 to E.Hits.Length
+        if E.Hits[k].TargetKind = Kind and E.Hits[k].TargetId = Id and E.Hits[k].Zone = Zone
+            if E.Profile.DamageMode = EXPLOSION_MODE_WAVE then exitfunction FALSE
+            if Now-E.Hits[k].LastMs < E.Profile.HitIntervalMs then exitfunction FALSE
+            exitfunction TRUE
+        endif
+    next k
+endfunction TRUE
+
 function ExplosionAcceptHit(E ref as TExplosion,Kind as integer,Id as integer,Zone as integer,Now as integer)
     local k as integer
     local H as TExplosionHit
@@ -995,13 +1007,16 @@ function ExplosionFlarakRadial(E ref as TExplosion,F ref as TFlarak,World ref as
     local P as TPosition
     local D as float
     local Found as integer
+    local G as TFlarakPointGeometry
     Bounds.NearDistance = 999999
     Bounds.FarDistance = 0
+    FlarakPreparePointGeometry(F,G)
+    if G.Active = FALSE then exitfunction FALSE
     for IX = -23 to 23
         P.x = F.WorldX+IX*2
         for IY = -28 to 20
             P.y = F.WorldY+IY*2
-            if FlarakPointHits(F,World,P.x,P.y)
+            if FlarakPreparedPointHits(G,P.x,P.y)
                 D = CalcRadius(E.ObjectData.Position,P)
                 Bounds.NearDistance = ExplosionMinFloat(Bounds.NearDistance,D)
                 Bounds.FarDistance = ExplosionMaxFloat(Bounds.FarDistance,D)
@@ -1125,6 +1140,7 @@ function ExplosionFlarakHits(E ref as TExplosion,F ref as TFlarak,World ref as T
     local R as float
     local Best as float
     local Found as integer
+    local G as TFlarakPointGeometry
     R = E.ObjectData.Radius
     if E.Profile.DamageMode = EXPLOSION_MODE_WAVE
         Found = ExplosionWaveFlarak(E,F,World)
@@ -1132,12 +1148,13 @@ function ExplosionFlarakHits(E ref as TExplosion,F ref as TFlarak,World ref as T
     endif
     if FlarakAreaHits(F,World,E.ObjectData.Position.x,E.ObjectData.Position.y,R,R,TRUE) = FALSE then exitfunction FALSE
     if E.LimitDamageBelowY = FALSE then exitfunction TRUE
+    FlarakPreparePointGeometry(F,G)
     for IX = -23 to 23
         P.x = F.WorldX+IX*2
         for IY = -28 to 20
             P.y = F.WorldY+IY*2
-            if ExplosionPointHits(E,P)
-                if FlarakPointHits(F,World,P.x,P.y) then exitfunction TRUE
+            if FlarakPreparedPointHits(G,P.x,P.y)
+                if ExplosionPointHits(E,P) then exitfunction TRUE
             endif
         next IY
     next IX
@@ -1349,10 +1366,12 @@ function ExplosionCollideFlaraks(ExplosionList ref as TExplosionList,Game ref as
             if R > 0
                 for k = 0 to FlarakList.Length
                     if FlarakList[k].Enabled = TRUE and FlarakList[k].Destroyed = FALSE
-                        if ExplosionFlarakHits(ExplosionList.Explosion[i],FlarakList[k],Game.World)
+                        if ExplosionHitEligible(ExplosionList.Explosion[i],DAMAGE_OBJECT_FLARAK,FlarakList[k].FlameTargetId,0,Now)
+                            if ExplosionFlarakHits(ExplosionList.Explosion[i],FlarakList[k],Game.World)
                                 if ExplosionAcceptHit(ExplosionList.Explosion[i],DAMAGE_OBJECT_FLARAK,FlarakList[k].FlameTargetId,0,Now)
                                     FlarakApplyDamage(FlarakList[k],Game,ExplosionContactDamage(ExplosionList.Explosion[i]),Now,ExplosionList.Explosion[i].BulletData.DamageOrigin)
                                 endif
+                            endif
                         endif
                     endif
                 next k
