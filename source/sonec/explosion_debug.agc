@@ -1590,11 +1590,11 @@ endfunction
 // Additional timings are accumulated per frame, even when a candidate
 // pass repeats. Some categories are nested (new/insert within hits/world,
 // flak within blast process); do not add them into a total.
-global DetailPerfStamp as integer[25]
-global DetailPerfPhase as integer[25]
-global DetailPerfSum as float[25]
-global DetailPerfPeak as integer[25]
-global DetailPerfWorst as integer[25]
+global DetailPerfStamp as integer[28]
+global DetailPerfPhase as integer[28]
+global DetailPerfSum as float[28]
+global DetailPerfPeak as integer[28]
+global DetailPerfWorst as integer[28]
 global DetailPerfBirths as integer
 global DetailPerfBirthTotal as integer
 global DetailPerfBirthFrames as integer
@@ -1603,9 +1603,18 @@ global DetailPerfWorstBirths as integer
 global DetailPerfFrames as integer
 global DetailPerfHudFrames as integer
 global DetailPerfLastMs as integer
-global DetailPerfText as integer[5]
+global DetailPerfText as integer[7]
 global DetailPerfTowerActive as integer
 global DetailPerfPlateActive as integer
+// Geometry calls and successful geometry results, not damage events.
+// Per-type peak snapshots correspond to the most expensive measured type
+// in one frame; worst snapshots use the slowest complete loop interval.
+global DetailPerfBlastChecks as integer[2]
+global DetailPerfBlastHits as integer[2]
+global DetailPerfBlastPeakChecks as integer[2]
+global DetailPerfBlastPeakHits as integer[2]
+global DetailPerfBlastWorstChecks as integer[2]
+global DetailPerfBlastWorstHits as integer[2]
 
 function DetailPerfReset()
     local i as integer
@@ -1618,7 +1627,15 @@ function DetailPerfReset()
     DetailPerfHudFrames = 0
     DetailPerfTowerActive = 0
     DetailPerfPlateActive = 0
-    for i = 0 to 25
+    for i = 0 to 2
+        DetailPerfBlastChecks[i] = 0
+        DetailPerfBlastHits[i] = 0
+        DetailPerfBlastPeakChecks[i] = 0
+        DetailPerfBlastPeakHits[i] = 0
+        DetailPerfBlastWorstChecks[i] = 0
+        DetailPerfBlastWorstHits[i] = 0
+    next i
+    for i = 0 to 28
         DetailPerfPhase[i] = 0
         DetailPerfSum[i] = 0
         DetailPerfPeak[i] = 0
@@ -1629,7 +1646,11 @@ endfunction
 function DetailPerfBegin()
     local i as integer
     DetailPerfBirths = 0
-    for i = 0 to 25
+    for i = 0 to 2
+        DetailPerfBlastChecks[i] = 0
+        DetailPerfBlastHits[i] = 0
+    next i
+    for i = 0 to 28
         DetailPerfPhase[i] = 0
     next i
 endfunction
@@ -1647,7 +1668,11 @@ endfunction
 function DetailPerfSaveWorst()
     local i as integer
     DetailPerfWorstBirths = DetailPerfBirths
-    for i = 0 to 25
+    for i = 0 to 2
+        DetailPerfBlastWorstChecks[i] = DetailPerfBlastChecks[i]
+        DetailPerfBlastWorstHits[i] = DetailPerfBlastHits[i]
+    next i
+    for i = 0 to 28
         DetailPerfWorst[i] = DetailPerfPhase[i]
     next i
 endfunction
@@ -1658,7 +1683,14 @@ function DetailPerfFinish()
     DetailPerfBirthTotal = DetailPerfBirthTotal+DetailPerfBirths
     if DetailPerfBirths > 0 then DetailPerfBirthFrames = DetailPerfBirthFrames+1
     if DetailPerfBirths > DetailPerfBirthPeak then DetailPerfBirthPeak = DetailPerfBirths
-    for i = 0 to 25
+    // Save the counts before the timing peaks are updated below.
+    for i = 0 to 2
+        if DetailPerfPhase[26+i] > DetailPerfPeak[26+i] or (DetailPerfPhase[26+i] = DetailPerfPeak[26+i] and DetailPerfBlastChecks[i] > DetailPerfBlastPeakChecks[i])
+            DetailPerfBlastPeakChecks[i] = DetailPerfBlastChecks[i]
+            DetailPerfBlastPeakHits[i] = DetailPerfBlastHits[i]
+        endif
+    next i
+    for i = 0 to 28
         DetailPerfSum[i] = DetailPerfSum[i]+DetailPerfPhase[i]
         if DetailPerfPhase[i] > DetailPerfPeak[i] then DetailPerfPeak[i] = DetailPerfPhase[i]
     next i
@@ -1669,15 +1701,24 @@ function DetailPerfLabel(Phase as integer)
     S = Str(DetailPerfSum[Phase]/DetailPerfFrames,2)+"/"+Str(DetailPerfPeak[Phase])+"/"+Str(DetailPerfWorst[Phase])
 endfunction S
 
+function DetailPerfBlastPairLabel(Kind as integer)
+    local S as string
+    S = Str(DetailPerfBlastPeakChecks[Kind])+"/"+Str(DetailPerfBlastPeakHits[Kind])
+    S = S+" | "+Str(DetailPerfBlastWorstChecks[Kind])+"/"+Str(DetailPerfBlastWorstHits[Kind])
+endfunction S
+
 function DetailPerfDraw(Now as integer)
     local i as integer
     local S as string
     if FramePerfEnabled = FALSE or DetailPerfFrames <= 0 then exitfunction
     if DetailPerfText[0] = 0
-        for i = 0 to 5
+        for i = 0 to 7
             DetailPerfText[i] = CreateText("")
             SetTextSize(DetailPerfText[i],11)
             SetTextPosition(DetailPerfText[i],8,350+i*12)
+            // Above the existing profiler, to keep the six bottom lines
+            // and the FPS text in their previous positions.
+            if i >= 6 then SetTextPosition(DetailPerfText[i],8,84+(i-6)*14)
             SetTextColor(DetailPerfText[i],255,255,255,255)
         next i
     endif
@@ -1697,10 +1738,14 @@ function DetailPerfDraw(Now as integer)
         S = "Platform run: move "+DetailPerfLabel(20)+" flak "+DetailPerfLabel(21)+" walker "+DetailPerfLabel(22)
         S = S+" chest/check "+DetailPerfLabel(23)+" pod/mech "+DetailPerfLabel(24)+" draw "+DetailPerfLabel(25)
         SetTextString(DetailPerfText[5],S)
+        S = "Blast flak avg/max/worst: area "+DetailPerfLabel(26)+" clip "+DetailPerfLabel(27)+" wave "+DetailPerfLabel(28)
+        SetTextString(DetailPerfText[6],S)
+        S = "Pairs/hits (type peak | loop worst): A "+DetailPerfBlastPairLabel(0)+" ; C "+DetailPerfBlastPairLabel(1)+" ; W "+DetailPerfBlastPairLabel(2)
+        SetTextString(DetailPerfText[7],S)
         DetailPerfLastMs = Now
         DetailPerfHudFrames = DetailPerfFrames
     endif
-    for i = 0 to 5
+    for i = 0 to 7
         DrawText(DetailPerfText[i])
     next i
 endfunction

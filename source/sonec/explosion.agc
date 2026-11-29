@@ -1443,14 +1443,26 @@ function ExplosionCollideFlaraks(ExplosionList ref as TExplosionList,Game ref as
     local k as integer
     local R as float
     local Impact as TPosition
+    local PerfKind as integer
+    local Found as integer
     for i = 0 to ExplosionList.Explosion.Length
         if ExplosionActiveArea(ExplosionList.Explosion[i])
             R = ExplosionList.Explosion[i].ObjectData.Radius
             if R > 0
+                if FramePerfActive = TRUE
+                    // Classify by the actual geometry path, not the visual type.
+                    PerfKind = 0
+                    if ExplosionList.Explosion[i].LimitDamageBelowY = TRUE then PerfKind = 1
+                    if ExplosionList.Explosion[i].Profile.DamageMode = EXPLOSION_MODE_WAVE then PerfKind = 2
+                    DetailPerfStart(26+PerfKind)
+                endif
                 for k = 0 to FlarakList.Length
                     if FlarakList[k].Enabled = TRUE and FlarakList[k].Destroyed = FALSE
                         if ExplosionHitEligible(ExplosionList.Explosion[i],DAMAGE_OBJECT_FLARAK,FlarakList[k].FlameTargetId,0,Now)
-                            if ExplosionFlarakHits(ExplosionList.Explosion[i],FlarakList[k],Game.World)
+                            if FramePerfActive = TRUE then DetailPerfBlastChecks[PerfKind] = DetailPerfBlastChecks[PerfKind]+1
+                            Found = ExplosionFlarakHits(ExplosionList.Explosion[i],FlarakList[k],Game.World)
+                            if Found
+                                if FramePerfActive = TRUE then DetailPerfBlastHits[PerfKind] = DetailPerfBlastHits[PerfKind]+1
                                 if ExplosionAcceptHit(ExplosionList.Explosion[i],DAMAGE_OBJECT_FLARAK,FlarakList[k].FlameTargetId,0,Now)
                                     FlarakApplyDamage(FlarakList[k],Game,ExplosionContactDamage(ExplosionList.Explosion[i]),Now,ExplosionList.Explosion[i].BulletData.DamageOrigin)
                                 endif
@@ -1458,6 +1470,7 @@ function ExplosionCollideFlaraks(ExplosionList ref as TExplosionList,Game ref as
                         endif
                     endif
                 next k
+                if FramePerfActive = TRUE then DetailPerfEnd(26+PerfKind)
             endif
         endif
     next i

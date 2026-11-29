@@ -96,8 +96,8 @@ Für vereinbarte Entwicklerchecks eine kurze, optional teilweise ausfüllbare Te
 
 - Titel mit Schritt und Zähler `x / n bestätigt`; Haken bedeutet bestanden, leer bedeutet unbestätigt, nicht gescheitert.
 - Gesamtergebnis: `Noch nicht vollständig getestet` / `Bestanden` / `Auffälligkeiten / Fehler`; keine Einzelhaken daraus ableiten.
-- Optionales mehrzeiliges Feld für Beobachtungen; genau ein expliziter Button `Testergebnis senden`.
-- Haken, Auswahl und Texteingabe senden nie automatisch. Bericht enthält Schritt, Gesamtergebnis, Bestätigt, Offen und Beobachtungen bzw. `Keine Angaben`.
+- Optionales mehrzeiliges Feld für Beobachtungen; genau ein expliziter Button `Testergebnis kopieren`, damit der Entwickler den Bericht zusammen mit einem Screenshot in einer normalen Nachricht senden kann.
+- Haken, Auswahl und Texteingabe senden nie automatisch; auch der Kopierbutton versendet nichts. Bericht enthält Schritt, Gesamtergebnis, Bestätigt, Offen und Beobachtungen bzw. `Keine Angaben`.
 - Unterstützt der Chat diese Bedienelemente nicht, dieselben Felder als kopierbaren Text anbieten. Keine funktionsfähigen Buttons vortäuschen.
 
 Das ist eine Chatkonvention, keine Aufgabe zum Einbau eines Testformulars ins Spiel.
