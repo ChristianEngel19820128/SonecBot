@@ -6,6 +6,8 @@
 #constant CLOUD_PRODUCTION_LIMIT 30
 // Cached bounds are standard; V2 alone can opt into the historical reference.
 global CloudReferenceBounds as integer
+// V2 D selects the cached count; all modes maintain it for verification.
+global CloudCountExperiment as integer
 // Slot table owns the sprites, never TCloud or its seed. V2 retains its historical modes.
 global CloudIndividualExperiment as integer
 global CloudIndividualIDs as integer[-1]
@@ -125,14 +127,20 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
+function CloudResetSlots(CloudList ref as TCloudList)
+    CloudList.Cloud.Length = -1
+    CloudList.FirstFree = 0
+    CloudList.ActiveCount = 0
+    CloudList.CountMismatches = 0
+endfunction
+
 function CloudInit(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud,World ref as TWorld,Now as integer)
 	
 	local i as integer
 	local Position as TPosition
 	
 	TimeSet(CloudList.CreateTimer,1000,1)
-	CloudList.Cloud.Length = -1
-	CloudList.FirstFree = 0
+	CloudResetSlots(CloudList)
 	
 	for i = 0 to random(1,35)
 		if random(0,100) < 75 and CloudList.Cloud.Length < CLOUD_PRODUCTION_LIMIT-1
@@ -228,6 +236,7 @@ function CloudAdd(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud,Worl
 		CloudList.Cloud[i] = Cloud
 		CloudList.FirstFree = i+1
 	endif
+	CloudList.ActiveCount = CloudList.ActiveCount+1
 	if CloudProductionIndividual = TRUE then CloudProductionBind(CloudList.Cloud[i],ProtoCloud,i)
 
 endfunction
@@ -277,6 +286,7 @@ endfunction Value
 
 function CloudDelete(CloudList ref as TCloudList,Index as integer)
 	
+	if CloudList.Cloud[Index].Enabled = TRUE then CloudList.ActiveCount = CloudList.ActiveCount-1
 	CloudList.Cloud[Index].Enabled = FALSE
 	if CloudList.FirstFree > Index
 		CloudList.FirstFree = Index

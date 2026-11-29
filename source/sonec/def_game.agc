@@ -943,6 +943,8 @@ type TCloud
 endtype
 
 type TCloudList
+	ActiveCount as integer
+	CountMismatches as integer
 	FirstFree as integer
 	Cloud as TCloud[-1]
 	CreateTimer as TTime

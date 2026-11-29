@@ -694,7 +694,14 @@ function GameDraw(Game ref as TGame)
     if FramePerfEnabled = TRUE
         RenderCloudDrawn = 0
         RenderCloudSkipped = 0
-        RenderCloudActive = CloudCountAll(Game.CloudList)
+        if CloudCountExperiment = TRUE
+            RenderCloudActive = Game.CloudList.ActiveCount
+        else
+            RenderCloudActive = CloudCountAll(Game.CloudList)
+            if RenderCloudActive <> Game.CloudList.ActiveCount then Game.CloudList.CountMismatches = Game.CloudList.CountMismatches+1
+        endif
+        RenderCloudCachedCount = Game.CloudList.ActiveCount
+        RenderCloudCountMismatches = Game.CloudList.CountMismatches
     endif
     if RenderSkyHidden = FALSE then BackgroundDraw(Game.Background,Game.ProtoBackground)
     if RenderCloudHidden = FALSE
