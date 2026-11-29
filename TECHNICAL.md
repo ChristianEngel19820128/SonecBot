@@ -644,3 +644,5 @@ Wolken-Paket G (experimentell): F plus einmalig vorzeichenbehaftete Rotation aus
 Wolken-Paket H (experimentell): G plus vier vorberechnete absolute Löschgrenzen, gleiche strikte Vergleiche. Weltgröße wird im V2-Setup festgelegt (WorldInit), Cache bei Seed-Initialisierung und Recycling; keine Änderung an Weltposition/Kamera. Produktionsintegration erfordert weiter konstante Weltgröße; Laufzeit offen.
 
 Wolken-Paket I (experimentell): H plus direkte FlatSpriteID im aktiven Element und Seed; ID nach Sprite-Build zugewiesen, Restore kopiert sie, Remove verschiebt sie mit. Ownership bleibt in separater Tabelle, Validator prüft Zuordnung; keine doppelte Freigabe. Laufzeit offen.
+
+Wolken-Paket J (experimentell): I plus einmalige Layer-Klassifikation für die unveränderten Pässe [0.25,1] und [1,1.75]; exakt 1 gehört weiterhin beiden an, außerhalb beider wird nicht gezeichnet. Zwei Durchläufe und relative Zeichenreihenfolge bleiben. Laufzeit offen; automatische Auswahl und Abschlussübersicht folgen.

@@ -436,6 +436,9 @@ function CloudFlatInit(Cloud ref as TCloud,World ref as TWorld)
     Cloud.FlatSignedRotation = Cloud.FlatRotation
     if Cloud.ObjectData.RotationAlignment <> 1 then Cloud.FlatSignedRotation = -Cloud.FlatRotation
     Cloud.FlatScale = Cloud.SpriteData.Scale
+    Cloud.FlatLayer = 0
+    if Cloud.FlatScale >= 0.25 and Cloud.FlatScale <= 1 then Cloud.FlatLayer = 1
+    if Cloud.FlatScale >= 1 and Cloud.FlatScale <= 1.75 then Cloud.FlatLayer = Cloud.FlatLayer+2
     Cloud.FlatTimer = Cloud.ObjectData.MoveTimer
     Cloud.FlatStamp = Cloud.ObjectData.MoveTimer.Stamp
     Cloud.FlatDeleteMinX = -Cloud.DeleteMarginX
@@ -910,6 +913,23 @@ function CloudDrawIndividualFlat(Cloud ref as TCloud,SpriteID as integer,ScaleMi
 	
 endfunction
 
+function CloudDrawIndividualLayer(Cloud ref as TCloud,SpriteID as integer,Layer as integer)
+	
+		if Cloud.FlatLayer = Layer or Cloud.FlatLayer = 3
+			if RenderCloudCullDisabled = FALSE
+                if Cloud.FlatX+Cloud.DrawRadius < 0 or Cloud.FlatX-Cloud.DrawRadius > RenderViewWidth or Cloud.FlatScreenY+Cloud.DrawRadius < 0 or Cloud.FlatScreenY-Cloud.DrawRadius > RenderViewHeight
+                    if FramePerfEnabled = TRUE then RenderCloudSkipped = RenderCloudSkipped+1
+                    exitfunction
+                endif
+            endif
+            if FramePerfEnabled = TRUE then RenderCloudDrawn = RenderCloudDrawn+1
+			SetSpriteAngle(SpriteID,Cloud.FlatAngle)
+			SetSpritePositionByOffset(SpriteID,Cloud.FlatX,Cloud.FlatScreenY)
+			DrawSprite(SpriteID)
+		endif
+	
+endfunction
+
 //----------------------------------------------------------------------
 // 
 //----------------------------------------------------------------------
@@ -917,7 +937,15 @@ endfunction
 function CloudDrawAll(CloudList ref as TCloudList,ProtoCloud ref as TProtoCloud,ScaleMin as float,ScaleMax as float)
 	
 	local i as integer
-	
+	local Layer as integer
+	if CloudDenseExperiment = TRUE and CloudBenchmarkMode >= 6 and CloudIndividualIDs.Length >= 0
+		Layer = 1
+		if ScaleMin = 1 then Layer = 2
+		for i = 0 to CloudList.Cloud.Length
+			CloudDrawIndividualLayer(CloudList.Cloud[i],CloudList.Cloud[i].FlatSpriteID,Layer)
+		next i
+		exitfunction
+	endif
 	if CloudDenseExperiment = TRUE and CloudBenchmarkMode >= 5 and CloudIndividualIDs.Length >= 0
 		for i = 0 to CloudList.Cloud.Length
 			CloudDrawIndividualFlat(CloudList.Cloud[i],CloudList.Cloud[i].FlatSpriteID,ScaleMin,ScaleMax)
