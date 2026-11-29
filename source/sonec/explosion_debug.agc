@@ -761,6 +761,8 @@ endfunction
 // Opt-in CPU-side gameplay loop profiler; fixed counters, no file I/O.
 // Phase indices: input, GameDo, GameAnimate, GameDraw, HUD/other, Swap.
 global FramePerfEnabled as integer
+global FramePerfRounds as integer
+global FramePerfRoundSeen as integer
 global FramePerfActive as integer
 global FramePerfPreviousValid as integer
 global FramePerfPreviousStart as integer
@@ -791,6 +793,8 @@ function FramePerfReset()
     FramePerfActive = FALSE
     FramePerfPreviousValid = FALSE
     FramePerfCompleted = 0
+    FramePerfRounds = 0
+    FramePerfRoundSeen = FALSE
     FramePerfIntervals = 0
     FramePerfIntervalSum = 0
     FramePerfIntervalPeak = 0
@@ -802,6 +806,7 @@ function FramePerfReset()
     FramePerfSlow50 = 0
     FramePerfHudFrames = 0
     SimPerfReset()
+    DetailPerfReset()
     for i = 0 to 5
         FramePerfPhase[i] = 0
         FramePerfSum[i] = 0
@@ -817,12 +822,12 @@ function FramePerfToggle()
     if FramePerfEnabled = TRUE then CollisionPerfEnabled = FALSE
 endfunction
 
-function FramePerfBegin(IsLost as integer,IsPause as integer)
+function FramePerfBegin(IsLost as integer,IsPause as integer,Now as integer,UntilMs as integer)
     local i as integer
     local Delta as integer
     local Gap as integer
     FramePerfActive = FALSE
-    if FramePerfEnabled = FALSE or IsLost = TRUE or IsPause = TRUE
+    if FramePerfEnabled = FALSE or IsLost = TRUE or IsPause = TRUE or Now < UntilMs
         FramePerfPreviousValid = FALSE
         exitfunction
     endif
@@ -845,6 +850,7 @@ function FramePerfBegin(IsLost as integer,IsPause as integer)
             if Delta > FramePerfIntervalPeak
                 FramePerfIntervalPeak = Delta
                 FramePerfWorstGap = Gap
+                DetailPerfSaveWorst()
                 for i = 0 to 5
                     FramePerfWorstPhase[i] = FramePerfPhase[i]
                 next i
@@ -857,6 +863,7 @@ function FramePerfBegin(IsLost as integer,IsPause as integer)
     FramePerfStamp = FramePerfStartMs
     FramePerfPreviousValid = FALSE
     FramePerfActive = TRUE
+    DetailPerfBegin()
 endfunction
 
 function FramePerfMark(Phase as integer)
@@ -870,19 +877,25 @@ endfunction
 function FramePerfFinish(IsLost as integer,IsPause as integer)
     local i as integer
     if FramePerfActive = FALSE then exitfunction
-    if IsLost = TRUE or IsPause = TRUE
+    if IsPause = TRUE
         FramePerfActive = FALSE
         FramePerfPreviousValid = FALSE
         exitfunction
     endif
     FramePerfMark(5)
     FramePerfCompleted = FramePerfCompleted+1
+    if FramePerfRoundSeen = FALSE
+        FramePerfRounds = FramePerfRounds+1
+        FramePerfRoundSeen = TRUE
+    endif
+    DetailPerfFinish()
     for i = 0 to 5
         FramePerfSum[i] = FramePerfSum[i]+FramePerfPhase[i]
         if FramePerfPhase[i] > FramePerfPeak[i] then FramePerfPeak[i] = FramePerfPhase[i]
     next i
     FramePerfPreviousStart = FramePerfStartMs
     FramePerfPreviousValid = TRUE
+    if IsLost = TRUE then FramePerfPreviousValid = FALSE
     FramePerfActive = FALSE
 endfunction
 
@@ -909,7 +922,7 @@ function FramePerfDraw(Now as integer)
         SetTextColor(FramePerfHudC,255,255,255,255)
     endif
     if FramePerfHudFrames = 0 or Now-FramePerfLastHudMs >= 250
-        Label$ = "P loop ("+Str(FramePerfIntervals)+") frame ms avg/max "+Str(FramePerfIntervalSum/FramePerfIntervals,2)+"/"+Str(FramePerfIntervalPeak)
+        Label$ = "P loop ("+Str(FramePerfIntervals)+") rounds "+Str(FramePerfRounds)+" frame ms avg/max "+Str(FramePerfIntervalSum/FramePerfIntervals,2)+"/"+Str(FramePerfIntervalPeak)
         Label$ = Label$+" | >20/34/50 ms "+Str(FramePerfSlow20)+"/"+Str(FramePerfSlow34)+"/"+Str(FramePerfSlow50)
         SetTextString(FramePerfHudA,Label$)
         Label$ = "ms avg/max input "+FramePerfPhaseLabel(0)+" sim "+FramePerfPhaseLabel(1)+" anim "+FramePerfPhaseLabel(2)
@@ -1069,4 +1082,113 @@ function SimPerfDraw(Now as integer)
     DrawText(SimPerfHudB)
     DrawText(SimPerfHudC)
     DrawText(SimPerfHudD)
+endfunction
+
+
+// Additional timings are accumulated per frame, even when a candidate
+// pass repeats. Some categories are nested (new/insert within hits/world,
+// flak within blast process); do not add them into a total.
+global DetailPerfStamp as integer[12]
+global DetailPerfPhase as integer[12]
+global DetailPerfSum as float[12]
+global DetailPerfPeak as integer[12]
+global DetailPerfWorst as integer[12]
+global DetailPerfBirths as integer
+global DetailPerfBirthTotal as integer
+global DetailPerfBirthFrames as integer
+global DetailPerfBirthPeak as integer
+global DetailPerfWorstBirths as integer
+global DetailPerfFrames as integer
+global DetailPerfHudFrames as integer
+global DetailPerfLastMs as integer
+global DetailPerfText as integer[3]
+
+function DetailPerfReset()
+    local i as integer
+    DetailPerfFrames = 0
+    DetailPerfBirths = 0
+    DetailPerfBirthTotal = 0
+    DetailPerfBirthFrames = 0
+    DetailPerfBirthPeak = 0
+    DetailPerfWorstBirths = 0
+    DetailPerfHudFrames = 0
+    for i = 0 to 12
+        DetailPerfPhase[i] = 0
+        DetailPerfSum[i] = 0
+        DetailPerfPeak[i] = 0
+        DetailPerfWorst[i] = 0
+    next i
+endfunction
+
+function DetailPerfBegin()
+    local i as integer
+    DetailPerfBirths = 0
+    for i = 0 to 12
+        DetailPerfPhase[i] = 0
+    next i
+endfunction
+
+function DetailPerfStart(Phase as integer)
+    DetailPerfStamp[Phase] = GetMilliseconds()
+endfunction
+
+function DetailPerfEnd(Phase as integer)
+    local Elapsed as integer
+    Elapsed = GetMilliseconds()-DetailPerfStamp[Phase]
+    if Elapsed >= 0 then DetailPerfPhase[Phase] = DetailPerfPhase[Phase]+Elapsed
+endfunction
+
+function DetailPerfSaveWorst()
+    local i as integer
+    DetailPerfWorstBirths = DetailPerfBirths
+    for i = 0 to 12
+        DetailPerfWorst[i] = DetailPerfPhase[i]
+    next i
+endfunction
+
+function DetailPerfFinish()
+    local i as integer
+    DetailPerfFrames = DetailPerfFrames+1
+    DetailPerfBirthTotal = DetailPerfBirthTotal+DetailPerfBirths
+    if DetailPerfBirths > 0 then DetailPerfBirthFrames = DetailPerfBirthFrames+1
+    if DetailPerfBirths > DetailPerfBirthPeak then DetailPerfBirthPeak = DetailPerfBirths
+    for i = 0 to 12
+        DetailPerfSum[i] = DetailPerfSum[i]+DetailPerfPhase[i]
+        if DetailPerfPhase[i] > DetailPerfPeak[i] then DetailPerfPeak[i] = DetailPerfPhase[i]
+    next i
+endfunction
+
+function DetailPerfLabel(Phase as integer)
+    local S as string
+    S = Str(DetailPerfSum[Phase]/DetailPerfFrames,2)+"/"+Str(DetailPerfPeak[Phase])+"/"+Str(DetailPerfWorst[Phase])
+endfunction S
+
+function DetailPerfDraw(Now as integer)
+    local i as integer
+    local S as string
+    if FramePerfEnabled = FALSE or DetailPerfFrames <= 0 then exitfunction
+    if DetailPerfText[0] = 0
+        for i = 0 to 3
+            DetailPerfText[i] = CreateText("")
+            SetTextSize(DetailPerfText[i],12)
+            SetTextPosition(DetailPerfText[i],8,356+i*18)
+            SetTextColor(DetailPerfText[i],255,255,255,255)
+        next i
+    endif
+    if DetailPerfHudFrames = 0 or Now-DetailPerfLastMs >= 250
+        S = "World avg/max/worst frame: tower/platform "+DetailPerfLabel(0)+" pickups/orb "+DetailPerfLabel(1)
+        SetTextString(DetailPerfText[0],S)
+        S = "formation/air "+DetailPerfLabel(2)+" mines/orb "+DetailPerfLabel(3)+" energy "+DetailPerfLabel(4)
+        SetTextString(DetailPerfText[1],S)
+        S = "Grenade move "+DetailPerfLabel(5)+" scan "+DetailPerfLabel(6)+" replay "+DetailPerfLabel(7)+" draw "+DetailPerfLabel(12)
+        SetTextString(DetailPerfText[2],S)
+        S = "Blast new "+DetailPerfLabel(8)+" process "+DetailPerfLabel(9)+" flak "+DetailPerfLabel(10)+" draw "+DetailPerfLabel(11)
+        S = S+" | born total/worst "+Str(DetailPerfBirthTotal)+"/"+Str(DetailPerfWorstBirths)
+        SetTextString(DetailPerfText[3],S)
+        DetailPerfLastMs = Now
+        DetailPerfHudFrames = DetailPerfFrames
+    endif
+    for i = 0 to 3
+        DrawText(DetailPerfText[i])
+    next i
 endfunction

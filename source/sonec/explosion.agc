@@ -288,6 +288,10 @@ endfunction
 
 function ExplosionNew(Explosion ref as TExplosion,ProtoExplosion ref as TProtoExplosion,Game ref as TGame,ExplosionType as integer,Position ref as TPosition,Now as integer,Profile as TExplosionProfile)
 
+    if FramePerfActive = TRUE
+        DetailPerfStart(8)
+        DetailPerfBirths = DetailPerfBirths+1
+    endif
 	Explosion.Enabled = TRUE
     Explosion.Profile = Profile
     local SoundKind as integer
@@ -409,7 +413,7 @@ function ExplosionNew(Explosion ref as TExplosion,ProtoExplosion ref as TProtoEx
 			PlaySound(Game.Sound.ExplosionSound)
 		endcase
 	endselect
-	
+	    if FramePerfActive = TRUE then DetailPerfEnd(8)
 endfunction
 
 //----------------------------------------------------------------------
@@ -490,6 +494,7 @@ endfunction FALSE
 function ExplosionInsert(ExplosionList ref as TExplosionList,Explosion ref as TExplosion)
     local Found as integer
     local i as integer
+    if FramePerfActive = TRUE then DetailPerfStart(8)
     Found = FALSE
     i = ExplosionList.FirstFree
     while Found = FALSE and i <= ExplosionList.Explosion.Length
@@ -506,6 +511,7 @@ function ExplosionInsert(ExplosionList ref as TExplosionList,Explosion ref as TE
         ExplosionList.Explosion[i] = Explosion
         ExplosionList.FirstFree = i+1
     endif
+    if FramePerfActive = TRUE then DetailPerfEnd(8)
 endfunction
 
 function ExplosionAdd(ExplosionList ref as TExplosionList,ProtoExplosion ref as TProtoExplosion,Game ref as TGame,ExplosionType as integer,Position ref as TPosition,Now as integer)
@@ -1400,6 +1406,7 @@ function ExplosionCollideBomber(Game ref as TGame,Now as integer)
 endfunction
 
 function ExplosionProcessAll(Game ref as TGame,Now as integer)
+    if FramePerfActive = TRUE then DetailPerfStart(9)
     ExplosionAdvanceAll(Game.ExplosionList,Game.ProtoExplosion,Now)
     ExplosionFollowPlates(Game.ExplosionList,Game.PlateList,Game.World)
     ExplosionMoveAll(Game.ExplosionList,Game.World,Now)
@@ -1411,9 +1418,12 @@ function ExplosionProcessAll(Game ref as TGame,Now as integer)
     ExplosionCollideMine(Game.ExplosionList,Game.SimpleMineList,1,Now)
     ExplosionCollideWalkers(Game.ExplosionList,Game.WalkerList,Now)
     ExplosionCollideDrone(Game.ExplosionList,Game.Drone,Now)
+    if FramePerfActive = TRUE then DetailPerfStart(10)
     ExplosionCollideFlaraks(Game.ExplosionList,Game,Now)
+    if FramePerfActive = TRUE then DetailPerfEnd(10)
     JumppodCollideExplosions(Game,Now)
     ExplosionCollideBomber(Game,Now)
+    if FramePerfActive = TRUE then DetailPerfEnd(9)
 endfunction
 
 function ExplosionMove(Explosion ref as TExplosion,World ref as TWorld,Now as integer)

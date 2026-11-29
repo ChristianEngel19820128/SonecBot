@@ -377,7 +377,7 @@ repeat
         endif
 	endif
 
-    FramePerfBegin(Game.IsLost,Game.IsPause)
+    FramePerfBegin(Game.IsLost,Game.IsPause,CurrentNow,Game.TouchdownUntilMs)
 	if Game.IsLost = TRUE
         // Browsers require a user gesture before audio can begin.
         if Device$ <> "html5" or GetPointerPressed() = 1 or GetRawLastKey() > 0
@@ -425,6 +425,7 @@ repeat
                 DiagnosticCsvDraw()
                 FramePerfDraw(Now)
                 SimPerfDraw(Now)
+                DetailPerfDraw(Now)
                 DiagnosticNumberBankDraw()
             endif
 			if Game.IsPause = TRUE

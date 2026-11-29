@@ -122,10 +122,13 @@ function GameInit(Game ref as TGame,Now as integer)
 	local Position as TPosition
 
 	DiagnosticCsvReset()
-    FramePerfReset()
-    RenderPerfResetLayers()
-    DiagnosticNumberBank = FALSE
-    CollisionPerfEnabled = FALSE
+    // Continue the active profiling session and render A/B settings.
+    FramePerfActive = FALSE
+    FramePerfPreviousValid = FALSE
+    FramePerfRoundSeen = FALSE
+    RenderCloudActive = 0
+    RenderCloudDrawn = 0
+    RenderCloudSkipped = 0
 	DamageReset()
 	Game.IsPause = FALSE
 	Game.IsLost = FALSE
@@ -354,6 +357,7 @@ function GameDo(Game ref as TGame,Now as integer)
     if FramePerfActive = TRUE then SimPerfMark(2)
 	
 	
+	if FramePerfActive = TRUE then DetailPerfStart(0)
 	if TowerCountAll(Game.TowerList) < 15
 		if random(0,10000) < 75
 			TowerAdd(Game.TowerList,Game.ProtoTower,Game.World,Now)
@@ -386,6 +390,10 @@ function GameDo(Game ref as TGame,Now as integer)
 		endif
 	endif
 	
+	if FramePerfActive = TRUE
+        DetailPerfEnd(0)
+        DetailPerfStart(1)
+    endif
 	if EnergieCountAll(Game.EnergieList) < 15
 		if random(0,10000) < 15
 			EnergieCreate(Game.EnergieList,Game.ProtoEnergie,Game.World,Now)
@@ -398,6 +406,10 @@ function GameDo(Game ref as TGame,Now as integer)
 		endif
 	endif
 	
+    if FramePerfActive = TRUE
+        DetailPerfEnd(1)
+        DetailPerfStart(2)
+    endif
 	// S3 simple formations run on the pause-aware virtual game clock.
 	SimpleMineSpawnDo(Game,Now)
 	// D4b temporary scheduler; remove this call when Chat B owns spawning.
@@ -408,6 +420,10 @@ function GameDo(Game ref as TGame,Now as integer)
 	BomberDo(Game.Bomber,Game.ProtoBomber,Game.Warning,Game.JetfireList,Game.ProtoJetfire,Game.World,Game.Screen,Now)
     BomberBombDo(Game.Bomber,Game.ProtoBomber,Game.World,Game.Screen,Now)
 	
+    if FramePerfActive = TRUE
+        DetailPerfEnd(2)
+        DetailPerfStart(3)
+    endif
 	if MineCountAll(Game.MineList) < 15
 		if random(0,10000) < 5
 			for i = 0 to random(0,15)
@@ -428,6 +444,10 @@ function GameDo(Game ref as TGame,Now as integer)
 	MineCollideSonec(Game.SimpleMineList,Game.Sonec,Game,Now,DAMAGE_OBJECT_SIMPLE_MINE)
 	
 	
+    if FramePerfActive = TRUE
+        DetailPerfEnd(3)
+        DetailPerfStart(4)
+    endif
 	// Flaraks follow platforms after PlateMoveAll below.
 	JetfireLifeCycle(Game.JetfireList,Now)
 	EnergieMoveAll(Game.EnergieList,Game.World,Now)
@@ -437,7 +457,10 @@ function GameDo(Game ref as TGame,Now as integer)
 	
 	SonecEnergyRegenerate(Game.Sonec,Now)
 	SonecHealthRegenerate(Game.Sonec,Now)
-    if FramePerfActive = TRUE then SimPerfMark(3)
+    if FramePerfActive = TRUE
+        DetailPerfEnd(4)
+        SimPerfMark(3)
+    endif
 		
 	PlateMoveAll(Game.PlateList,Game.World,Now)
     FlarakDoAll(Game,Game.JetfireList,Game.ProtoJetfire,Game.World,Game.PlateList,Now)
@@ -469,7 +492,9 @@ function GameDo(Game ref as TGame,Now as integer)
     FlameMoveall(Game.FlameList,Game.World,Now)
     BulletMoveall(Game.BulletList,Game.World,Now)
     FlarakDebugAfterBulletMove(Game.BulletList,Now)
+    if FramePerfActive = TRUE then DetailPerfStart(5)
     GrenadeMoveall(Game.GrenadeList,Game.World,Now)
+    if FramePerfActive = TRUE then DetailPerfEnd(5)
     PlasmaBlitzLifeCycle(Game.PlasmaBlitzList,Now)
     SonecRefreshPlasmaDepth(Game)
     if FramePerfActive = TRUE then SimPerfMark(6)
@@ -639,7 +664,9 @@ function GameDraw(Game ref as TGame)
 	if RenderParticlesHidden = FALSE then JetfireDrawAll(Game.JetfireList,Game.ProtoJetfire,Game.World)
 	FlameDrawAll(Game.FlameList,Game.ProtoFlame)
 	BulletDrawAll(Game.BulletList,Game.ProtoBullet)
+    if FramePerfActive = TRUE then DetailPerfStart(12)
 	GrenadeDrawAll(Game.GrenadeList,Game.ProtoGrenade)
+    if FramePerfActive = TRUE then DetailPerfEnd(12)
 	PlasmaBlitzDrawAll(Game.PlasmaBlitzList,Game.ProtoPlasmaBlitz)
 	// Muzzle flashes are foreground effects: rendered after Walker and bullet sprites.
 	FlashDrawAll(Game.FlashList,Game.ProtoFlash)
@@ -652,7 +679,9 @@ function GameDraw(Game ref as TGame)
     endif
 
 
+    if FramePerfActive = TRUE then DetailPerfStart(11)
 	ExplosionDrawAll(Game.ExplosionList,Game.ProtoExplosion)
+    if FramePerfActive = TRUE then DetailPerfEnd(11)
     ExplosionDebugDraw(Game)
 
 	if RenderCloudHidden = FALSE then CloudDrawAll(Game.CloudList,Game.ProtoCloud,1,1.75)
