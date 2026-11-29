@@ -43,6 +43,9 @@ global SmokeParticles as TSmokeParticle[-1]
 global SmokeSprites as integer[-1]
 // Unscaled maximum image dimension; retain the source aspect ratio.
 global SmokeSpriteNativeSize as float[-1]
+// Center of the unscaled engine sprite, in virtual coordinates.
+global SmokeSpritePivotX as float[-1]
+global SmokeSpritePivotY as float[-1]
 global SmokeLoadedCount as integer
 global SmokeSessionID as integer
 global SmokeVisualSeed as integer
@@ -64,6 +67,8 @@ function ProtoSmokeLoad()
     SmokeLoadedCount = 0
     SmokeSprites.Length = SMOKE_IMAGE_COUNT-1
     SmokeSpriteNativeSize.Length = SMOKE_IMAGE_COUNT-1
+    SmokeSpritePivotX.Length = SMOKE_IMAGE_COUNT-1
+    SmokeSpritePivotY.Length = SMOKE_IMAGE_COUNT-1
     for i = 1 to SMOKE_IMAGE_COUNT
         Image.ID = 0
         Image.File.Path = "/media/gfx/effects/smoke"
@@ -76,7 +81,11 @@ function ProtoSmokeLoad()
                 if NativeSize > 0
                     SmokeSprites[SmokeLoadedCount] = SpriteID
                     SmokeSpriteNativeSize[SmokeLoadedCount] = NativeSize
-                    SetSpriteOffset(SpriteID,GetImageWidth(Image.ID)*0.5,GetImageHeight(Image.ID)*0.5)
+                    // Query the actual unscaled sprite dimensions once.
+                    // Image pixel size is still used for the old DrawScale.
+                    SmokeSpritePivotX[SmokeLoadedCount] = GetSpriteWidth(SpriteID)*0.5
+                    SmokeSpritePivotY[SmokeLoadedCount] = GetSpriteHeight(SpriteID)*0.5
+                    SetSpriteOffset(SpriteID,SmokeSpritePivotX[SmokeLoadedCount],SmokeSpritePivotY[SmokeLoadedCount])
                     SmokeLoadedCount = SmokeLoadedCount+1
                 else
                     DeleteSprite(SpriteID)
@@ -201,16 +210,19 @@ function SmokeDrawAll(World ref as TWorld)
     local DrawSize as float
     local DrawScale as float
     local DrawAlpha as integer
+    local ImageIndex as integer
     for i = 0 to SmokeParticles.Length
         if SmokeParticles[i].Enabled = TRUE
-            SpriteID = SmokeSprites[SmokeParticles[i].ImageIndex]
+            ImageIndex = SmokeParticles[i].ImageIndex
+            SpriteID = SmokeSprites[ImageIndex]
             DrawSize = SmokeParticles[i].InitialSize*(1.0-(1.0-SMOKE_END_SIZE_FACTOR)*SmokeParticles[i].AgeFraction)
             DrawAlpha = Floor(SmokeParticles[i].InitialAlpha*(1.0-SmokeParticles[i].AgeFraction))
-            DrawScale = DrawSize/SmokeSpriteNativeSize[SmokeParticles[i].ImageIndex]
-            // Same centered scaled pivot convention as SpriteDraw.
-            SetSpriteOffset(SpriteID,GetSpriteWidth(SpriteID)*0.5,GetSpriteHeight(SpriteID)*0.5)
+            DrawScale = DrawSize/SmokeSpriteNativeSize[ImageIndex]
+            // Absolute scale, then final centered pivot. The previous
+            // draw already left a centered pivot; final position is set
+            // explicitly below. Preserve source aspect ratio.
             SetSpriteScaleByOffset(SpriteID,DrawScale,DrawScale)
-            SetSpriteOffset(SpriteID,GetSpriteWidth(SpriteID)*0.5,GetSpriteHeight(SpriteID)*0.5)
+            SetSpriteOffset(SpriteID,SmokeSpritePivotX[ImageIndex]*DrawScale,SmokeSpritePivotY[ImageIndex]*DrawScale)
             SetSpriteAngle(SpriteID,SmokeParticles[i].Angle)
             SetSpriteColor(SpriteID,55+random(0,55),125,55+random(0,55),DrawAlpha)
             SetSpritePositionByOffset(SpriteID,SmokeParticles[i].Position.x-World.Position.x,SmokeParticles[i].Position.y-World.Position.y)

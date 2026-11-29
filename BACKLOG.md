@@ -57,6 +57,8 @@ Bomber, Flarak, Jumppod einschließlich Landminen-Attrappe, Gefahren-/Erfahrungs
 
 ## Grafik und Präsentation
 
+- **Wolken- und Rauchdichte abstimmen (29.11.2026):** Entwickler hält den provisorischen Weltbestand von bis zu 50 Wolken für übertrieben; die 30 gleichzeitig sichtbaren Wolken im V-Test wirken bereits wie dichter Nebel. Nach technischen Optimierungen mit geringeren Dichten und geeigneten Abständen visuell vergleichen, Rauch ebenfalls auf erforderliche Partikelanzahl prüfen. Weltbestand und sichtbare Anzahl unterscheiden. V-Test als feste Referenz unverändert lassen; keine aktuelle Parameteränderung oder Qualitätsvorgabe.
+
 - **Debug-HUD vereinheitlichen (29.11.2026):** Einheitliche kompakte, gut lesbare Schriftgröße, Zeilenabstände und zentrale Layoutverwaltung für Diagnosezeilen; vorhandene Anzeigen, Tasten und Messwerte erhalten, Überlappungen und Platzbedarf in Windows/HTML5 prüfen. Separates Diagnosepaket bei Gelegenheit, keine aktuelle Umsetzung.
 
 - **InnerSight (29.11.2026):** Zeitweise aktivierbare Sicht ohne störende rein dekorative Grafikebenen (z. B. Wolken). Energiebezug laut Entwicklerwunsch; vorläufige Lesart: Nutzung kostet Energie, genaue Funktion/Verbrauch, Dauer, Aktivierung und auszublendende Ebenen separat klären. Spielfunktion, keine bloße Debug-Anzeige; keine Implementierung oder Releasezusage.
