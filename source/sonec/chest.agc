@@ -123,7 +123,7 @@ function ChestHealthRegenerate(ChestList ref as TChestList,Game ref as TGame,Now
 	
 	for i = 0 to ChestList.Chest.Length
 		if ChestList.Chest[i].Enabled = TRUE
-			if TimeGet(ChestList.Chest[i].Health.RegenerationTimer,Now) > 0
+			if TimeGetDelta(ChestList.Chest[i].Health.RegenerationTimer,Now) > 0
 				if ChestList.Chest[i].Health.State + REGHEALTH <= ChestList.Chest[i].Health.StateMax
 					ChestList.Chest[i].Health.State = ChestList.Chest[i].Health.State + REGHEALTH
 					ChestRestoreColor(ChestList.Chest[i])

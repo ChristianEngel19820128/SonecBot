@@ -59,7 +59,7 @@ endfunction
 function InenergieAnimate(Inenergie ref as TInenergie,Now as integer)
 	
 	if Inenergie.Enabled = TRUE
-		if TimeGet(Inenergie.AnimationData.AnimTimer,Now) > 0
+		if TimeGetDelta(Inenergie.AnimationData.AnimTimer,Now) > 0
 			Inenergie.AnimationData.Frame = Inenergie.AnimationData.Frame + Inenergie.AnimationData.FrameStep
 			TimeReset(Inenergie.AnimationData.AnimTimer,Now)
 			if Inenergie.AnimationData.Frame > Inenergie.AnimationData.FrameMax

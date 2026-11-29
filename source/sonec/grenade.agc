@@ -418,6 +418,7 @@ function GrenadeCollideAll(Game ref as TGame,Now as integer)
 endfunction
 
 function GrenadeMove(Grenade ref as TGrenade,World ref as TWorld,Now as integer)
+	local TimerDeltaMs as integer
 
 	if Grenade.Enabled = TRUE
 		Grenade.PreviousPosition = Grenade.ObjectData.Position
@@ -425,12 +426,13 @@ function GrenadeMove(Grenade ref as TGrenade,World ref as TWorld,Now as integer)
 		Grenade.SweepStartMs = SonecDamageFrameStartMs
 		if Grenade.ObjectData.MoveTimer.Stamp > Grenade.SweepStartMs then Grenade.SweepStartMs = Grenade.ObjectData.MoveTimer.Stamp
 		Grenade.SweepEndMs = Now
-		if TimeGet(Grenade.ObjectData.MoveTimer,Now) > 0
+		TimerDeltaMs = TimeGetDelta(Grenade.ObjectData.MoveTimer,Now)
+		if TimerDeltaMs > 0
 			Grenade.SweepStartMs = Grenade.ObjectData.MoveTimer.Stamp
 			
 			
 			
-			PhysicsBallisticStep(Grenade.ObjectData.Position,Grenade.ObjectData.MoveSpeed,Grenade.ObjectData.MoveAcceleration.y,GRENADE_LAUNCH_DRAG_PER_MS,Grenade.ObjectData.MoveTimer.FullDifference)
+			PhysicsBallisticStep(Grenade.ObjectData.Position,Grenade.ObjectData.MoveSpeed,Grenade.ObjectData.MoveAcceleration.y,GRENADE_LAUNCH_DRAG_PER_MS,TimerDeltaMs)
 			
 			SpritePositionCalc(Grenade.SpriteData.Position,Grenade.ObjectData.Position,World.Position)
 			

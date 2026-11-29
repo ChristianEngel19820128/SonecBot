@@ -76,7 +76,7 @@ endfunction
 function ShieldAnimate(Shield ref as TShield,Sonec ref as TSonec,Now as integer)
 	
 	if Shield.Enabled = TRUE
-		if TimeGet(Shield.AnimationData.AnimTimer,Now) > 0
+		if TimeGetDelta(Shield.AnimationData.AnimTimer,Now) > 0
 			
 			TimeReset(Shield.AnimationData.AnimTimer,Now)
 			

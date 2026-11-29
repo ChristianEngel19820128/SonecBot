@@ -1722,7 +1722,7 @@ endfunction
 function ExplosionMove(Explosion ref as TExplosion,World ref as TWorld,Now as integer)
 	
 	if Explosion.Enabled = TRUE
-		if TimeGet(Explosion.ObjectData.MoveTimer,Now) > 0
+		if TimeGetDelta(Explosion.ObjectData.MoveTimer,Now) > 0
 			
 			SpritePositionCalc(Explosion.SpriteData.Position,Explosion.ObjectData.Position,World.Position)
 			

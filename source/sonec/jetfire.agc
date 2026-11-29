@@ -101,7 +101,7 @@ function JetfireAdd(JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJe
 	
 	Value = FALSE
 	
-	if TimeGet(JetfireList.CreateTimer,Now) > 0
+	if TimeGetDelta(JetfireList.CreateTimer,Now) > 0
 		
 		JetfireInsertParticle(JetfireList,ProtoJetfire,World,Position,Now)
 
@@ -138,7 +138,7 @@ function JetfireLifeCycle(JetfireList ref as TJetfireList,Now as integer)
 		
 		if JetfireList.Jetfire[i].Enabled = TRUE
 			if JetfireList.Jetfire[i].EffectData.LifeCycle < JetfireList.Jetfire[i].EffectData.LifeCycleMax
-				if TimeGet(JetfireList.Jetfire[i].EffectData.LifeCycleTimer,Now) > 0
+				if TimeGetDelta(JetfireList.Jetfire[i].EffectData.LifeCycleTimer,Now) > 0
 					JetfireList.Jetfire[i].EffectData.LifeCycle = JetfireList.Jetfire[i].EffectData.LifeCycle +1
 					ColorSet(JetfireList.Jetfire[i].SpriteData.Color,255,255,255,Floor(JetfireList.Jetfire[i].SpriteData.Color.Alpha * 0.75))
 					TimeReset(JetfireList.Jetfire[i].EffectData.LifeCycleTimer,Now)

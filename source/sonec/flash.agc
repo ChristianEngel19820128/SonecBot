@@ -170,7 +170,7 @@ function FlashLifeCycle(FlashList ref as TFlashList,Now as integer)
 		
 		if FlashList.Flash[i].Enabled = TRUE
 			if FlashList.Flash[i].EffectData.LifeCycle < FlashList.Flash[i].EffectData.LifeCycleMax
-				if TimeGet(FlashList.Flash[i].EffectData.LifeCycleTimer,Now) > 0
+				if TimeGetDelta(FlashList.Flash[i].EffectData.LifeCycleTimer,Now) > 0
 					FlashList.Flash[i].EffectData.LifeCycle = FlashList.Flash[i].EffectData.LifeCycle +1
 					FlashList.Flash[i].SpriteData.Scale = FlashList.Flash[i].EffectData.LifeCycle*(1.0/FlashList.Flash[i].EffectData.LifeCycleMax)
 					TimeReset(FlashList.Flash[i].EffectData.LifeCycleTimer,Now)

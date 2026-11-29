@@ -648,3 +648,5 @@ Wolken-Paket I (experimentell): H plus direkte FlatSpriteID im aktiven Element u
 Wolken-Paket J (experimentell): I plus einmalige Layer-Klassifikation für die unveränderten Pässe [0.25,1] und [1,1.75]; exakt 1 gehört weiterhin beiden an, außerhalb beider wird nicht gezeichnet. Zwei Durchläufe und relative Zeichenreihenfolge bleiben. Laufzeit offen; automatische Auswahl und Abschlussübersicht folgen.
 
 Timerpaket T1: zentrale lesende Integer-Abfrage TimeGetDelta, Delta=Now-Stamp, strikte Schwelle Delta>Span, kein Reset bei Abfrage. Übergangsweise alter TTime und TimeGet für noch nicht migrierte Aufrufer sowie Diagnose-Referenz; Legacy-Bank nur vor frischer Runde wechseln. Noch kein Laufzeittest.
+
+Timerpaket T2: reine Fälligkeitsprüfungen in Chest/Explosion/Flash/Inenergie/Intro/Jetfire/Jumppod/Shield und Delta-Konsumenten Drohne/Granate auf TimeGetDelta umgestellt. Granaten behalten PhysicsBallisticStep und Sweep-Zeitpunkte, Drohnen beide bisherigen Bewegungsmodi. Kein Float-Zeitfaktor in diesen Abfragen, Reset-Aufrufer unverändert. Laufzeit offen.

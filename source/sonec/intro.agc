@@ -575,7 +575,7 @@ function IntroDo(Intro ref as TIntro,Sound ref as TSound,Keys ref as TKeys,Optio
 	endif
 	
 	// Keep the existing rotating help text running on both menu screens.
-	if TimeGet(Intro.TimerHelp,Now) > 0
+	if TimeGetDelta(Intro.TimerHelp,Now) > 0
 		IntroGambleHelp(Intro)
 		TimeReset(Intro.TimerHelp,Now)
 	endif

@@ -462,7 +462,7 @@ function JumppodCollidePlasma(Game ref as TGame,Now as integer)
     local k as integer
     for i = 0 to Game.PlasmaBlitzList.PlasmaBlitz.Length
         if Game.PlasmaBlitzList.PlasmaBlitz[i].Enabled = TRUE
-            if TimeGet(Game.PlasmaBlitzList.PlasmaBlitz[i].CollisionData.CollisionTimer,Now) > 0
+            if TimeGetDelta(Game.PlasmaBlitzList.PlasmaBlitz[i].CollisionData.CollisionTimer,Now) > 0
                 for k = 0 to JumppodList.Length
                     if JumppodList[k].Enabled = TRUE and WeaponDepthAllows(Game.PlasmaBlitzList.PlasmaBlitz[i].WeaponDepth,Game.PlateList,JumppodList[k].PlateIndex,FALSE) = TRUE
                         if JumppodBoxHits(JumppodList[k],Game.PlasmaBlitzList.PlasmaBlitz[i].CollisionData.Position1,Game.PlasmaBlitzList.PlasmaBlitz[i].CollisionData.Position2)

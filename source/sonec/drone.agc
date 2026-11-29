@@ -290,12 +290,8 @@ function DroneMove(Drone ref as TDrone,Screen as TSize,Sonec ref as TSonec,Shiel
         DeltaMs = Now-Drone.LastMoveMs
         if DeltaMs < 0 then DeltaMs = 0
         if DroneMotionUseGate = 1
-            if TimeGet(DroneMotionTimer,Now) > 0
-                DeltaMs = DroneMotionTimer.FullDifference
-                TimeReset(DroneMotionTimer,Now)
-            else
-                DeltaMs = 0
-            endif
+            DeltaMs = TimeGetDelta(DroneMotionTimer,Now)
+            if DeltaMs > 0 then TimeReset(DroneMotionTimer,Now)
         endif
         if DroneMotionUseGate = 0 or DeltaMs > 0
             Drone.LastMoveMs = Now
