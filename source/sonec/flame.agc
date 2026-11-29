@@ -216,8 +216,7 @@ function FlameCollideOrbs(FlameList ref as TFlameList,OrbList ref as TOrbList,No
 			FlameRadius = FlameCollisionRadius(FlameList.Flame[i])
 			for k = 0 to OrbList.Orb.Length
 				if OrbList.Orb[k].Enabled = TRUE
-					Radius = CalcRadius(FlameList.Flame[i].ObjectData.Position,OrbList.Orb[k].ObjectData.Position)
-					if Radius < FlameRadius + OrbList.Orb[k].ObjectData.Radius
+					if CollisionFlameOrbHits(FlameList.Flame[i],OrbList.Orb[k])
 						if FlameCanDamage(FlameList.Flame[i],OrbList.Orb[k].FlameTargetId,Now) = TRUE
 							DamageApplyDelayedHealth(OrbList.Orb[k].Health,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin,DAMAGE_OBJECT_ORB,OrbList.Orb[k].FlameTargetId)
 							ColorSet(OrbList.Orb[k].SpriteData.Color,255,0,0,255)
@@ -246,8 +245,7 @@ function FlameCollideMine(FlameList ref as TFlameList,MineList ref as TMineList,
 			FlameRadius = FlameCollisionRadius(FlameList.Flame[i])
 			for k = 0 to MineList.Mine.Length
 				if MineList.Mine[k].Enabled = TRUE
-					Radius = CalcRadius(FlameList.Flame[i].ObjectData.Position,MineList.Mine[k].ObjectData.Position)
-					if Radius < FlameRadius + MineList.Mine[k].ObjectData.Radius
+					if CollisionFlameMineHits(FlameList.Flame[i],MineList.Mine[k])
 						if FlameCanDamage(FlameList.Flame[i],MineList.Mine[k].FlameTargetId,Now) = TRUE
 							DamageApplyDelayedHealth(MineList.Mine[k].Health,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin,MineKind,MineList.Mine[k].FlameTargetId)
 							ColorSet(MineList.Mine[k].SpriteData.Color,255,0,0,255)
@@ -279,12 +277,7 @@ function FlameCollideChest(FlameList ref as TFlameList,ChestList ref as TChestLi
 			for k = 0 to ChestList.Chest.Length
 				if ChestList.Chest[k].Enabled = TRUE and WeaponDepthAllows(FlameList.Flame[i].WeaponDepth,PlateList,ChestList.Chest[k].CollisionData.Index,ChestList.Chest[k].IsBackground) = TRUE
 					// Closest point on the chest AABB to the flame-circle center.
-					NearestPoint = FlameList.Flame[i].ObjectData.Position
-					if NearestPoint.x < ChestList.Chest[k].CollisionData.Position1.x then NearestPoint.x = ChestList.Chest[k].CollisionData.Position1.x
-					if NearestPoint.x > ChestList.Chest[k].CollisionData.Position2.x then NearestPoint.x = ChestList.Chest[k].CollisionData.Position2.x
-					if NearestPoint.y < ChestList.Chest[k].CollisionData.Position1.y then NearestPoint.y = ChestList.Chest[k].CollisionData.Position1.y
-					if NearestPoint.y > ChestList.Chest[k].CollisionData.Position2.y then NearestPoint.y = ChestList.Chest[k].CollisionData.Position2.y
-					if CalcRadius(FlameList.Flame[i].ObjectData.Position,NearestPoint) <= Radius
+					if CollisionFlameBoxHits(FlameList.Flame[i],ChestList.Chest[k].CollisionData.Position1,ChestList.Chest[k].CollisionData.Position2,DAMAGE_OBJECT_CHEST,ChestList.Chest[k].FlameTargetId,0,FALSE)
 						if FlameCanDamage(FlameList.Flame[i],ChestList.Chest[k].FlameTargetId,Now) = TRUE
 							DamageApplyDelayedHealth(ChestList.Chest[k].Health,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin,DAMAGE_OBJECT_CHEST,ChestList.Chest[k].FlameTargetId)
 							ColorSet(ChestList.Chest[k].SpriteData.Color,255,0,0,255)
@@ -315,12 +308,7 @@ function FlameCollideWalkers(FlameList ref as TFlameList,WalkerList ref as TWalk
 			Radius = FlameCollisionRadius(FlameList.Flame[i])
 			for k = 0 to WalkerList.Walker.Length
 				if WalkerList.Walker[k].Enabled = TRUE and FlameList.Flame[i].Enabled = TRUE and WeaponDepthAllows(FlameList.Flame[i].WeaponDepth,PlateList,WalkerList.Walker[k].PlateIndex,FALSE) = TRUE
-					NearestPoint = FlameList.Flame[i].ObjectData.Position
-					if NearestPoint.x < WalkerList.Walker[k].WalkerCollisionData.Tower.Position1.x then NearestPoint.x = WalkerList.Walker[k].WalkerCollisionData.Tower.Position1.x
-					if NearestPoint.x > WalkerList.Walker[k].WalkerCollisionData.Tower.Position2.x then NearestPoint.x = WalkerList.Walker[k].WalkerCollisionData.Tower.Position2.x
-					if NearestPoint.y < WalkerList.Walker[k].WalkerCollisionData.Tower.Position1.y then NearestPoint.y = WalkerList.Walker[k].WalkerCollisionData.Tower.Position1.y
-					if NearestPoint.y > WalkerList.Walker[k].WalkerCollisionData.Tower.Position2.y then NearestPoint.y = WalkerList.Walker[k].WalkerCollisionData.Tower.Position2.y
-					if CalcRadius(FlameList.Flame[i].ObjectData.Position,NearestPoint) <= Radius
+					if CollisionFlameBoxHits(FlameList.Flame[i],WalkerList.Walker[k].WalkerCollisionData.Tower.Position1,WalkerList.Walker[k].WalkerCollisionData.Tower.Position2,DAMAGE_OBJECT_WALKER,WalkerList.Walker[k].FlameTargetId,0,FALSE)
 						if FlameCanDamage(FlameList.Flame[i],WalkerList.Walker[k].FlameTargetId,Now) = TRUE
 							DamageApplyDelayedHealth(WalkerList.Walker[k].Health,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin,DAMAGE_OBJECT_WALKER,WalkerList.Walker[k].FlameTargetId)
 							WalkerList.Walker[k].HitFlashUntil = Now + 150
@@ -348,7 +336,7 @@ function FlameCollideFlaraks(FlameList ref as TFlameList,Game ref as TGame,Now a
             R = FlameCollisionRadius(FlameList.Flame[i])
             for k = 0 to FlarakList.Length
                 if FlameList.Flame[i].Enabled = TRUE and FlarakList[k].Enabled = TRUE and FlarakList[k].Destroyed = FALSE and WeaponDepthAllows(FlameList.Flame[i].WeaponDepth,Game.PlateList,FlarakList[k].PlateIndex,FALSE) = TRUE
-                    if FlarakAreaHits(FlarakList[k],Game.World,FlameList.Flame[i].ObjectData.Position.x,FlameList.Flame[i].ObjectData.Position.y,R,R,TRUE)
+                    if CollisionFlameFlarakHits(FlameList.Flame[i],FlarakList[k],Game.World)
                         if FlameCanDamage(FlameList.Flame[i],FlarakList[k].FlameTargetId,Now) = TRUE
                             FlarakApplyDamage(FlarakList[k],Game,FlameList.Flame[i].BulletData.Damage,Now,FlameList.Flame[i].BulletData.DamageOrigin)
                         endif
@@ -361,17 +349,16 @@ endfunction
 
 function FlameCollideDrone(FlameList ref as TFlameList,Drone ref as TDrone,Now as integer)
     local i as integer
-    local NearestPoint as TPosition
+    local MinPos as TPosition
+    local MaxPos as TPosition
     local Radius as float
     for i = 0 to FlameList.Flame.Length
         if Drone.Enabled = TRUE and FlameList.Flame[i].Enabled = TRUE
-            NearestPoint = FlameList.Flame[i].ObjectData.Position
-            if NearestPoint.x < Drone.Position.x-23 then NearestPoint.x = Drone.Position.x-23
-            if NearestPoint.x > Drone.Position.x+23 then NearestPoint.x = Drone.Position.x+23
-            if NearestPoint.y < Drone.Position.y-15 then NearestPoint.y = Drone.Position.y-15
-            if NearestPoint.y > Drone.Position.y+15 then NearestPoint.y = Drone.Position.y+15
-            Radius = FlameCollisionRadius(FlameList.Flame[i])
-            if CalcRadius(FlameList.Flame[i].ObjectData.Position,NearestPoint) <= Radius
+            MinPos.x = Drone.Position.x-23
+            MinPos.y = Drone.Position.y-15
+            MaxPos.x = Drone.Position.x+23
+            MaxPos.y = Drone.Position.y+15
+            if CollisionFlameBoxHits(FlameList.Flame[i],MinPos,MaxPos,DAMAGE_OBJECT_DRONE,Drone.FlameTargetId,0,FALSE)
                 if FlameCanDamage(FlameList.Flame[i],Drone.FlameTargetId,Now) = TRUE
                     DroneTakeDamage(Drone,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin)
                 endif

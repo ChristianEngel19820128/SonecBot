@@ -465,7 +465,7 @@ function JumppodCollideFlames(Game ref as TGame,Now as integer)
             R = FlameCollisionRadius(Game.FlameList.Flame[i])
             for k = 0 to JumppodList.Length
                 if Game.FlameList.Flame[i].Enabled = TRUE and JumppodList[k].Enabled = TRUE and JumppodList[k].Destroyed = FALSE and WeaponDepthAllows(Game.FlameList.Flame[i].WeaponDepth,Game.PlateList,JumppodList[k].PlateIndex,FALSE) = TRUE
-                    if JumppodCircleHits(JumppodList[k],Game.FlameList.Flame[i].ObjectData.Position,R)
+                    if CollisionFlameBoxHits(Game.FlameList.Flame[i],JumppodList[k].Lower.CollisionData.Position1,JumppodList[k].Lower.CollisionData.Position2,DAMAGE_OBJECT_JUMPPOD,JumppodList[k].FlameTargetId,0,FALSE) or CollisionFlameBoxHits(Game.FlameList.Flame[i],JumppodList[k].Upper.CollisionData.Position1,JumppodList[k].Upper.CollisionData.Position2,DAMAGE_OBJECT_JUMPPOD,JumppodList[k].FlameTargetId,1,FALSE)
                         if FlameCanDamage(Game.FlameList.Flame[i],JumppodList[k].FlameTargetId,Now) = TRUE
                             JumppodApplyDamage(k,Game,Game.FlameList.Flame[i].BulletData.Damage,Now,Game.FlameList.Flame[i].BulletData.DamageOrigin)
                         endif

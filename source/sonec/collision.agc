@@ -435,7 +435,7 @@ endfunction Entry
 
 // Shared moving composite footprint. Preserve the MG center-point rule and
 // the grenade's existing rectangular footprint / 2px target sample grid.
-function CollisionFlarakEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1 as integer,HW as float,HH as float,F ref as TFlarak,World ref as TWorld,Contact ref as TProjectileContact)
+function CollisionFlarakEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1 as integer,HW as float,HH as float,F ref as TFlarak,World ref as TWorld,Contact ref as TProjectileContact,Circle as integer)
     local Old as TFlarak
     local Pose as TFlarak
     local P as TPosition
@@ -518,6 +518,9 @@ function CollisionFlarakEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1
         Pose.NowMs = floor(Old.NowMs+(F.NowMs-Old.NowMs)*V+0.5)
         P = CollisionPositionAt(A0,A1,U)
         Found = FALSE
+        if Circle = TRUE
+            if FlarakAreaHits(Pose,World,P.x,P.y,HW,HW,TRUE) then Found = TRUE
+        else
         if HW = 0 and HH = 0
             if FlarakPointHits(Pose,World,P.x,P.y)
                 Found = TRUE
@@ -541,14 +544,148 @@ function CollisionFlarakEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1
                 next iy
             next ix
         endif
+        endif
         if Found = TRUE
             Contact.Fraction = U
             Contact.TimeMs = TimeMs
             Contact.ProjectilePosition = P
             Contact.TargetPosition.x = Pose.WorldX
             Contact.TargetPosition.y = Pose.WorldY
-            if HW = 0 and HH = 0 then Contact.ContactPosition = P
+            if Circle = TRUE or (HW = 0 and HH = 0) then Contact.ContactPosition = P
             exitfunction U
         endif
     next k
 endfunction -1.0
+
+
+// Flame circles keep their rounded corners, unlike the MG expanded AABB.
+// Split the relative path at the four moving faces. In each interval the
+// closest-point displacement is linear and its squared length quadratic.
+function CollisionFlameBoxHits(Flame ref as TFlame,A as TPosition,B as TPosition,Kind as integer,Id as integer,Zone as integer,Square as integer)
+    local Contact as TProjectileContact
+    local Entry as float
+    local R as float
+    local Slot as integer
+    local k as integer
+    local n as integer
+    local i as integer
+    local T0 as float
+    local T1 as float
+    local U as float
+    local V as float
+    local Tmp as float
+    local P as TPosition
+    local Q as TPosition
+    local L0 as TPosition
+    local L1 as TPosition
+    local H0 as TPosition
+    local H1 as TPosition
+    local G0 as float[3]
+    local G1 as float[3]
+    local Cuts as float[5]
+    local D0 as TPosition
+    local D1 as TPosition
+    local C as TPosition
+    R = FlameCollisionRadius(Flame)
+    Entry = CollisionMovingBoxEntry(Flame.PreviousPosition,Flame.ObjectData.Position,Flame.SweepStartMs,Flame.SweepEndMs,A,B,R,R,Kind,Id,Zone,Contact)
+    if Entry < 0 then exitfunction FALSE
+    if Square = TRUE then exitfunction TRUE
+    Slot = -1
+    for k = 0 to ProjectileBoxPose.Length
+        if ProjectileBoxPose[k].Kind = Kind and ProjectileBoxPose[k].TargetId = Id and ProjectileBoxPose[k].Zone = Zone
+            Slot = k
+            exit
+        endif
+    next k
+    T0 = Contact.TimeMs
+    T1 = ProjectileBoxEndMs
+    if Flame.SweepEndMs < T1 then T1 = Flame.SweepEndMs
+    P = CollisionPositionAtTime(Flame.PreviousPosition,Flame.ObjectData.Position,Flame.SweepStartMs,Flame.SweepEndMs,T0)
+    Q = CollisionPositionAtTime(Flame.PreviousPosition,Flame.ObjectData.Position,Flame.SweepStartMs,Flame.SweepEndMs,T1)
+    L0 = A
+    L1 = A
+    H0 = B
+    H1 = B
+    if Slot >= 0
+        L0 = CollisionPositionAtTime(ProjectileBoxPose[Slot].MinPos,A,ProjectileBoxStartMs,ProjectileBoxEndMs,T0)
+        L1 = CollisionPositionAtTime(ProjectileBoxPose[Slot].MinPos,A,ProjectileBoxStartMs,ProjectileBoxEndMs,T1)
+        H0 = CollisionPositionAtTime(ProjectileBoxPose[Slot].MaxPos,B,ProjectileBoxStartMs,ProjectileBoxEndMs,T0)
+        H1 = CollisionPositionAtTime(ProjectileBoxPose[Slot].MaxPos,B,ProjectileBoxStartMs,ProjectileBoxEndMs,T1)
+    endif
+    G0[0] = L0.x-P.x
+    G1[0] = L1.x-Q.x
+    G0[1] = P.x-H0.x
+    G1[1] = Q.x-H1.x
+    G0[2] = L0.y-P.y
+    G1[2] = L1.y-Q.y
+    G0[3] = P.y-H0.y
+    G1[3] = Q.y-H1.y
+    Cuts[0] = 0
+    Cuts[1] = 1
+    n = 1
+    for k = 0 to 3
+        if G0[k]*G1[k] < 0
+            n = n+1
+            Cuts[n] = -G0[k]/(G1[k]-G0[k])
+        endif
+    next k
+    for i = 0 to n-1
+        for k = i+1 to n
+            if Cuts[k] < Cuts[i]
+                Tmp = Cuts[i]
+                Cuts[i] = Cuts[k]
+                Cuts[k] = Tmp
+            endif
+        next k
+    next i
+    C.x = 0
+    C.y = 0
+    for i = 0 to n-1
+        U = Cuts[i]
+        V = Cuts[i+1]
+        D0.x = CollisionPositive(G0[0]+(G1[0]-G0[0])*U)+CollisionPositive(G0[1]+(G1[1]-G0[1])*U)
+        D0.y = CollisionPositive(G0[2]+(G1[2]-G0[2])*U)+CollisionPositive(G0[3]+(G1[3]-G0[3])*U)
+        D1.x = CollisionPositive(G0[0]+(G1[0]-G0[0])*V)+CollisionPositive(G0[1]+(G1[1]-G0[1])*V)
+        D1.y = CollisionPositive(G0[2]+(G1[2]-G0[2])*V)+CollisionPositive(G0[3]+(G1[3]-G0[3])*V)
+        if CollisionCircleSweepEntry(D0,D1,C,R) >= 0 then exitfunction TRUE
+    next i
+endfunction FALSE
+
+function CollisionPositive(V as float)
+    if V < 0 then exitfunction 0.0
+endfunction V
+
+function CollisionFlameOrbHits(Flame ref as TFlame,Orb ref as TOrb)
+    local A as TPosition
+    local B as TPosition
+    local Slot as integer
+    local k as integer
+    local StartMs as integer
+    A = Orb.ObjectData.Position
+    B = A
+    StartMs = ProjectileBoxEndMs
+    for k = 0 to ProjectileBoxPose.Length
+        if ProjectileBoxPose[k].Kind = DAMAGE_OBJECT_ORB and ProjectileBoxPose[k].TargetId = Orb.FlameTargetId
+            A.x = (ProjectileBoxPose[k].MinPos.x+ProjectileBoxPose[k].MaxPos.x)*0.5
+            A.y = (ProjectileBoxPose[k].MinPos.y+ProjectileBoxPose[k].MaxPos.y)*0.5
+            StartMs = ProjectileBoxStartMs
+            exit
+        endif
+    next k
+    if CollisionTimedCircleEntry(Flame.PreviousPosition,Flame.ObjectData.Position,Flame.SweepStartMs,Flame.SweepEndMs,A,B,StartMs,ProjectileBoxEndMs,FlameCollisionRadius(Flame)+Orb.ObjectData.Radius) >= 0 then exitfunction TRUE
+endfunction FALSE
+
+function CollisionFlameMineHits(Flame ref as TFlame,Mine ref as TMine)
+    local Entry as float
+    Entry = CollisionMineEntry(Flame.PreviousPosition,Flame.ObjectData.Position,Flame.SweepStartMs,Flame.SweepEndMs,FlameCollisionRadius(Flame),Mine)
+    if Entry >= 0 then exitfunction TRUE
+endfunction FALSE
+
+function CollisionFlameFlarakHits(Flame ref as TFlame,F ref as TFlarak,World ref as TWorld)
+    local Contact as TProjectileContact
+    local R as float
+    local Entry as float
+    R = FlameCollisionRadius(Flame)
+    Entry = CollisionFlarakEntry(Flame.PreviousPosition,Flame.ObjectData.Position,Flame.SweepStartMs,Flame.SweepEndMs,R,R,F,World,Contact,TRUE)
+    if Entry >= 0 then exitfunction TRUE
+endfunction FALSE

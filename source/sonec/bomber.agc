@@ -612,7 +612,7 @@ function BomberCollideWeapons(Bomber ref as TBomber,Game ref as TGame,Now as int
             Radius = FlameCollisionRadius(Game.FlameList.Flame[i])
             NearX = Game.FlameList.Flame[i].ObjectData.Position.x
             NearY = Game.FlameList.Flame[i].ObjectData.Position.y
-            if NearX >= MinPos.x-Radius and NearX <= MaxPos.x+Radius and NearY >= MinPos.y-Radius and NearY <= MaxPos.y+Radius
+            if CollisionFlameBoxHits(Game.FlameList.Flame[i],MinPos,MaxPos,DAMAGE_OBJECT_BOMBER,Bomber.FlameTargetId,0,TRUE)
                 if FlameCanDamage(Game.FlameList.Flame[i],Bomber.FlameTargetId,Now) = TRUE
                     BomberTakeDamage(Bomber,Game,Game.FlameList.Flame[i].BulletData.Damage,Now,Game.FlameList.Flame[i].BulletData.DamageOrigin)
                 endif
