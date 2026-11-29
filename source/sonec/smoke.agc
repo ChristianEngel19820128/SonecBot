@@ -37,9 +37,18 @@ type TSmokeParticle
     AgeFraction as float
     Position as TPosition
     Angle as float
-    // G-only cached pool selection; no ownership of engine sprites.
+    // G/H/I cached pool selection; no ownership of engine sprites.
     CacheSpriteID as integer
     CacheNextFraction as float
+    // I-only precomputed animation intervals in normalized lifetime units.
+    StepSizeIndex as integer
+    StepAngleIndex as integer
+    StepAngleDirection as integer
+    StepNextSize as float
+    StepNextAngle as float
+    StepFine as float
+    StepCoarse as float
+    StepRotation as float
 endtype
 
 global SmokeParticles as TSmokeParticle[-1]
@@ -59,7 +68,8 @@ global SmokeVisualSeed as integer
 // 4 exact cloud draw with the full pool lookup performed but not drawn,
 // 5 identical exact draw, with a flat lookup of the same pooled sprite IDs,
 // 6 identical exact draw, with a cached pool ID and next age threshold,
-// 7 draw the actual cached pool sprite, retaining the exact fallback.
+// 7 draw the actual cached pool sprite, retaining the exact fallback,
+// 8 draw the same pool with precomputed incremental animation steps.
 global SmokeExperimentMode as integer
 global SmokeExperimentFailed as integer
 global SmokeExperimentCount as integer
@@ -71,7 +81,7 @@ global SmokeCloudNative as float[-1]
 global SmokeCloudPivotX as float[-1]
 global SmokeCloudPivotY as float[-1]
 global SmokeCloudPools as TSpriteTransformPool[-1]
-// Non-owning ID table for modes 5, 6 and 7. The pools above own the sprites.
+// Non-owning ID table for modes 5 through 8. The pools above own the sprites.
 global SmokePoolFlatIDs as integer[-1]
 
 function SmokeExperimentClear()
@@ -109,8 +119,8 @@ function SmokeExperimentSet(ProtoCloud ref as TProtoCloud,ModeIndex as integer)
     SmokeCloudNative.Length = ProtoCloud.AnimCloud.Length
     SmokeCloudPivotX.Length = ProtoCloud.AnimCloud.Length
     SmokeCloudPivotY.Length = ProtoCloud.AnimCloud.Length
-    if ModeIndex = 2 or ModeIndex = 3 or ModeIndex = 4 or ModeIndex = 5 or ModeIndex = 6 or ModeIndex = 7 then SmokeCloudPools.Length = ProtoCloud.AnimCloud.Length
-    if ModeIndex = 5 or ModeIndex = 6 or ModeIndex = 7 then SmokePoolFlatIDs.Length = (ProtoCloud.AnimCloud.Length+1)*528-1
+    if ModeIndex = 2 or ModeIndex = 3 or ModeIndex = 4 or ModeIndex = 5 or ModeIndex = 6 or ModeIndex = 7 or ModeIndex = 8 then SmokeCloudPools.Length = ProtoCloud.AnimCloud.Length
+    if ModeIndex = 5 or ModeIndex = 6 or ModeIndex = 7 or ModeIndex = 8 then SmokePoolFlatIDs.Length = (ProtoCloud.AnimCloud.Length+1)*528-1
     for k = 0 to ProtoCloud.AnimCloud.Length
         ImageID = ProtoCloud.AnimCloud[k].Image.ID
         if ImageID <= 0
@@ -134,7 +144,7 @@ function SmokeExperimentSet(ProtoCloud ref as TProtoCloud,ModeIndex as integer)
         endif
         SmokeCloudPivotX[k] = GetSpriteWidth(SpriteID)*0.5
         SmokeCloudPivotY[k] = GetSpriteHeight(SpriteID)*0.5
-        if ModeIndex = 2 or ModeIndex = 3 or ModeIndex = 4 or ModeIndex = 5 or ModeIndex = 6 or ModeIndex = 7
+        if ModeIndex = 2 or ModeIndex = 3 or ModeIndex = 4 or ModeIndex = 5 or ModeIndex = 6 or ModeIndex = 7 or ModeIndex = 8
             if SpriteTransformPoolBuild(SmokeCloudPools[k],ImageID,5,2,10,5,43,12) = FALSE
                 SmokeExperimentClear()
                 SmokeExperimentFailed = TRUE
@@ -240,6 +250,52 @@ function SmokePlateVelocityY(Plate ref as TPlate)
     endif
 endfunction CarrierY
 
+// I: prepare time intervals once at particle birth. Unsupported assets or
+// parameters use the unchanged H cache, not a partially populated timeline.
+function SmokePoolStepInit(Particle ref as TSmokeParticle)
+    local Growth as float
+    local Travel as float
+    local SizeEdge as float
+    local AngleEdge as float
+    Particle.CacheSpriteID = 0
+    Particle.CacheNextFraction = 0.0
+    Particle.StepSizeIndex = -1
+    if SmokeCloudNative[Particle.ImageIndex] < 190.0 then exitfunction
+    if Particle.InitialSize < 5.0 or Particle.InitialSize > 25.0 or Particle.LifetimeMs <= 0 then exitfunction
+    Growth = Particle.InitialSize*(SMOKE_END_SIZE_FACTOR-1.0)
+    if Growth <= 0.0 or Particle.InitialSize*SMOKE_END_SIZE_FACTOR > 190.0 then exitfunction
+    Particle.StepSizeIndex = Floor((Particle.InitialSize-5.0)/2.0+0.5)
+    Particle.StepAngleIndex = Floor(Particle.InitialAngle/30.0+0.5)
+    Particle.StepFine = 2.0/Growth
+    Particle.StepCoarse = 5.0/Growth
+    if Particle.StepSizeIndex < 10
+        SizeEdge = 6.0+Particle.StepSizeIndex*2.0
+    else
+        SizeEdge = 27.5
+    endif
+    Particle.StepNextSize = (SizeEdge-Particle.InitialSize)/Growth
+    Particle.StepNextAngle = 2.0
+    Particle.StepRotation = 0.0
+    Particle.StepAngleDirection = 0
+    Travel = Particle.AngularSpeed*(Particle.LifetimeMs*0.001)
+    if Travel > 0.0
+        Particle.StepAngleDirection = 1
+        Particle.StepRotation = 30.0/Travel
+        AngleEdge = (Particle.StepAngleIndex+0.5)*30.0
+        Particle.StepNextAngle = (AngleEdge-Particle.InitialAngle)/Travel
+    endif
+    if Travel < 0.0
+        Particle.StepAngleDirection = -1
+        Particle.StepRotation = -30.0/Travel
+        AngleEdge = (Particle.StepAngleIndex-0.5)*30.0
+        Particle.StepNextAngle = (AngleEdge-Particle.InitialAngle)/Travel
+    endif
+    Particle.StepAngleIndex = Particle.StepAngleIndex-12*Floor(Particle.StepAngleIndex*1.0/12)
+    Particle.CacheSpriteID = SmokePoolFlatIDs[Particle.ImageIndex*528+Particle.StepSizeIndex*12+Particle.StepAngleIndex]
+    Particle.CacheNextFraction = Particle.StepNextSize
+    if Particle.StepNextAngle < Particle.CacheNextFraction then Particle.CacheNextFraction = Particle.StepNextAngle
+endfunction
+
 function SmokeInsertParticle(Position as TPosition,CarrierY as float,Now as integer)
     local P as TSmokeParticle
     local i as integer
@@ -266,6 +322,7 @@ function SmokeInsertParticle(Position as TPosition,CarrierY as float,Now as inte
         P.CacheSpriteID = 0
         P.CacheNextFraction = 0.0
     endif
+    if SmokeExperimentMode = 8 then SmokePoolStepInit(P)
     for i = 0 to SmokeParticles.Length
         if SmokeParticles[i].Enabled = FALSE
             SmokeParticles[i] = P
@@ -401,6 +458,41 @@ function SmokePoolCacheRefresh(Particle ref as TSmokeParticle,PixelSize as float
     Particle.CacheNextFraction = NextFraction
 endfunction
 
+// I: advance only crossed animation steps; no repeated quantization.
+// Long frames may cross several steps. Use virtual age, not draw count.
+function SmokePoolStepRefresh(Particle ref as TSmokeParticle,PixelSize as float)
+    if Particle.StepSizeIndex < 0
+        SmokePoolCacheRefresh(Particle,PixelSize)
+        exitfunction
+    endif
+    while Particle.StepSizeIndex < 43 and Particle.AgeFraction >= Particle.StepNextSize
+        Particle.StepSizeIndex = Particle.StepSizeIndex+1
+        if Particle.StepSizeIndex = 43
+            Particle.StepNextSize = 2.0
+        else
+            if Particle.StepSizeIndex = 10
+                // From the 24px threshold to 27.5px (3.5px).
+                Particle.StepNextSize = Particle.StepNextSize+(Particle.StepFine+Particle.StepCoarse)*0.5
+            else
+                if Particle.StepSizeIndex < 10
+                    Particle.StepNextSize = Particle.StepNextSize+Particle.StepFine
+                else
+                    Particle.StepNextSize = Particle.StepNextSize+Particle.StepCoarse
+                endif
+            endif
+        endif
+    endwhile
+    while Particle.StepAngleDirection <> 0 and Particle.AgeFraction >= Particle.StepNextAngle
+        Particle.StepAngleIndex = Particle.StepAngleIndex+Particle.StepAngleDirection
+        if Particle.StepAngleIndex = 12 then Particle.StepAngleIndex = 0
+        if Particle.StepAngleIndex < 0 then Particle.StepAngleIndex = 11
+        Particle.StepNextAngle = Particle.StepNextAngle+Particle.StepRotation
+    endwhile
+    Particle.CacheSpriteID = SmokePoolFlatIDs[Particle.ImageIndex*528+Particle.StepSizeIndex*12+Particle.StepAngleIndex]
+    Particle.CacheNextFraction = Particle.StepNextSize
+    if Particle.StepNextAngle < Particle.CacheNextFraction then Particle.CacheNextFraction = Particle.StepNextAngle
+endfunction
+
 function SmokeDrawAll(World ref as TWorld)
     local i as integer
     local SpriteID as integer
@@ -432,6 +524,12 @@ function SmokeDrawAll(World ref as TWorld)
                                 if SmokeParticles[i].AgeFraction >= SmokeParticles[i].CacheNextFraction then SmokePoolCacheRefresh(SmokeParticles[i],DrawSize)
                                 LastLookupID = SmokeParticles[i].CacheSpriteID
                                 if SmokeExperimentMode = 7 then PoolSpriteID = LastLookupID
+                            else
+                                if SmokeExperimentMode = 8
+                                    if SmokeParticles[i].AgeFraction >= SmokeParticles[i].CacheNextFraction then SmokePoolStepRefresh(SmokeParticles[i],DrawSize)
+                                    LastLookupID = SmokeParticles[i].CacheSpriteID
+                                    PoolSpriteID = LastLookupID
+                                endif
                             endif
                         endif
                     endif
@@ -456,5 +554,5 @@ function SmokeDrawAll(World ref as TWorld)
             DrawSprite(SpriteID)
         endif
     next i
-    if SmokeExperimentMode = 4 or SmokeExperimentMode = 5 or SmokeExperimentMode = 6 or SmokeExperimentMode = 7 then SmokeExperimentLookupID = LastLookupID
+    if SmokeExperimentMode = 4 or SmokeExperimentMode = 5 or SmokeExperimentMode = 6 or SmokeExperimentMode = 7 or SmokeExperimentMode = 8 then SmokeExperimentLookupID = LastLookupID
 endfunction
