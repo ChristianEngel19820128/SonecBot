@@ -52,12 +52,14 @@ global SmokeVisualSeed as integer
 
 // V3-only experiment: 0 old smoke images, 1 exact cloud textures,
 // 2 same cloud textures with a quantized transform pool,
-// 3 exact cloud textures with the identical pool allocated but unused.
+// 3 exact cloud textures with the identical pool allocated but unused,
+// 4 exact cloud draw with the full pool lookup performed but not drawn.
 global SmokeExperimentMode as integer
 global SmokeExperimentFailed as integer
 global SmokeExperimentCount as integer
 global SmokeExperimentPoolCount as integer
 global SmokeExperimentBuildMs as integer
+global SmokeExperimentLookupID as integer
 global SmokeCloudSprites as integer[-1]
 global SmokeCloudNative as float[-1]
 global SmokeCloudPivotX as float[-1]
@@ -82,6 +84,7 @@ function SmokeExperimentClear()
     SmokeExperimentCount = 0
     SmokeExperimentPoolCount = 0
     SmokeExperimentBuildMs = 0
+    SmokeExperimentLookupID = 0
 endfunction
 
 function SmokeExperimentSet(ProtoCloud ref as TProtoCloud,ModeIndex as integer)
@@ -97,7 +100,7 @@ function SmokeExperimentSet(ProtoCloud ref as TProtoCloud,ModeIndex as integer)
     SmokeCloudNative.Length = ProtoCloud.AnimCloud.Length
     SmokeCloudPivotX.Length = ProtoCloud.AnimCloud.Length
     SmokeCloudPivotY.Length = ProtoCloud.AnimCloud.Length
-    if ModeIndex = 2 or ModeIndex = 3 then SmokeCloudPools.Length = ProtoCloud.AnimCloud.Length
+    if ModeIndex = 2 or ModeIndex = 3 or ModeIndex = 4 then SmokeCloudPools.Length = ProtoCloud.AnimCloud.Length
     for k = 0 to ProtoCloud.AnimCloud.Length
         ImageID = ProtoCloud.AnimCloud[k].Image.ID
         if ImageID <= 0
@@ -121,7 +124,7 @@ function SmokeExperimentSet(ProtoCloud ref as TProtoCloud,ModeIndex as integer)
         endif
         SmokeCloudPivotX[k] = GetSpriteWidth(SpriteID)*0.5
         SmokeCloudPivotY[k] = GetSpriteHeight(SpriteID)*0.5
-        if ModeIndex = 2 or ModeIndex = 3
+        if ModeIndex = 2 or ModeIndex = 3 or ModeIndex = 4
             if SpriteTransformPoolBuild(SmokeCloudPools[k],ImageID,5,2,10,5,43,12) = FALSE
                 SmokeExperimentClear()
                 SmokeExperimentFailed = TRUE
@@ -308,6 +311,8 @@ function SmokeDrawAll(World ref as TWorld)
     local DrawAlpha as integer
     local ImageIndex as integer
     local PoolSpriteID as integer
+    local LastLookupID as integer
+    LastLookupID = 0
     for i = 0 to SmokeParticles.Length
         if SmokeParticles[i].Enabled = TRUE
             ImageIndex = SmokeParticles[i].ImageIndex
@@ -316,7 +321,11 @@ function SmokeDrawAll(World ref as TWorld)
             DrawAlpha = Floor(SmokeParticles[i].InitialAlpha*(1.0-SmokeParticles[i].AgeFraction))
             if SmokeExperimentMode > 0
                 PoolSpriteID = 0
-                if SmokeExperimentMode = 2 then PoolSpriteID = SpriteTransformPoolPick(SmokeCloudPools[ImageIndex],DrawSize,SmokeParticles[i].Angle)
+                if SmokeExperimentMode = 2
+                    PoolSpriteID = SpriteTransformPoolPick(SmokeCloudPools[ImageIndex],DrawSize,SmokeParticles[i].Angle)
+                else
+                    if SmokeExperimentMode = 4 then LastLookupID = SpriteTransformPoolPick(SmokeCloudPools[ImageIndex],DrawSize,SmokeParticles[i].Angle)
+                endif
                 if PoolSpriteID > 0
                     SpriteID = PoolSpriteID
                 else
@@ -337,4 +346,5 @@ function SmokeDrawAll(World ref as TWorld)
             DrawSprite(SpriteID)
         endif
     next i
+    if SmokeExperimentMode = 4 then SmokeExperimentLookupID = LastLookupID
 endfunction
