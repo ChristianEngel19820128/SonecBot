@@ -304,12 +304,17 @@ function FlarakFireBullet(F ref as TFlarak,Game ref as TGame,NowMs as integer)
     if Mod(F.FlakShotsFired,2) = 1 then TubeOffset = FLARAK_FLAK_TUBE_OFFSET
     Position.x = F.WorldX-FLARAK_FLAK_FINAL_OFFSET_Y*Sin(VisualAngle)+Sin(FlightAngle)*FLARAK_FLAK_MUZZLE_DISTANCE+Cos(FlightAngle)*TubeOffset
     Position.y = F.WorldY+FLARAK_FLAK_FINAL_OFFSET_Y*Cos(VisualAngle)-Cos(FlightAngle)*FLARAK_FLAK_MUZZLE_DISTANCE+Sin(FlightAngle)*TubeOffset
+    if FramePerfActive = TRUE then DetailPerfStart(29)
     NewBulletIndex = BulletAdd(Game.BulletList,Game.ProtoBullet,Game.World,Position,FlightAngle,0,TYPEENEMY,NowMs)
     if NewBulletIndex >= 0
         Game.BulletList.Bullet[NewBulletIndex].BulletData.DamageOrigin.OwnerKind = DAMAGE_OBJECT_FLARAK
         Game.BulletList.Bullet[NewBulletIndex].BulletData.DamageOrigin.OwnerId = F.FlameTargetId
     endif
     BulletSetModification(Game.BulletList,NewBulletIndex,BULLET_MOD_EXPLOSIVE,NowMs)
+    if FramePerfActive = TRUE
+        DetailPerfEnd(29)
+        if NewBulletIndex >= 0 then DetailPerfShotCounts[0] = DetailPerfShotCounts[0]+1
+    endif
     if FLARAK_DEBUG_BULLETS = 1
         F.FlakDebugAddCount = F.FlakDebugAddCount+1
         F.FlakDebugLastShotMs = NowMs

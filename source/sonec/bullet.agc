@@ -841,6 +841,14 @@ function BulletMoveAll(BulletList ref as TBulletList,World ref as TWorld,Now as 
 	
 	for i = 0 to BulletList.Bullet.Length
 		if BulletList.Bullet[i].Enabled = TRUE
+            if FramePerfActive = TRUE
+                if BulletList.Bullet[i].CollisionData.CollisionType = TYPEENEMY
+                    DetailPerfShotCounts[1] = DetailPerfShotCounts[1]+1
+                    if BulletList.Bullet[i].BulletData.DamageOrigin.OwnerKind = DAMAGE_OBJECT_FLARAK then DetailPerfShotCounts[2] = DetailPerfShotCounts[2]+1
+                else
+                    DetailPerfShotCounts[3] = DetailPerfShotCounts[3]+1
+                endif
+            endif
 			BulletMove(BulletList.Bullet[i],World,Now)
 			BulletList.Bullet[i].OutsideWorld = FALSE
 			if BulletList.Bullet[i].ObjectData.Position.y < -BulletList.Bullet[i].ObjectData.Size.Height

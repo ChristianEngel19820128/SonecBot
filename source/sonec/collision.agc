@@ -921,8 +921,12 @@ function CollisionEventPass(Game ref as TGame,Now as integer)
     // interceptors. No damage is applied by these passes during collection.
     if HasBomb = TRUE then BomberBombCollideAll(Game.Bomber,Game,Now)
     if HasRocket = TRUE then FlarakRocketImpactEvents(Game,Now)
+    if FramePerfActive = TRUE then DetailPerfStart(31)
     BulletCollide(Game.BulletList,Game.Sonec,Game.Shield,Game,Now)
+    if FramePerfActive = TRUE then DetailPerfEnd(31)
+    if FramePerfActive = TRUE then DetailPerfStart(32)
     BulletCollidePlayerTargets(Game.BulletList,Game.OrbList,Game.WalkerList,Game.MineList,Game.SimpleMineList,Game.ChestList,Game.Drone,Game,Now)
+    if FramePerfActive = TRUE then DetailPerfEnd(32)
     if FramePerfActive = TRUE then DetailPerfStart(6)
     GrenadeCollideAll(Game,Now)
     if FramePerfActive = TRUE then DetailPerfEnd(6)
@@ -937,8 +941,16 @@ endfunction
 function CollisionEventReplay(Game ref as TGame,Now as integer)
     if ProjectileEventKind = PROJECTILE_EVENT_BOMB_IMPACT then BomberBombCollideAll(Game.Bomber,Game,Now)
     if ProjectileEventKind = PROJECTILE_EVENT_ROCKET_IMPACT then FlarakRocketImpactEvents(Game,Now)
-    if ProjectileEventKind = PROJECTILE_EVENT_ENEMY_BULLET then BulletCollide(Game.BulletList,Game.Sonec,Game.Shield,Game,Now)
-    if ProjectileEventKind = PROJECTILE_EVENT_PLAYER_BULLET then BulletCollidePlayerTargets(Game.BulletList,Game.OrbList,Game.WalkerList,Game.MineList,Game.SimpleMineList,Game.ChestList,Game.Drone,Game,Now)
+    if ProjectileEventKind = PROJECTILE_EVENT_ENEMY_BULLET
+        if FramePerfActive = TRUE then DetailPerfStart(33)
+        BulletCollide(Game.BulletList,Game.Sonec,Game.Shield,Game,Now)
+        if FramePerfActive = TRUE then DetailPerfEnd(33)
+    endif
+    if ProjectileEventKind = PROJECTILE_EVENT_PLAYER_BULLET
+        if FramePerfActive = TRUE then DetailPerfStart(34)
+        BulletCollidePlayerTargets(Game.BulletList,Game.OrbList,Game.WalkerList,Game.MineList,Game.SimpleMineList,Game.ChestList,Game.Drone,Game,Now)
+        if FramePerfActive = TRUE then DetailPerfEnd(34)
+    endif
     if ProjectileEventKind = PROJECTILE_EVENT_GRENADE
         if FramePerfActive = TRUE then DetailPerfStart(7)
         GrenadeCollideAll(Game,Now)
@@ -961,19 +973,31 @@ function CollisionResolveProjectileEvents(Game ref as TGame,Now as integer)
         ProjectileEventApplied = FALSE
         ProjectileEventCandidateIndex = -1
         if Reuse = TRUE
+            if FramePerfActive = TRUE then DetailPerfStart(38)
             CollisionEventPickCached()
+            if FramePerfActive = TRUE then DetailPerfEnd(38)
             if ProjectileEventKind > 0 then CollisionDebugCacheReuses = CollisionDebugCacheReuses+1
         else
             ProjectileEventCandidates.Length = -1
             ProjectileEventCollectCache = TRUE
+            if FramePerfActive = TRUE
+                DetailPerfShotCounts[4] = DetailPerfShotCounts[4]+1
+                DetailPerfStart(36)
+            endif
             CollisionEventPass(Game,Now)
+            if FramePerfActive = TRUE then DetailPerfEnd(36)
             ProjectileEventCollectCache = FALSE
             CollisionDebugScans = CollisionDebugScans+1
         endif
         ProjectileEventFirstScan = FALSE
         if ProjectileEventKind = 0 then exit
         ProjectileEventMode = 2
+        if FramePerfActive = TRUE
+            DetailPerfShotCounts[5] = DetailPerfShotCounts[5]+1
+            DetailPerfStart(37)
+        endif
         CollisionEventReplay(Game,Now)
+        if FramePerfActive = TRUE then DetailPerfEnd(37)
         if ProjectileEventApplied = FALSE
             CollisionDebugReplayFailed = CollisionDebugReplayFailed+1
             exit
