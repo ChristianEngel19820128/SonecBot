@@ -169,7 +169,7 @@ endfunction Entry
 // between projectile positions without altering the approved silo geometry.
 function GrenadeFlarakEntry(Grenade ref as TGrenade,F ref as TFlarak,World ref as TWorld,Contact ref as TProjectileContact)
     local Entry as float
-    Entry = CollisionFlarakEntry(Grenade.PreviousPosition,Grenade.ObjectData.Position,Grenade.SweepStartMs,Grenade.SweepEndMs,Grenade.ObjectData.Size.Height*0.5,Grenade.ObjectData.Size.Width*0.5,F,World,Contact)
+    Entry = CollisionFlarakEntry(Grenade.PreviousPosition,Grenade.ObjectData.Position,Grenade.SweepStartMs,Grenade.SweepEndMs,Grenade.ObjectData.Size.Height*0.5,Grenade.ObjectData.Size.Width*0.5,F,World,Contact,FALSE)
 endfunction Entry
 
 // One earliest hit over every existing grenade target type. Stable tie order

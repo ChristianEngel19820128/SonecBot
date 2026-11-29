@@ -402,7 +402,7 @@ function BulletFlarakSweepEntry(Bullet ref as TBullet,F ref as TFlarak,World ref
     local Entry as float
     StartMs = Bullet.SonecSweepStartMs
     if Bullet.SonecSweepReady = FALSE and StartMs < SonecDamageFrameStartMs then StartMs = SonecDamageFrameStartMs
-    Entry = CollisionFlarakEntry(Bullet.PreviousPosition,Bullet.ObjectData.Position,StartMs,Bullet.SonecSweepEndMs,0,0,F,World,Contact)
+    Entry = CollisionFlarakEntry(Bullet.PreviousPosition,Bullet.ObjectData.Position,StartMs,Bullet.SonecSweepEndMs,0,0,F,World,Contact,FALSE)
 endfunction Entry
 
 function BulletCollidePlayerTargets(BulletList ref as TBulletList,OrbList ref as TOrbList,WalkerList ref as TWalkerList,MineList ref as TMineList,SimpleMineList ref as TMineList,ChestList ref as TChestList,Drone ref as TDrone,Game ref as TGame,Now as integer)
