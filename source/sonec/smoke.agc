@@ -419,14 +419,13 @@ function SmokeStartEmitter(Emitter ref as TSmokeEmitter,Now as integer)
 endfunction
 
 // Convert the carrier's signed vertical rate to the particle's px/s basis.
-// PlateMove uses MoveSpeed.y * elapsedSeconds * Range * Multiplier.
-// Use its current travel direction (including a just-completed turn), not
-// a frame-dependent displacement or a stale timer CalcRange.
+// PlateMove uses pixels per millisecond. Keep the original px/s conversion
+// (10*100) and multiplication order, not a frame-dependent displacement.
 function SmokePlateVelocityY(Plate ref as TPlate)
     local CarrierY as float
     CarrierY = 0
     if Plate.Enabled = TRUE and Plate.YShift.Enabled = TRUE and Plate.YShift.Min < Plate.YShift.Max
-        CarrierY = Plate.ObjectData.MoveSpeed.y*Plate.ObjectData.MoveTimer.Range*Plate.ObjectData.MoveTimer.Multiplier
+        CarrierY = Plate.ObjectData.MoveSpeed.y*10.0*100.0
         if Plate.YShift.Alignment = MOVEUP then CarrierY = -CarrierY
     endif
 endfunction CarrierY

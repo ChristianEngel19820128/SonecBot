@@ -273,7 +273,7 @@ function PlateAdd(PlateList ref as TPlateList,ProtoPlate ref as TProtoPlate,Worl
 	
 	if PlateExists(PlateList,World,y) = FALSE
 	
-		if TimeGet(PlateList.CreateTimer,Now) > 0
+		if TimeGetDelta(PlateList.CreateTimer,Now) > 0
 			
 			PlateNew(Plate,ProtoPlate,World,y,Now)
 			
@@ -407,13 +407,15 @@ function PlateMove(Plate ref as TPlate,World ref as TWorld,Now as integer)
 			ElapsedMs = Now - Plate.ObjectData.MoveTimer.Stamp
 			if ElapsedMs > 0
 				MoveThisFrame = 1
-				r = ElapsedMs*0.001*Plate.ObjectData.MoveTimer.Range*Plate.ObjectData.MoveTimer.Multiplier
+				r = ElapsedMs
+				if TimerLegacyMode = TRUE then r = ElapsedMs*0.001*Plate.ObjectData.MoveTimer.Range*Plate.ObjectData.MoveTimer.Multiplier
 			endif
 		else
-			if TimeGet(Plate.ObjectData.MoveTimer,Now) > 0
+			ElapsedMs = TimeGetDelta(Plate.ObjectData.MoveTimer,Now)
+			if ElapsedMs > 0
 				MoveThisFrame = 1
-				ElapsedMs = Plate.ObjectData.MoveTimer.FullDifference
-				r = Plate.ObjectData.MoveTimer.CalcRange
+				r = ElapsedMs
+				if TimerLegacyMode = TRUE then r = Plate.ObjectData.MoveTimer.CalcRange
 			endif
 		endif
 		if MoveThisFrame = 1

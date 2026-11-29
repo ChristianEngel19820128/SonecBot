@@ -650,6 +650,8 @@ type TSonecContactCandidate
 endtype
 
 type TSonec
+	// Last applied movement factor, not timer state. Retained across a closed gate.
+	LastMoveRange as float
     DamageResistance as TDamageResistance
 	DebugCsvMoveStartVX as float
 	DebugCsvMoveAfterHorizontalVX as float

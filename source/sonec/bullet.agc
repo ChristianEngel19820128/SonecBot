@@ -788,6 +788,7 @@ function BulletMove(Bullet ref as TBullet,World ref as TWorld,Now as integer)
     local MoveUntil as integer
     local MoveDue as integer
     local StepRange as float
+    local TimerDeltaMs as integer
 	if Bullet.Enabled = TRUE
 		// Always preserve a single-segment sweep, also when the 10-ms gate is closed.
 		Bullet.PreviousPosition = Bullet.ObjectData.Position
@@ -802,12 +803,15 @@ function BulletMove(Bullet ref as TBullet,World ref as TWorld,Now as integer)
             // overshot endpoint. Flush even a final sub-10ms movement.
             MoveUntil = Bullet.ExplodeAtMs
             if MoveUntil > Bullet.ObjectData.MoveTimer.Stamp
-                StepRange = (MoveUntil-Bullet.ObjectData.MoveTimer.Stamp)*0.001*Bullet.ObjectData.MoveTimer.Range*Bullet.ObjectData.MoveTimer.Multiplier
+                StepRange = MoveUntil-Bullet.ObjectData.MoveTimer.Stamp
+                if TimerLegacyMode = TRUE then StepRange = (MoveUntil-Bullet.ObjectData.MoveTimer.Stamp)*0.001*Bullet.ObjectData.MoveTimer.Range*Bullet.ObjectData.MoveTimer.Multiplier
                 MoveDue = TRUE
             endif
         else
-            if TimeGet(Bullet.ObjectData.MoveTimer,Now) > 0
-                StepRange = Bullet.ObjectData.MoveTimer.CalcRange
+            TimerDeltaMs = TimeGetDelta(Bullet.ObjectData.MoveTimer,Now)
+            if TimerDeltaMs > 0
+                StepRange = TimerDeltaMs
+                if TimerLegacyMode = TRUE then StepRange = Bullet.ObjectData.MoveTimer.CalcRange
                 MoveDue = TRUE
             endif
         endif

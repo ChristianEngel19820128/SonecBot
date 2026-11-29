@@ -288,6 +288,7 @@ function SonecInit(Sonec ref as TSonec,ProtoSonec ref as TProtoSonec,World ref a
 	TimeReset(Sonec.AnimationData.AnimTimer,Now)
 	TimeSet(Sonec.ObjectData.MoveTimer,10,10)
 	TimeReset(Sonec.ObjectData.MoveTimer,Now)
+	Sonec.LastMoveRange = 0
 	TimeSet(Sonec.InputTimer,10,1)
 	TimeReset(Sonec.InputTimer,Now)
 	TimeSet(Sonec.InputActionTimer,15,1)
@@ -441,7 +442,7 @@ function SonecHealthRegenerate(Sonec ref as TSonec,Now as integer)
 	
 	local Overload as integer
 	
-	if TimeGet(Sonec.Health.RegenerationTimer,Now) > 0
+	if TimeGetDelta(Sonec.Health.RegenerationTimer,Now) > 0
 		if Sonec.Energy.State > Sonec.Energy.StateMax
 			Overload = Sonec.Energy.State - Sonec.Energy.StateMax
 			Overload = Overload / 100
@@ -472,7 +473,7 @@ endfunction
 //----------------------------------------------------------------------
 
 function SonecEnergyRegenerate(Sonec ref as TSonec,Now as integer)
-	if TimeGet(Sonec.Energy.RegenerationTimer,Now) > 0
+	if TimeGetDelta(Sonec.Energy.RegenerationTimer,Now) > 0
 		if Sonec.Energy.State + REGENERGY <= Sonec.Energy.StateMax
 			Sonec.Energy.State = Sonec.Energy.State + REGENERGY
 		else
@@ -583,7 +584,7 @@ function SonecFlameGunInput(Sonec ref as TSonec,FlameList ref as TFlameList,Prot
 	local SourceStepRange as float
 	
 	if (InputActionState(Keys,JoystickIndex,ACTION_FIRE_FLAME) = 1 )and Sonec.Energy.State >= COSTFLAME
-		if TimeGet(Sonec.FlameGun.FireTimer,Now) > 0
+		if TimeGetDelta(Sonec.FlameGun.FireTimer,Now) > 0
 			
 			if Sonec.State.LookAlignment = LOOKLEFT
 				Angle = 270
@@ -609,8 +610,8 @@ function SonecFlameGunInput(Sonec ref as TSonec,FlameList ref as TFlameList,Prot
 			// Sonec MoveSpeed is displacement per movement step, not per timer
 			// range. AutoSpeed uses the same step units and is only relative
 			// carrier momentum while grounded. Both timers use 10 ms / range 10.
-			SourceStepRange = Sonec.ObjectData.MoveTimer.CalcRange
-			if SourceStepRange <= 0 then SourceStepRange = Sonec.ObjectData.MoveTimer.Range
+			SourceStepRange = Sonec.LastMoveRange
+			if SourceStepRange <= 0 then SourceStepRange = 10.0
 			InheritedSpeed = Sonec.ObjectData.MoveSpeed
 			if Sonec.GroundContactActive = TRUE
 				InheritedSpeed.x = InheritedSpeed.x + Sonec.ObjectData.AutoSpeed.x
@@ -644,7 +645,7 @@ function SonecPlasmaBlitzGunInput(Sonec ref as TSonec,FlashList ref as TFlashLis
 	local Radius as float
 	
 	if (InputActionState(Keys,JoystickIndex,ACTION_FIRE_PLASMA) = 1) and Sonec.Energy.State >= COSTPLASMABLITZ
-		if TimeGet(Sonec.PlasmaBlitzGun.FireTimer,Now) > 0
+		if TimeGetDelta(Sonec.PlasmaBlitzGun.FireTimer,Now) > 0
 			
 			if Sonec.State.LookAlignment = LOOKLEFT
 				Angle = 270
@@ -668,7 +669,7 @@ function SonecPlasmaBlitzGunInput(Sonec ref as TSonec,FlashList ref as TFlashLis
 			endif
 			
 			if Sonec.PlasmaBlitzGun.FlashIndex >= 0 and Sonec.Energy.State >= COSTPLASMABLITZ
-				if TimeGet(Sonec.PlasmaBlitzGun.UploadTimer,Now) > 0
+				if TimeGetDelta(Sonec.PlasmaBlitzGun.UploadTimer,Now) > 0
 					Sonec.PlasmaBlitzGun.Upload = Sonec.PlasmaBlitzGun.Upload +1
 					Sonec.Energy.State = Sonec.Energy.State - COSTPLASMABLITZ
 					TimeReset(Sonec.PlasmaBlitzGun.UploadTimer,Now)
@@ -705,7 +706,7 @@ function SonecMGunInput(Sonec ref as TSonec,FlashList ref as TFlashList,ProtoFla
     local BulletIndex as integer
 	
 	if (InputActionState(Keys,JoystickIndex,ACTION_FIRE_MG) = 1 or Sonec.MGun.FireBurst > 0) and Sonec.MGun.Ammo > 0
-		if (Sonec.MGun.FireBurst = 0 and TimeGet(Sonec.MGun.FireTimer,Now) > 0)  or (Sonec.MGun.FireBurst > 0 and TimeGet(Sonec.MGun.FireBurstTimer,Now) > 0)
+		if (Sonec.MGun.FireBurst = 0 and TimeGetDelta(Sonec.MGun.FireTimer,Now) > 0)  or (Sonec.MGun.FireBurst > 0 and TimeGetDelta(Sonec.MGun.FireBurstTimer,Now) > 0)
 			
 			if Sonec.MGun.FireBurst = 0 then Sonec.MGun.FireBurst = Sonec.MGun.FireBurstMax
 			
@@ -761,7 +762,7 @@ function SonecGrenadeLauncherInput(Sonec ref as TSonec,GrenadeList ref as TGrena
 	local ReferenceMuzzleHeight as float
 	
 	if (InputActionState(Keys,JoystickIndex,ACTION_FIRE_GRENADE) = 1) and Sonec.GrenadeLauncher.Ammo > 0
-		if TimeGet(Sonec.GrenadeLauncher.FireTimer,Now) > 0
+		if TimeGetDelta(Sonec.GrenadeLauncher.FireTimer,Now) > 0
 			
 			Position.x = Sonec.ObjectData.Position.x
 			
@@ -850,7 +851,7 @@ function SonecShieldInput(Sonec ref as TSonec,Shield ref as TShield,World ref as
 			
 		ShieldRefresh(Shield,World,Position,Now)
 		
-		if TimeGet(Sonec.EnergyShield.ShieldTimer,Now) > 0
+		if TimeGetDelta(Sonec.EnergyShield.ShieldTimer,Now) > 0
 			if Shield.AnimationData.Uninitialize = FALSE
 				if Sonec.Energy.State >= COSTSHIELD
 					Sonec.Energy.State = Sonec.Energy.State - COSTSHIELD
@@ -901,7 +902,7 @@ function SonecInenergieInput(Sonec ref as TSonec,Inenergie ref as TInenergie,Ene
 		
 		InenergieRefresh(Inenergie,World,Position,Now)
 		
-		if TimeGet(Sonec.Energy.AttractTimer,Now) > 0
+		if TimeGetDelta(Sonec.Energy.AttractTimer,Now) > 0
 			TimeReset(Sonec.Energy.AttractTimer,Now)
 			EnergieAttract(EnergieList,Sonec.ObjectData.Position,Now)
 		endif
@@ -1055,7 +1056,7 @@ function SonecInput(Sonec ref as TSonec,JetfireList ref as TJetfireList,ProtoJet
 		Sonec.State.Hover = InputActionState(Keys,JoystickIndex,ACTION_HOVER)
 	endif
 
-	if TimeGet(Sonec.InputTimer,Now) > 0
+	if TimeGetDelta(Sonec.InputTimer,Now) > 0
 		Sonec.JetstreamRequested = FALSE
 		
 		Position.y = Sonec.ObjectData.Position.y -10
@@ -1252,8 +1253,8 @@ function SonecCarrierVelocity(Sonec ref as TSonec,PlateList ref as TPlateList,Pl
 	Carry.y = 0
 	if PlateIndex >= 0 and PlateIndex <= PlateList.Plate.Length
 		if PlateList.Plate[PlateIndex].Enabled = TRUE
-			StepRange = Sonec.ObjectData.MoveTimer.CalcRange
-			if StepRange <= 0 then StepRange = Sonec.ObjectData.MoveTimer.Range
+			StepRange = Sonec.LastMoveRange
+			if StepRange <= 0 then StepRange = 10.0
 			// PlateMove subtracts X speed; both timers use the same range units.
 			Carry.x = -PlateList.Plate[PlateIndex].ObjectData.MoveSpeed.x*StepRange
 			if PlateList.Plate[PlateIndex].YShift.Enabled = TRUE and PlateList.Plate[PlateIndex].YShift.Min < PlateList.Plate[PlateIndex].YShift.Max
@@ -2622,7 +2623,7 @@ function SonecMoveVerticalSpeed(Sonec ref as TSonec)
 	if Sonec.State.Fly = TRUE
 		NetAcceleration = NetAcceleration - Sonec.ObjectData.MoveAcceleration.y
 	endif
-	Sonec.ObjectData.MoveSpeed.y = PreviousY + NetAcceleration*Sonec.ObjectData.MoveTimer.CalcRange
+	Sonec.ObjectData.MoveSpeed.y = PreviousY + NetAcceleration*Sonec.LastMoveRange
 	// Limit the powered acceleration, never cut existing inherited momentum.
 	if Sonec.State.Fly = TRUE and NetAcceleration < 0
 		if Sonec.ObjectData.MoveSpeed.y < -Sonec.ObjectData.MoveSpeedMax.y
@@ -2661,7 +2662,7 @@ function SonecMoveHorizontalSpeed(Sonec ref as TSonec)
 		if Sonec.NormalJumpActive = TRUE
 			if SONEC_JUMP_CORRECTION_ACCELERATION > 0 and SONEC_JUMP_MAX_CORRECTION_X > 0
 				VX = Sonec.ObjectData.MoveSpeed.x
-				StepX = SONEC_JUMP_CORRECTION_ACCELERATION*Sonec.ObjectData.MoveTimer.CalcRange
+				StepX = SONEC_JUMP_CORRECTION_ACCELERATION*Sonec.LastMoveRange
 				if Sonec.JumpCorrectionDirection < 0 and VX > -SONEC_JUMP_MAX_CORRECTION_X
 					VX = VX - StepX
 					if VX < -SONEC_JUMP_MAX_CORRECTION_X then VX = -SONEC_JUMP_MAX_CORRECTION_X
@@ -2675,8 +2676,8 @@ function SonecMoveHorizontalSpeed(Sonec ref as TSonec)
 			exitfunction
 		endif
 		VX = Sonec.ObjectData.MoveSpeed.x
-		StepX = Sonec.ObjectData.MoveAcceleration.x * Sonec.ObjectData.MoveTimer.CalcRange
-		if Sonec.AirThrustDirection <> 0 then StepX = SONEC_AIR_THRUST_ACCELERATION * Sonec.ObjectData.MoveTimer.CalcRange
+		StepX = Sonec.ObjectData.MoveAcceleration.x * Sonec.LastMoveRange
+		if Sonec.AirThrustDirection <> 0 then StepX = SONEC_AIR_THRUST_ACCELERATION * Sonec.LastMoveRange
 		if Sonec.AirThrustDirection < 0
 			// Limit the added thrust, not inherited momentum above the limit.
 			if VX > -SONEC_MAX_AIR_THRUST_SPEED
@@ -2721,7 +2722,7 @@ function SonecMoveHorizontalSpeed(Sonec ref as TSonec)
 			endif
 		endif
 		VX = Sonec.ObjectData.MoveSpeed.x
-		StepX = acc * Sonec.ObjectData.MoveAcceleration.x * Sonec.ObjectData.MoveTimer.CalcRange
+		StepX = acc * Sonec.ObjectData.MoveAcceleration.x * Sonec.LastMoveRange
 		if Sonec.State.Alignment = MOVELEFT
 			if VX > -Sonec.ObjectData.MoveSpeedMax.x
 				VX = VX - StepX
@@ -2738,12 +2739,12 @@ function SonecMoveHorizontalSpeed(Sonec ref as TSonec)
 		acc = SONEC_GROUND_COAST_FACTOR
 		if abs(Sonec.ObjectData.MoveSpeed.x) > SONEC_COAST_ZERO_SPEED
 			if Sonec.ObjectData.MoveSpeed.x < 0
-				Sonec.ObjectData.MoveSpeed.x = Sonec.ObjectData.MoveSpeed.x + acc * Sonec.ObjectData.MoveAcceleration.x * Sonec.ObjectData.MoveTimer.CalcRange
+				Sonec.ObjectData.MoveSpeed.x = Sonec.ObjectData.MoveSpeed.x + acc * Sonec.ObjectData.MoveAcceleration.x * Sonec.LastMoveRange
 				if Sonec.GroundContactActive = TRUE and Sonec.ObjectData.MoveSpeed.x > 0
 					Sonec.ObjectData.MoveSpeed.x = 0
 				endif
 			else
-				Sonec.ObjectData.MoveSpeed.x = Sonec.ObjectData.MoveSpeed.x - acc * Sonec.ObjectData.MoveAcceleration.x * Sonec.ObjectData.MoveTimer.CalcRange
+				Sonec.ObjectData.MoveSpeed.x = Sonec.ObjectData.MoveSpeed.x - acc * Sonec.ObjectData.MoveAcceleration.x * Sonec.LastMoveRange
 				if Sonec.GroundContactActive = TRUE and Sonec.ObjectData.MoveSpeed.x < 0
 					Sonec.ObjectData.MoveSpeed.x = 0
 				endif
@@ -2856,6 +2857,7 @@ endfunction
 // AutoSpeed is signed carrier momentum; actual carry uses position snapshots.
 function SonecMove(Sonec ref as TSonec,ChestList ref as TChestList,World ref as TWorld,Screen as TSize,Now as integer)
 	local OwnProposalX as float
+	local TimerDeltaMs as integer
 	
 	Sonec.CollisionSegmentStartTime = 0
 	Sonec.CollisionMoveStart = Sonec.ObjectData.Position
@@ -2864,7 +2866,10 @@ function SonecMove(Sonec ref as TSonec,ChestList ref as TChestList,World ref as 
 	Sonec.DebugCsvMoveStartY = Sonec.ObjectData.Position.y
 	OwnProposalX = Sonec.ObjectData.Position.x
 
-	if TimeGet(Sonec.ObjectData.MoveTimer,Now) > 0
+	TimerDeltaMs = TimeGetDelta(Sonec.ObjectData.MoveTimer,Now)
+	if TimerDeltaMs > 0
+		Sonec.LastMoveRange = TimerDeltaMs
+		if TimerLegacyMode = TRUE then Sonec.LastMoveRange = Sonec.ObjectData.MoveTimer.CalcRange
 		
 		SonecMoveVerticalSpeed(Sonec)
 		SonecMoveHorizontalSpeed(Sonec)
@@ -2898,7 +2903,7 @@ function SonecAnimate(Sonec ref as TSonec,ProtoSonec ref as TProtoSonec,Now as i
 	local FrameIncrement as integer
 	local LastFrame as integer
 
-	if TimeGet(Sonec.AnimationData.AnimTimer,Now) > 0
+	if TimeGetDelta(Sonec.AnimationData.AnimTimer,Now) > 0
 		if Sonec.State.Stand = TRUE and Sonec.State.Duck = FALSE and (Sonec.ObjectData.MoveSpeed.x <> 0 or Sonec.BalanceActive = TRUE)
 			if Sonec.AnimationData.RepeatAnimation = TRUE or Sonec.AnimationData.Finished = FALSE
 				FrameIncrement = 1

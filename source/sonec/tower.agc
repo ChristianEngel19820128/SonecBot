@@ -128,7 +128,7 @@ function TowerAdd(TowerList ref as TTowerList,ProtoTower ref as TProtoTower,Worl
 	
 	if TowerExists(TowerList,World) = FALSE
 		
-		if TimeGet(TowerList.CreateTimer,Now) > 0
+		if TimeGetDelta(TowerList.CreateTimer,Now) > 0
 			
 			TowerNew(Tower,ProtoTower,World,Now)
 			
@@ -252,13 +252,15 @@ function TowerMove(Tower ref as TTower,World ref as TWorld,Now as integer)
 			ElapsedMs = Now - Tower.ObjectData.MoveTimer.Stamp
 			if ElapsedMs > 0
 				MoveThisFrame = 1
-				r = ElapsedMs*0.001*Tower.ObjectData.MoveTimer.Range*Tower.ObjectData.MoveTimer.Multiplier
+				r = ElapsedMs
+				if TimerLegacyMode = TRUE then r = ElapsedMs*0.001*Tower.ObjectData.MoveTimer.Range*Tower.ObjectData.MoveTimer.Multiplier
 			endif
 		else
-			if TimeGet(Tower.ObjectData.MoveTimer,Now) > 0
+			ElapsedMs = TimeGetDelta(Tower.ObjectData.MoveTimer,Now)
+			if ElapsedMs > 0
 				MoveThisFrame = 1
-				ElapsedMs = Tower.ObjectData.MoveTimer.FullDifference
-				r = Tower.ObjectData.MoveTimer.CalcRange
+				r = ElapsedMs
+				if TimerLegacyMode = TRUE then r = Tower.ObjectData.MoveTimer.CalcRange
 			endif
 		endif
 		if MoveThisFrame = 1
