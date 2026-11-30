@@ -40,7 +40,7 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function GrenadeNew(Grenade ref as TGrenade,ProtoGrenade ref as TProtoGrenade,World ref as TWorld,Position as TPosition,Angle as float,Radius as float,ReferenceMuzzleHeight as float,Now as integer)
+function GrenadeNew(Grenade ref as TGrenade,ProtoGrenade ref as TProtoGrenade,World ref as TWorld,Position ref as TPosition,Angle as float,Radius as float,ReferenceMuzzleHeight as float,Now as integer)
 	
 	local Drop as float
 	
@@ -95,7 +95,7 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function GrenadeAdd(GrenadeList ref as TGrenadeList,ProtoGrenade ref as TProtoGrenade,World ref as TWorld,Position as TPosition,Angle as float,Radius as float,ReferenceMuzzleHeight as float,Now as integer,Depth ref as TWeaponDepth)
+function GrenadeAdd(GrenadeList ref as TGrenadeList,ProtoGrenade ref as TProtoGrenade,World ref as TWorld,Position ref as TPosition,Angle as float,Radius as float,ReferenceMuzzleHeight as float,Now as integer,Depth ref as TWeaponDepth)
 	
 	local Found as integer
 	local i as integer
@@ -154,12 +154,12 @@ endfunction
 //----------------------------------------------------------------------
 
 // Preserve the existing horizontal grenade AABB (image height on X).
-function GrenadeBoxEntry(Grenade ref as TGrenade,MinPos as TPosition,MaxPos as TPosition)
+function GrenadeBoxEntry(Grenade ref as TGrenade,MinPos ref as TPosition,MaxPos ref as TPosition)
     local Entry as float
     Entry = CollisionBoxSweepEntry(Grenade.PreviousPosition,Grenade.ObjectData.Position,MinPos,MaxPos,Grenade.ObjectData.Size.Height*0.5,Grenade.ObjectData.Size.Width*0.5)
 endfunction Entry
 
-function GrenadeCircleEntry(Grenade ref as TGrenade,Center as TPosition,Radius as float)
+function GrenadeCircleEntry(Grenade ref as TGrenade,Center ref as TPosition,Radius as float)
     local Entry as float
     Entry = CollisionCircleSweepEntry(Grenade.PreviousPosition,Grenade.ObjectData.Position,Center,Radius+Grenade.ObjectData.Radius)
 endfunction Entry
