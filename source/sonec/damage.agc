@@ -157,12 +157,17 @@ global DamageTraceSequence as integer
 global DamageTraceRound as integer
 global DamageTraceText as integer
 global DamageTestSummary as string
+// Capture synthetic damage without publishing to live HUD/CSV.
+global DamageDiagnosticCapture as integer
+global DamageDiagnosticHits as TDamageResult[-1]
 global DamageHitAvailable as integer
 global DamageDestructionAvailable as integer
 
 function DamageReset()
     local EmptyHit as TDamageResult
     local EmptyDestruction as TDamageDestruction
+    DamageDiagnosticCapture = FALSE
+    DamageDiagnosticHits.Length = -1
     DamageLastHit = EmptyHit
     DamageLastDestruction = EmptyDestruction
     DamageSourceSerial = 0
@@ -185,6 +190,10 @@ function DamageEffectiveHealthLoss(BeforeHP as integer,AfterHP as integer)
 endfunction Loss
 
 function DamagePublishHit(Result ref as TDamageResult)
+    if DamageDiagnosticCapture = TRUE
+        DamageDiagnosticHits.Insert(Result)
+        exitfunction
+    endif
     DamageLastHit = Result
     DamageHitAvailable = TRUE
     if DamageTraceEnabled = TRUE then DamageTraceHit(Result)

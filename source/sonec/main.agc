@@ -278,6 +278,9 @@ repeat
 	// 5 tower A/B, 6 platform A/B, 7 drone A/B, 8 Flak bullet HUD.
 	// 9 toggles Flarak/Flak collision proposals; 0 toggles B01 damage CSV.
 	if Game.IsLost = FALSE and GAME_DEBUG_ENABLED = 1
+        if FlameGateVisible = TRUE
+            if GetKeyPressed(KEY_L) = 1 then DiagnosticFlameGateToggle(Game)
+        else
         if Device$ = "windows" and TimerSeriesState = 0 and FlameSeriesState = 0
             if GetRawKeyPressed(120) = 1
                 if GetKeyState(KEY_SHIFT) = 1
@@ -305,6 +308,8 @@ repeat
             if TimerSeriesState > 0
                 if GetKeyPressed(KEY_T) = 1 then DiagnosticTimerSeriesToggle(Game,CurrentNow)
             else
+            if GetKeyPressed(KEY_L) = 1 and DiagnosticBaseLevel = 0 and DiagnosticStressLevel = 0 and DiagnosticGameplaySmokeMode = 0 then DiagnosticFlameGateToggle(Game)
+            if FlameGateVisible = FALSE
             if GetKeyPressed(KEY_F) = 1 then DiagnosticFlameSeriesToggle(Game,CurrentNow,FALSE)
             if GetKeyPressed(KEY_G) = 1 and FlameSeriesState = 0 then DiagnosticFlameSeriesToggle(Game,CurrentNow,TRUE)
             if GetKeyPressed(KEY_B) = 1 and FlameSeriesState = 0
@@ -334,6 +339,7 @@ repeat
             if GetKeyPressed(KEY_N) = 1 then DiagnosticBaseRenderToggle(Game,CurrentNow,2)
             if GetKeyPressed(KEY_C) = 1 then DiagnosticBaseRenderToggle(Game,CurrentNow,3)
             if GetKeyPressed(KEY_T) = 1 and FlameSeriesState = 0 then DiagnosticTimerSeriesToggle(Game,CurrentNow)
+            endif
             endif
             endif
         else
@@ -405,6 +411,7 @@ repeat
 		endif
         endif
 	endif
+    endif
 
     if DiagnosticStressLevel > 0 and Game.IsLost = FALSE and Game.IsPause = FALSE and CurrentNow >= Game.TouchdownUntilMs
         if DiagnosticStressReady = FALSE and DiagnosticStressFailed = FALSE then DiagnosticStressPrepare(Game,CurrentNow)
@@ -444,6 +451,9 @@ repeat
 			Game.IsLost = TRUE
 			Game.IsPause = FALSE
 		else
+            if FlameGateVisible = TRUE
+                DiagnosticFlameGateDraw()
+            else
             if TimerSeriesState >= 2
                 DiagnosticTimerSeriesDraw()
             else
@@ -493,13 +503,15 @@ repeat
 			endif
             endif
             endif
+            endif
 		endif
 	endif	
 
 	SetTextPosition(FPS,10,GetVirtualHeight()-GetTextTotalHeight(FPS)-10)
-	if TimerSeriesState < 2 and DiagnosticFlameResultVisible() = FALSE then Drawtext(FPS)
+	if FlameGateVisible = FALSE and TimerSeriesState < 2 and DiagnosticFlameResultVisible() = FALSE then Drawtext(FPS)
 
 	if Game.IsLost = TRUE
+        FlameGateVisible = FALSE
         if TimerSeriesState > 0 then DiagnosticTimerSeriesLeave()
         if FlameSeriesState > 0 then DiagnosticFlameSeriesLeave()
         if FlameStageSprites.Length >= 0 then FlameStageSpriteClear()

@@ -1990,6 +1990,16 @@ global DiagnosticFlameReadyChecks as integer
 global DiagnosticFlameAcceptedHits as integer
 global DiagnosticFlameCounting as integer
 global DiagnosticFlameError as string
+global FlameGateVisible as integer
+global FlameGatePreviousPause as integer
+global FlameGateChecks as integer
+global FlameGateFailures as integer
+global FlameGateSteps as integer
+global FlameGateRefHits as integer
+global FlameGateOptHits as integer
+global FlameGateNoHitSteps as integer
+global FlameGateNegativeHP as integer
+global FlameGateFirstFailure as string
 global FlameOptimizationCases as integer
 global FlameOptimizationFailures as integer
 global FlameSeriesState as integer
@@ -3036,6 +3046,288 @@ function DiagnosticFlameDenseTests()
     DiagnosticFlameOptimizationCheck(FlameDenseValid(List) = TRUE)
 endfunction
 
+
+// F5a: compare complete production Orb paths on identical ordered inputs.
+function DiagnosticFlameGateCheck(Condition as integer,Context as string)
+    FlameGateChecks = FlameGateChecks+1
+    if Condition = FALSE
+        FlameGateFailures = FlameGateFailures+1
+        if FlameGateFirstFailure = "" then FlameGateFirstFailure = Context
+    endif
+endfunction
+
+function DiagnosticFlameGateOriginEqual(A ref as TDamageOrigin,B ref as TDamageOrigin)
+    if A.OwnerKind <> B.OwnerKind or A.OwnerId <> B.OwnerId or A.SourceKind <> B.SourceKind or A.SourceId <> B.SourceId then exitfunction FALSE
+    if A.DamageType <> B.DamageType or A.ArmorPenetration <> B.ArmorPenetration then exitfunction FALSE
+endfunction TRUE
+
+function DiagnosticFlameGateEventEqual(A ref as TDamageResult,B ref as TDamageResult)
+    if DiagnosticFlameGateOriginEqual(A.Origin,B.Origin) = FALSE then exitfunction FALSE
+    if A.TargetKind <> B.TargetKind or A.TargetId <> B.TargetId then exitfunction FALSE
+    if A.RequestedDamage <> B.RequestedDamage or A.ShieldAbsorbed <> B.ShieldAbsorbed then exitfunction FALSE
+    if A.ArmorType <> B.ArmorType or A.BaseResistance <> B.BaseResistance or A.EffectiveResistance <> B.EffectiveResistance then exitfunction FALSE
+    if A.ResistancePrevented <> B.ResistancePrevented or A.HPDamage <> B.HPDamage then exitfunction FALSE
+    if A.HealthBefore <> B.HealthBefore or A.HealthAfter <> B.HealthAfter or A.EffectiveHealthLoss <> B.EffectiveHealthLoss then exitfunction FALSE
+endfunction TRUE
+
+function DiagnosticFlameGateHealthEqual(A ref as TOrbList,B ref as TOrbList)
+    local k as integer
+    if A.Orb.Length <> B.Orb.Length then exitfunction FALSE
+    for k = 0 to A.Orb.Length
+        if A.Orb[k].Health.State <> B.Orb[k].Health.State or A.Orb[k].Health.StateMax <> B.Orb[k].Health.StateMax then exitfunction FALSE
+        if A.Orb[k].FlameTargetId <> B.Orb[k].FlameTargetId or A.Orb[k].Enabled <> B.Orb[k].Enabled then exitfunction FALSE
+        if A.Orb[k].SpriteData.Color.Value <> B.Orb[k].SpriteData.Color.Value then exitfunction FALSE
+        if DiagnosticFlameGateOriginEqual(A.Orb[k].Health.PendingDamageOrigin,B.Orb[k].Health.PendingDamageOrigin) = FALSE then exitfunction FALSE
+    next k
+endfunction TRUE
+
+function DiagnosticFlameGateHistoryEqual(A ref as TFlameList,B ref as TFlameList)
+    local i as integer
+    local k as integer
+    if A.Flame.Length <> B.Flame.Length then exitfunction FALSE
+    for i = 0 to A.Flame.Length
+        if A.Flame[i].HitList.Length <> B.Flame[i].HitList.Length then exitfunction FALSE
+        for k = 0 to A.Flame[i].HitList.Length
+            if A.Flame[i].HitList[k].TargetId <> B.Flame[i].HitList[k].TargetId or A.Flame[i].HitList[k].NextHitMs <> B.Flame[i].HitList[k].NextHitMs then exitfunction FALSE
+        next k
+    next i
+endfunction TRUE
+
+function DiagnosticFlameGateSeed(Flames ref as TFlameList,Orbs ref as TOrbList)
+    local i as integer
+    local P as TFlame
+    local O as TOrb
+    local H as TFlameHit
+    Flames.Flame.Length = -1
+    Orbs.Orb.Length = -1
+    for i = 0 to 7
+        P.Enabled = TRUE
+        if i = 6 then P.Enabled = FALSE
+        P.BaseRadius = 3+i*0.25
+        P.Damage = 5+Mod(i,3)
+        P.DamageOrigin.OwnerKind = DAMAGE_OBJECT_SONEC
+        P.DamageOrigin.OwnerId = 0
+        P.DamageOrigin.SourceKind = DAMAGE_SOURCE_FLAME
+        P.DamageOrigin.SourceId = 100+i
+        P.DamageOrigin.DamageType = DamageDefaultType(DAMAGE_SOURCE_FLAME)
+        P.DamageOrigin.ArmorPenetration = Mod(i,3)*10
+        P.LifeCycleMax = FLAME_LIFE_MAX_STAGE
+        P.HitList.Length = -1
+        if i = 1 or i = 3
+            H.TargetId = 1
+            H.NextHitMs = 1100
+            P.HitList.Insert(H)
+        endif
+        Flames.Flame.Insert(P)
+    next i
+    for i = 0 to 5
+        O.Enabled = TRUE
+        if i = 4 then O.Enabled = FALSE
+        O.FlameTargetId = 1+i*256
+        O.ObjectData.Radius = 8+i
+        O.Health.State = 6+i
+        O.Health.StateMax = O.Health.State
+        ColorSet(O.SpriteData.Color,255,255,255,255)
+        Orbs.Orb.Insert(O)
+    next i
+endfunction
+
+// Scripted collision snapshots: no RNG, wall clock or live game mutations.
+function DiagnosticFlameGateSnapshot(Flames ref as TFlameList,Orbs ref as TOrbList,Scenario as integer,TickIndex as integer,PreviousMs as integer,NowMs as integer)
+    local i as integer
+    local Stage as integer
+    local A as TPosition
+    local B as TPosition
+    local X as float
+    local Y as float
+    local EmptyOrigin as TDamageOrigin
+    ProjectileBoxPose.Length = -1
+    ProjectileBoxStartMs = PreviousMs
+    ProjectileBoxEndMs = NowMs
+    for i = 0 to Orbs.Orb.Length
+        if TickIndex = 24 and i = 2
+            Orbs.Orb[i].FlameTargetId = 9001
+            Orbs.Orb[i].Health.State = 8
+            Orbs.Orb[i].Health.PendingDamageOrigin = EmptyOrigin
+        endif
+        X = i*22+Mod(TickIndex*3+i*7,17)-8
+        Y = Mod(i*13+TickIndex,19)-9
+        if i = 5 then Y = Y+400
+        A.x = X-Orbs.Orb[i].ObjectData.Radius
+        A.y = Y-Orbs.Orb[i].ObjectData.Radius
+        B.x = X+Orbs.Orb[i].ObjectData.Radius
+        B.y = Y+Orbs.Orb[i].ObjectData.Radius
+        if Orbs.Orb[i].Enabled = TRUE and i <> 3 then CollisionBoxPoseSave(DAMAGE_OBJECT_ORB,Orbs.Orb[i].FlameTargetId,0,A,B)
+        Orbs.Orb[i].ObjectData.Position.x = X+Mod(TickIndex+i,11)-5
+        Orbs.Orb[i].ObjectData.Position.y = Y+Mod(TickIndex*2+i,9)-4
+    next i
+    for i = 0 to Flames.Flame.Length
+        Stage = Mod(TickIndex*3+i*7,26)
+        Flames.Flame[i].LifeCycle = Stage
+        Flames.Flame[i].SpriteData.Scale = 0.15+0.85*sqrt(Stage)/sqrt(FLAME_LIFE_MAX_STAGE)
+        Flames.Flame[i].PreviousPosition.x = i*14+Mod(TickIndex*11+i*5,41)-20
+        Flames.Flame[i].PreviousPosition.y = Mod(TickIndex+i*3,23)-11
+        if Mod(TickIndex,8) = 7 then Flames.Flame[i].PreviousPosition.y = 800
+        Flames.Flame[i].Position.x = Flames.Flame[i].PreviousPosition.x+Mod(i*11+TickIndex*7,41)-20
+        Flames.Flame[i].Position.y = Flames.Flame[i].PreviousPosition.y+Mod(i*7+TickIndex*3,17)-8
+        Flames.Flame[i].SweepStartMs = PreviousMs
+        Flames.Flame[i].SweepEndMs = NowMs
+        if i = 5 then Flames.Flame[i].SweepStartMs = PreviousMs-15
+        if i = 7 then Flames.Flame[i].SweepStartMs = NowMs
+        if i = 0 and Mod(TickIndex,12) = 0
+            Flames.Flame[i].HitList.Length = -1
+            Flames.Flame[i].DamageOrigin.SourceId = 10000+Scenario*100+TickIndex
+        endif
+    next i
+endfunction
+
+function DiagnosticFlameGateRun()
+    local RefFlames as TFlameList
+    local OptFlames as TFlameList
+    local RefOrbs as TOrbList
+    local OptOrbs as TOrbList
+    local RefHits as TDamageResult[-1]
+    local SavedPoses as TProjectileBoxPose[-1]
+    local SavedLookup as integer[255]
+    local SavedStart as integer
+    local SavedEnd as integer
+    local SavedMode as integer
+    local SavedCounting as integer
+    local Scenario as integer
+    local ModeIndex as integer
+    local TickIndex as integer
+    local PreviousMs as integer
+    local NowMs as integer
+    local Dt as integer
+    local k as integer
+    local EqualEvents as integer
+    local Context as string
+
+    FlameGateChecks = 0
+    FlameGateFailures = 0
+    FlameGateSteps = 0
+    FlameGateRefHits = 0
+    FlameGateOptHits = 0
+    FlameGateNoHitSteps = 0
+    FlameGateNegativeHP = 0
+    FlameGateFirstFailure = ""
+    SavedMode = FlameOptimizationMode
+    SavedCounting = DiagnosticFlameCounting
+    SavedStart = ProjectileBoxStartMs
+    SavedEnd = ProjectileBoxEndMs
+    for k = 0 to ProjectileBoxPose.Length
+        SavedPoses.Insert(ProjectileBoxPose[k])
+    next k
+    for k = 0 to 255
+        SavedLookup[k] = ProjectileBoxLookup[k]
+    next k
+    DiagnosticFlameCounting = FALSE
+    FlameStageTableInit()
+    DamageDiagnosticCapture = TRUE
+    for ModeIndex = 1 to 2
+        for Scenario = 0 to 3
+            DiagnosticFlameGateSeed(RefFlames,RefOrbs)
+            DiagnosticFlameGateSeed(OptFlames,OptOrbs)
+            NowMs = 1000
+            for TickIndex = 0 to 47
+                PreviousMs = NowMs
+                Dt = 16
+                if Scenario = 1 then Dt = 33
+                if Scenario = 2 then Dt = Mod(TickIndex*37,81)
+                if Scenario = 3 then Dt = 100
+                NowMs = NowMs+Dt
+                Context = "mode "+Str(ModeIndex)+" scenario "+Str(Scenario)+" step "+Str(TickIndex)
+                FlameOptimizationMode = 0
+                DiagnosticFlameGateSnapshot(RefFlames,RefOrbs,Scenario,TickIndex,PreviousMs,NowMs)
+                DamageDiagnosticHits.Length = -1
+                FlameCollideOrbs(RefFlames,RefOrbs,NowMs)
+                RefHits.Length = -1
+                for k = 0 to DamageDiagnosticHits.Length
+                    RefHits.Insert(DamageDiagnosticHits[k])
+                next k
+                FlameGateRefHits = FlameGateRefHits+RefHits.Length+1
+                if RefHits.Length < 0 then FlameGateNoHitSteps = FlameGateNoHitSteps+1
+                FlameOptimizationMode = ModeIndex
+                DiagnosticFlameGateSnapshot(OptFlames,OptOrbs,Scenario,TickIndex,PreviousMs,NowMs)
+                DamageDiagnosticHits.Length = -1
+                FlameCollideOrbs(OptFlames,OptOrbs,NowMs)
+                FlameGateOptHits = FlameGateOptHits+DamageDiagnosticHits.Length+1
+                EqualEvents = TRUE
+                if RefHits.Length <> DamageDiagnosticHits.Length
+                    EqualEvents = FALSE
+                else
+                    for k = 0 to RefHits.Length
+                        if DiagnosticFlameGateEventEqual(RefHits[k],DamageDiagnosticHits[k]) = FALSE then EqualEvents = FALSE
+                    next k
+                endif
+                DiagnosticFlameGateCheck(EqualEvents,Context+" ordered damage events")
+                DiagnosticFlameGateCheck(DiagnosticFlameGateHealthEqual(RefOrbs,OptOrbs),Context+" HP/origin/flash")
+                DiagnosticFlameGateCheck(DiagnosticFlameGateHistoryEqual(RefFlames,OptFlames),Context+" cooldown histories")
+                for k = 0 to RefOrbs.Orb.Length
+                    if RefOrbs.Orb[k].Health.State < 0 then FlameGateNegativeHP = FlameGateNegativeHP+1
+                next k
+                FlameGateSteps = FlameGateSteps+1
+            next TickIndex
+        next Scenario
+    next ModeIndex
+    DiagnosticFlameGateCheck(FlameGateSteps = 384,"step count")
+    DiagnosticFlameGateCheck(FlameGateRefHits > 0,"hit coverage")
+    DiagnosticFlameGateCheck(FlameGateNoHitSteps > 0,"miss coverage")
+    DiagnosticFlameGateCheck(FlameGateNegativeHP > 0,"negative HP coverage")
+    DamageDiagnosticCapture = FALSE
+    DamageDiagnosticHits.Length = -1
+    ProjectileBoxPose.Length = -1
+    for k = 0 to SavedPoses.Length
+        ProjectileBoxPose.Insert(SavedPoses[k])
+    next k
+    for k = 0 to 255
+        ProjectileBoxLookup[k] = SavedLookup[k]
+    next k
+    ProjectileBoxStartMs = SavedStart
+    ProjectileBoxEndMs = SavedEnd
+    FlameOrbPoses.Length = -1
+    FlameOrbPoseCount = 0
+    FlameOptimizationMode = SavedMode
+    DiagnosticFlameCounting = SavedCounting
+endfunction
+
+function DiagnosticFlameGateToggle(Game ref as TGame)
+    if FlameGateVisible = TRUE
+        FlameGateVisible = FALSE
+        Game.IsPause = FlameGatePreviousPause
+        exitfunction
+    endif
+    FlameGatePreviousPause = Game.IsPause
+    Game.IsPause = TRUE
+    DiagnosticFlameGateRun()
+    FlameGateVisible = TRUE
+endfunction
+
+function DiagnosticFlameGateDraw()
+    local S as string
+    local Kind as integer
+    Kind = 1
+    S = "FLAME F5a | deterministic Orb damage | PASS"
+    if FlameGateFailures > 0 or FlameGateChecks <> 1156
+        Kind = 2
+        S = "FLAME F5a | deterministic Orb damage | FAILED"
+    endif
+    DiagnosticTimerSeriesCell(120,S,12,10,18,Kind)
+    S = "Checks "+Str(FlameGateChecks-FlameGateFailures)+"/"+Str(FlameGateChecks)+" | expected 1156"
+    DiagnosticTimerSeriesCell(121,S,12,43,15,Kind)
+    S = "Fixed input steps "+Str(FlameGateSteps)+"/384 | REF vs COLL and LUT"
+    DiagnosticTimerSeriesCell(122,S,12,75,13,0)
+    S = "Ordered damage events REF / OPT: "+Str(FlameGateRefHits)+" / "+Str(FlameGateOptHits)
+    DiagnosticTimerSeriesCell(0,S,12,106,13,0)
+    S = "No-hit steps "+Str(FlameGateNoHitSteps)+" | negative HP observations "+Str(FlameGateNegativeHP)
+    DiagnosticTimerSeriesCell(1,S,12,132,13,0)
+    DiagnosticTimerSeriesCell(2,"Every step: ordered events, HP, pending origin, flash, per-flame cooldown history",12,166,12,0)
+    DiagnosticTimerSeriesCell(3,"16ms / 33ms / irregular incl. zero / 100ms | moving targets, missing poses, recycled IDs",12,192,12,0)
+    DiagnosticTimerSeriesCell(4,"Same particle order. DENSE tie order and optimized gameplay remain separate checks.",12,218,12,0)
+    if FlameGateFirstFailure <> "" then DiagnosticTimerSeriesCell(5,FlameGateFirstFailure,12,250,13,2)
+    DiagnosticTimerSeriesCell(6,"L: return | Back: menu | Screenshot",12,290,13,1)
+endfunction
+
 function DiagnosticFlameSample(Game ref as TGame)
     local Active as integer
     Active = FlameCountAll(Game.FlameList)
@@ -3401,7 +3693,7 @@ function DiagnosticNumberBankDraw()
         SetTextPosition(DiagnosticNumberBankText,8,266)
         SetTextColor(DiagnosticNumberBankText,255,220,100,255)
     endif
-    LabelText = "M bank ON | 1/P profiler | 2 geom | 3 tests | 4/5/6 blasts | 7/8 CSV | 9/0/N/C render | B stress | V base | K smoke A/B | F Flame A/B | G dense A/B"
+    LabelText = "M bank ON | 1/P profiler | 2 geom | 3 tests | 4/5/6 blasts | 7/8 CSV | 9/0/N/C render | B stress | V base | K smoke A/B | F Flame A/B | G dense A/B | L Flame gate"
     if DiagnosticStressLevel > 0
         StatusText = "setup"
         if DiagnosticStressReady = TRUE then StatusText = "running"
