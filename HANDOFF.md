@@ -59,3 +59,20 @@ Entwicklerabnahme 30.11.2026 auf e345fd3: 9/9 bestätigt (AGK-Compile, Flammenop
 
 ### Flame F2–F5 experiment
 M + F from regular play: automatic V4 REF/COLL/LUT/SPR then V5 REF/COLL/LUT/SPR, 8 stages, 5+60s each (520s plus round setup). Final exclusive result screenshot; F abort/return. REF production unchanged. COLL cached orb target poses, per-flame radius and bounds, exact reference conservative gap, cooldown only after broadphase, single history lookup and scalar equivalent boolean timed circle sweep. LUT precomputes 26 scales/colors/radius factors; SPR creates 26 shared exact-stage sprites, keeps angle, position and draw order, fallback guarded and counted. Sprite bank only diagnostic, cleared at GameInit/leave/menu. 1114 new AGK checks, 81 timing checks; both sets must pass. No compile or browser measurement by assistant. Type flattening and dense array changes deferred to avoid index/order risk; use measured residual costs to decide. Do not promote before developer A/B/visual and B03/B03e validation.
+
+## Flame F2–F5 – Entwicklerabnahme 30.11.2026 (ab5020f)
+
+Entwickler meldet 10/10: AGK-Compile, regulärer Referenz-Spielbetrieb, Timing 81/81, Optimierung 1114/1114, Serie 8/8, SPR-Optik, 26 Sprites ohne Fallback, lesbare Tabelle, Rückkehr/ Menü, B03 28/28 und B03e 72/72. HTML5-Screenshot bestätigt DONE. Messbedingungen 50/s, 442ms, 12 stationäre Orbs, 60s pro Stufe.
+
+| Stufe | Sim avg/max ms | Orb avg/max ms | Life avg | Move avg | FDraw avg | Frame avg/max ms | N | Active avg | Births | Hits |
+|---|---|---|---|---|---|---|---:|---:|---:|---:|
+| V4 REF | 23.504/30 | 18.515/23 | 0.476 | 1.015 | 0.483 | 31.49/38 | 1905 | 23.2 | 3001 | 0 |
+| V4 COLL | 9.016/15 | 4.131/6 | 0.422 | 1.026 | 0.478 | 16.96/27 | 3538 | 22.7 | 3000 | 0 |
+| V4 LUT | 9.119/14 | 4.146/7 | 0.278 | 1.003 | 0.526 | 17.00/23 | 3530 | 22.5 | 3000 | 0 |
+| V4 SPR | 9.187/13 | 4.169/7 | 0.269 | 1.011 | 0.399 | 16.99/23 | 3531 | 22.6 | 3000 | 0 |
+| V5 REF | 26.171/41 | 21.253/34 | 0.435 | 0.989 | 0.464 | 34.13/50 | 1758 | 22.5 | 3001 | 47856 |
+| V5 COLL | 11.203/17 | 6.309/9 | 0.462 | 1.015 | 0.494 | 19.14/25 | 3135 | 22.8 | 3000 | 36838 |
+| V5 LUT | 11.344/19 | 6.348/12 | 0.313 | 1.002 | 0.464 | 19.28/28 | 3112 | 22.4 | 3000 | 38283 |
+| V5 SPR | 11.360/16 | 6.355/10 | 0.331 | 1.002 | 0.391 | 19.22/27 | 3122 | 22.5 | 3000 | 37956 |
+
+SPR V4 pairs/reject/sweep 958968/958968/0, 26 sprites, build 2ms, fallback 0. SPR V5 844608/666639/37957, 26 sprites, build 0ms, fallback 0. COLL is the dominant improvement; LUT and SPR reduce local costs but no additional overall sim improvement established. Full SPR vs REF sim -60.9% V4/-56.6% V5; artificial load, not average gameplay. V5 REF vs COLL accepted damage events -23.0%, SPR -20.7%; different update frequencies and birth batching confound comparison, cause not established. Previous fixed-time REF V5 on e345fd3 36455 hits also differs substantially. Synthetic geometry tests passed but are not full end-to-end damage equivalence. Before production enablement: compare full reference and optimized collision/hit-history/damage path against identical deterministic snapshots, fixed timestamp sequence, particle births and target identities; assert ordered damage events, HP, cooldown slots and state after each step; then test optimized normal gameplay. Keep reference available until accepted. No code changes or production promotion in this documentation commit. Dense/flat particle data remain deferred.
