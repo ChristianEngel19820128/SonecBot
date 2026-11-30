@@ -86,12 +86,9 @@ endfunction
 // Particles use the shared existing list/lifecycle, but not its add timer.
 function BomberJetfireDo(Bomber ref as TBomber,ProtoBomber ref as TProtoBomber,JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Now as integer)
     local Position as TPosition
-    local Jetfire as TJetfire
-    local i as integer
     local j as integer
     local Outlet as integer
     local Count as integer
-    local Found as integer
     local EngineX as float
     local OutletX as float
     local OutletY as float
@@ -119,26 +116,7 @@ function BomberJetfireDo(Bomber ref as TBomber,ProtoBomber ref as TProtoBomber,J
                 Position.x = Bomber.LastJetX+(OutletX-EngineX)+(EngineX-Bomber.LastJetX)*j/Count
                 // JetfireNew uses center positioning; nozzle offsets are sprite-center based.
                 Position.y = OutletY
-                JetfireNew(Jetfire,ProtoJetfire,World,Position,Now)
-                Jetfire.SpriteData.Angle = -90
-                Jetfire.SpriteData.Scale = BOMBER_JET_PARTICLE_SCALE
-
-                Found = FALSE
-                i = JetfireList.FirstFree
-                while Found = FALSE and i <= JetfireList.Jetfire.Length
-                    if JetfireList.Jetfire[i].Enabled = FALSE
-                        Found = TRUE
-                    else
-                        i = i+1
-                    endif
-                endwhile
-                if Found = FALSE
-                    JetfireList.Jetfire.Insert(Jetfire)
-                    JetfireList.FirstFree = JetfireList.Jetfire.Length
-                else
-                    JetfireList.Jetfire[i] = Jetfire
-                    JetfireList.FirstFree = i+1
-                endif
+                JetfireInsertParticleProfile(JetfireList,ProtoJetfire,World,Position,Now,-90,BOMBER_JET_PARTICLE_SCALE)
             next j
         next Outlet
 
