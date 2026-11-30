@@ -277,13 +277,13 @@ function JetBenchDraw(Game ref as TGame)
     endif
     if JetBenchState = 1
         JetBenchStep(Game,JetBenchRows[JetBenchCase])
-        S = "Jetfire J0 | case "+Str(JetBenchCase+1)+"/6 | virtual "+Str(JetBenchFrame*1.0/JetBenchRows[JetBenchCase].Rate,1)+"/65s | R abort"
+        S = "Jetfire J0 | case "+Str(JetBenchCase+1)+"/6 | virtual "+Str(JetBenchFrame*1.0/JetBenchRows[JetBenchCase].Rate,1)+"/65s | INSERT: stop"
         DiagnosticTimerSeriesCell(120,S,12,10,16,1,0)
         DiagnosticTimerSeriesCell(121,"Fixed input frames | 5s warmup + 60s sample | display rate unchanged",12,34,12,0,0)
         S = "Events "+Str(JetBenchRows[JetBenchCase].Events)+" | errors "+Str(JetBenchRows[JetBenchCase].Errors)
         DiagnosticTimerSeriesCell(122,S,12,52,12,0,0)
     else
-        DiagnosticTimerSeriesCell(120,"JETFIRE J0/J1 | checks "+Str(JetBenchChecks-JetBenchFailures)+"/"+Str(JetBenchChecks)+" | R return | BACK debug menu",12,8,16,1,0)
+        DiagnosticTimerSeriesCell(120,"JETFIRE J0/J1 | checks "+Str(JetBenchChecks-JetBenchFailures)+"/"+Str(JetBenchChecks)+" | INSERT / BACK: debug menu",12,8,16,1,0)
         if JetBenchError <> ""
             DiagnosticTimerSeriesCell(121,JetBenchError,12,32,14,2,0)
             exitfunction
