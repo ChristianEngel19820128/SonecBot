@@ -283,7 +283,7 @@ function JetBenchDraw(Game ref as TGame)
         S = "Events "+Str(JetBenchRows[JetBenchCase].Events)+" | errors "+Str(JetBenchRows[JetBenchCase].Errors)
         DiagnosticTimerSeriesCell(122,S,12,52,12,0,0)
     else
-        DiagnosticTimerSeriesCell(120,"JETFIRE J0/J1 | checks "+Str(JetBenchChecks-JetBenchFailures)+"/"+Str(JetBenchChecks)+" | R return",12,8,16,1,0)
+        DiagnosticTimerSeriesCell(120,"JETFIRE J0/J1 | checks "+Str(JetBenchChecks-JetBenchFailures)+"/"+Str(JetBenchChecks)+" | R return | BACK debug menu",12,8,16,1,0)
         if JetBenchError <> ""
             DiagnosticTimerSeriesCell(121,JetBenchError,12,32,14,2,0)
             exitfunction
