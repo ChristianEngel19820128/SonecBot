@@ -131,6 +131,7 @@ if GAME_DEBUG_ENABLED = 1 and Device$ = "windows" then DiagnosticCsvAllowed = TR
 #include "flarak.agc"
 #include "explosion.agc"
 #include "explosion_debug.agc"
+#include "jetfire_debug.agc"
 #include "world.agc"
 #include "gui.agc"
 #include "sound.agc"
@@ -278,7 +279,9 @@ repeat
 	// 5 tower A/B, 6 platform A/B, 7 drone A/B, 8 Flak bullet HUD.
 	// 9 toggles Flarak/Flak collision proposals; 0 toggles B01 damage CSV.
 	if Game.IsLost = FALSE and GAME_DEBUG_ENABLED = 1
-        if FlameGateVisible = TRUE
+        if JetBenchState > 0
+            if GetKeyPressed(KEY_R) = 1 then JetBenchToggle(Game)
+        elseif FlameGateVisible = TRUE
             if GetKeyPressed(KEY_L) = 1 then DiagnosticFlameGateToggle(Game)
         else
         if Device$ = "windows" and TimerSeriesState = 0 and FlameSeriesState = 0
@@ -310,6 +313,8 @@ repeat
             else
             if GetKeyPressed(KEY_L) = 1 and DiagnosticBaseLevel = 0 and DiagnosticStressLevel = 0 and DiagnosticGameplaySmokeMode = 0 then DiagnosticFlameGateToggle(Game)
             if FlameGateVisible = FALSE
+            if GetKeyPressed(KEY_R) = 1 and DiagnosticBaseLevel = 0 and DiagnosticStressLevel = 0 and DiagnosticGameplaySmokeMode = 0 then JetBenchToggle(Game)
+            if JetBenchState = 0
             if GetKeyPressed(KEY_F) = 1 then DiagnosticFlameSeriesToggle(Game,CurrentNow,FALSE)
             if GetKeyPressed(KEY_G) = 1 and FlameSeriesState = 0 then DiagnosticFlameSeriesToggle(Game,CurrentNow,TRUE)
             if GetKeyPressed(KEY_B) = 1 and FlameSeriesState = 0
@@ -339,6 +344,7 @@ repeat
             if GetKeyPressed(KEY_N) = 1 then DiagnosticBaseRenderToggle(Game,CurrentNow,2)
             if GetKeyPressed(KEY_C) = 1 then DiagnosticBaseRenderToggle(Game,CurrentNow,3)
             if GetKeyPressed(KEY_T) = 1 and FlameSeriesState = 0 then DiagnosticTimerSeriesToggle(Game,CurrentNow)
+            endif
             endif
             endif
             endif
@@ -451,6 +457,9 @@ repeat
 			Game.IsLost = TRUE
 			Game.IsPause = FALSE
 		else
+            if JetBenchState > 0
+                JetBenchDraw(Game)
+            else
             if FlameGateVisible = TRUE
                 DiagnosticFlameGateDraw()
             else
@@ -504,14 +513,16 @@ repeat
             endif
             endif
             endif
+            endif
 		endif
 	endif	
 
 	SetTextPosition(FPS,10,GetVirtualHeight()-GetTextTotalHeight(FPS)-10)
-	if FlameGateVisible = FALSE and TimerSeriesState < 2 and DiagnosticFlameResultVisible() = FALSE then Drawtext(FPS)
+	if JetBenchState = 0 and FlameGateVisible = FALSE and TimerSeriesState < 2 and DiagnosticFlameResultVisible() = FALSE then Drawtext(FPS)
 
 	if Game.IsLost = TRUE
         FlameGateVisible = FALSE
+        if JetBenchState > 0 then JetBenchLeave()
         if TimerSeriesState > 0 then DiagnosticTimerSeriesLeave()
         if FlameSeriesState > 0 then DiagnosticFlameSeriesLeave()
         if FlameStageSprites.Length >= 0 then FlameStageSpriteClear()
