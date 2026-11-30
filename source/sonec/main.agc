@@ -132,6 +132,7 @@ if GAME_DEBUG_ENABLED = 1 and Device$ = "windows" then DiagnosticCsvAllowed = TR
 #include "explosion.agc"
 #include "debug.agc"
 #include "jetfire_debug.agc"
+#include "debug_menu.agc"
 #include "world.agc"
 #include "gui.agc"
 #include "sound.agc"
@@ -274,11 +275,12 @@ repeat
 		MotionDebugClockReadGapMs = -1
 	endif
 	DiagnosticStressSwitched = FALSE
+    DebugMenuInput(Game,CurrentNow)
 	// Debug keys 1-8 work in Windows and HTML5 (click the browser canvas first).
 	// 1 Walker, 2 platforms, 3 K1d outlines, 4 pixel snap,
 	// 5 tower A/B, 6 platform A/B, 7 drone A/B, 8 Flak bullet HUD.
 	// 9 toggles Flarak/Flak collision proposals; 0 toggles B01 damage CSV.
-	if Game.IsLost = FALSE and GAME_DEBUG_ENABLED = 1
+	if Game.IsLost = FALSE and GAME_DEBUG_ENABLED = 1 and DebugMenuConsumed = FALSE
         if JetBenchState > 0
             if GetKeyPressed(KEY_R) = 1 then JetBenchToggle(Game)
         elseif FlameGateVisible = TRUE
@@ -419,6 +421,7 @@ repeat
 	endif
     endif
 
+    if DebugMenuConsumed = FALSE
     if DiagnosticStressLevel > 0 and Game.IsLost = FALSE and Game.IsPause = FALSE and CurrentNow >= Game.TouchdownUntilMs
         if DiagnosticStressReady = FALSE and DiagnosticStressFailed = FALSE then DiagnosticStressPrepare(Game,CurrentNow)
         if DiagnosticStressFailed = TRUE then Game.IsPause = TRUE
@@ -432,7 +435,12 @@ repeat
     endif
     if TimerSeriesState = 1 then DiagnosticTimerSeriesUpdate(Game,CurrentNow)
     if FlameSeriesState = 1 then DiagnosticFlameSeriesUpdate(Game,CurrentNow)
-    FramePerfBegin(Game.IsLost,Game.IsPause,CurrentNow,Game.TouchdownUntilMs)
+    endif
+    if DebugMenuConsumed = TRUE
+        FramePerfBegin(Game.IsLost,TRUE,CurrentNow,Game.TouchdownUntilMs)
+    else
+        FramePerfBegin(Game.IsLost,Game.IsPause,CurrentNow,Game.TouchdownUntilMs)
+    endif
 	if Game.IsLost = TRUE
         // Browsers require a user gesture before audio can begin.
         if Device$ <> "html5" or GetPointerPressed() = 1 or GetRawLastKey() > 0
@@ -452,6 +460,9 @@ repeat
 		endif
 		IntroDraw(Intro)
 	else
+        if DebugMenuVisible = TRUE
+            DebugMenuDraw()
+        elseif DebugMenuConsumed = FALSE
 		// Back works only while paused; Back takes priority over Start.
 		if Game.IsPause = TRUE and InputActionPressed(Keys,Game.JoystickIndex,ACTION_BACK) = 1
 			Game.IsLost = TRUE
@@ -515,12 +526,19 @@ repeat
             endif
             endif
 		endif
+        endif
 	endif	
 
 	SetTextPosition(FPS,10,GetVirtualHeight()-GetTextTotalHeight(FPS)-10)
-	if JetBenchState = 0 and FlameGateVisible = FALSE and TimerSeriesState < 2 and DiagnosticFlameResultVisible() = FALSE then Drawtext(FPS)
+	if DebugMenuConsumed = FALSE and JetBenchState = 0 and FlameGateVisible = FALSE and TimerSeriesState < 2 and DiagnosticFlameResultVisible() = FALSE then Drawtext(FPS)
 
+    if GAME_DEBUG_ENABLED = 1 and Game.IsLost = FALSE and DebugMenuConsumed = FALSE
+        if Game.IsPause = TRUE or JetBenchState > 0 or FlameGateVisible = TRUE or TimerSeriesState > 0 or FlameSeriesState > 0
+            DiagnosticTimerSeriesCell(125,"INSERT: Debug menu",700,432,12,1)
+        endif
+    endif
 	if Game.IsLost = TRUE
+        DebugMenuVisible = FALSE
         FlameGateVisible = FALSE
         if JetBenchState > 0 then JetBenchLeave()
         if TimerSeriesState > 0 then DiagnosticTimerSeriesLeave()
