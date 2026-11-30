@@ -279,151 +279,6 @@ repeat
     if GAME_DEBUG_ENABLED = 1 and Game.IsLost = FALSE and DebugMenuConsumed = FALSE and DebugMenuResultActive() = TRUE
         if GetKeyPressed(KEY_BACK) = 1 or InputActionPressed(Keys,Game.JoystickIndex,ACTION_BACK) = 1 then DebugMenuResultBack(Game)
     endif
-	// Debug keys 1-8 work in Windows and HTML5 (click the browser canvas first).
-	// 1 Walker, 2 platforms, 3 K1d outlines, 4 pixel snap,
-	// 5 tower A/B, 6 platform A/B, 7 drone A/B, 8 Flak bullet HUD.
-	// 9 toggles Flarak/Flak collision proposals; 0 toggles B01 damage CSV.
-	if Game.IsLost = FALSE and GAME_DEBUG_ENABLED = 1 and DebugMenuConsumed = FALSE
-        if JetBenchState > 0
-            if GetKeyPressed(KEY_R) = 1 then JetBenchToggle(Game)
-        elseif FlameGateVisible = TRUE
-            if GetKeyPressed(KEY_L) = 1 then DiagnosticFlameGateToggle(Game)
-        else
-        if Device$ = "windows" and TimerSeriesState = 0 and FlameSeriesState = 0
-            if GetRawKeyPressed(120) = 1
-                if GetKeyState(KEY_SHIFT) = 1
-                    DiagnosticLegacyCsvToggle()
-                else
-                    ExplosionDebugStartSelfTests()
-                endif
-            endif
-            if GetRawKeyPressed(121) = 1
-                if GetKeyState(KEY_SHIFT) = 1
-                    DiagnosticExplosionCsvToggle()
-                else
-                    ExplosionDebugVisible = 1-ExplosionDebugVisible
-                endif
-            endif
-        endif
-        // Plain P is an immediate profiler shortcut. M selects the
-        // alternate number bank without relying on modifier keycodes.
-        if GetKeyPressed(KEY_P) = 1 and DiagnosticBaseLevel = 0 and TimerSeriesState = 0 then FramePerfToggle()
-        if GetKeyPressed(KEY_M) = 1 and TimerSeriesState = 0 and DiagnosticBaseLevel < 4 then DiagnosticNumberBank = 1-DiagnosticNumberBank
-        if DiagnosticNumberBank = TRUE
-            if FlameSeriesState > 0
-                if GetKeyPressed(KEY_F) = 1 or GetKeyPressed(KEY_G) = 1 then DiagnosticFlameSeriesToggle(Game,CurrentNow,FlameSeriesMulti)
-            else
-            if TimerSeriesState > 0
-                if GetKeyPressed(KEY_T) = 1 then DiagnosticTimerSeriesToggle(Game,CurrentNow)
-            else
-            if GetKeyPressed(KEY_L) = 1 and DiagnosticBaseLevel = 0 and DiagnosticStressLevel = 0 and DiagnosticGameplaySmokeMode = 0 then DiagnosticFlameGateToggle(Game)
-            if FlameGateVisible = FALSE
-            if GetKeyPressed(KEY_R) = 1 and DiagnosticBaseLevel = 0 and DiagnosticStressLevel = 0 and DiagnosticGameplaySmokeMode = 0 then JetBenchToggle(Game)
-            if JetBenchState = 0
-            if GetKeyPressed(KEY_F) = 1 then DiagnosticFlameSeriesToggle(Game,CurrentNow,FALSE)
-            if GetKeyPressed(KEY_G) = 1 and FlameSeriesState = 0 then DiagnosticFlameSeriesToggle(Game,CurrentNow,TRUE)
-            if GetKeyPressed(KEY_B) = 1 and FlameSeriesState = 0
-                if DiagnosticBaseLevel > 0 then DiagnosticBaseLeave()
-                DiagnosticStressCycle(Game,CurrentNow)
-            endif
-            if GetKeyPressed(KEY_V) = 1 and FlameSeriesState = 0 then DiagnosticBaseCycle(Game,CurrentNow)
-            if GetKeyPressed(KEY_H) = 1 then DiagnosticBaseCloudChurnToggle(Game,CurrentNow)
-            if GetKeyPressed(KEY_K) = 1
-                if DiagnosticBaseLevel = 3
-                    DiagnosticBaseSmokeCycle(Game,CurrentNow)
-                else
-                    if DiagnosticBaseLevel = 2
-                        DiagnosticBaseCloudBoundsCycle(Game,CurrentNow)
-                    else
-                        if DiagnosticBaseLevel = 0 and DiagnosticStressLevel = 0 then DiagnosticGameplaySmokeCycle(Game,CurrentNow)
-                    endif
-                endif
-            endif
-            if GetKeyPressed(KEY_1) = 1 and DiagnosticBaseLevel = 0 then FramePerfToggle()
-            if GetKeyPressed(KEY_2) = 1 then ExplosionDebugVisible = 1-ExplosionDebugVisible
-            if GetKeyPressed(KEY_3) = 1 and FlameSeriesState = 0 then ExplosionDebugStartSelfTests()
-            if GetKeyPressed(KEY_7) = 1 and FlameSeriesState = 0 then DiagnosticLegacyCsvToggle()
-            if GetKeyPressed(KEY_8) = 1 and FlameSeriesState = 0 then DiagnosticExplosionCsvToggle()
-            if GetKeyPressed(KEY_9) = 1 then DiagnosticBaseRenderToggle(Game,CurrentNow,0)
-            if GetKeyPressed(KEY_0) = 1 then DiagnosticBaseRenderToggle(Game,CurrentNow,1)
-            if GetKeyPressed(KEY_N) = 1 then DiagnosticBaseRenderToggle(Game,CurrentNow,2)
-            if GetKeyPressed(KEY_C) = 1 then DiagnosticBaseRenderToggle(Game,CurrentNow,3)
-            if GetKeyPressed(KEY_T) = 1 and FlameSeriesState = 0 then DiagnosticTimerSeriesToggle(Game,CurrentNow)
-            endif
-            endif
-            endif
-            endif
-        else
-		if GetKeyPressed(KEY_0) = 1 then DamageTraceToggle()
-		if GetKeyPressed(KEY_9) = 1
-			if FlarakCollisionDebugVisible = 0
-				FlarakCollisionDebugVisible = 1
-			else
-				FlarakCollisionDebugVisible = 0
-			endif
-		endif
-		if GetKeyPressed(KEY_8) = 1
-			if FlarakDebugVisible = 0
-				FlarakDebugVisible = 1
-			else
-				FlarakDebugVisible = 0
-			endif
-		endif
-		if GetKeyPressed(KEY_7) = 1
-			if DroneMotionUseGate = 0
-				DroneMotionUseGate = 1
-			else
-				DroneMotionUseGate = 0
-			endif
-		endif
-		if GetKeyPressed(KEY_1) = 1
-			WalkerDebugToggle()
-			PlateDebugEnabled = 0
-			MotionRenderSnapEnabled = 0
-			TowerMotionEveryFrameEnabled = 1
-			PlateMotionEveryFrameEnabled = 0
-		endif
-		if GetKeyPressed(KEY_3) = 1
-			if SonecCollisionDebugVisible = 0
-				SonecCollisionDebugVisible = 1
-			else
-				SonecCollisionDebugVisible = 0
-			endif
-		endif
-		if GetKeyPressed(KEY_2) = 1
-			PlateDebugToggle()
-			WalkerDebugEnabled = 0
-			if PlateDebugEnabled = 0
-				MotionRenderSnapEnabled = 0
-				TowerMotionEveryFrameEnabled = 1
-				PlateMotionEveryFrameEnabled = 0
-			endif
-		endif
-		if GetKeyPressed(KEY_4) = 1 and PlateDebugEnabled = 1
-			if MotionRenderSnapEnabled = 0
-				MotionRenderSnapEnabled = 1
-			else
-				MotionRenderSnapEnabled = 0
-			endif
-		endif
-		if GetKeyPressed(KEY_5) = 1 and PlateDebugEnabled = 1
-			if TowerMotionEveryFrameEnabled = 0
-				TowerMotionEveryFrameEnabled = 1
-			else
-				TowerMotionEveryFrameEnabled = 0
-			endif
-		endif
-		if GetKeyPressed(KEY_6) = 1 and PlateDebugEnabled = 1
-			if PlateMotionEveryFrameEnabled = 0
-				PlateMotionEveryFrameEnabled = 1
-			else
-				PlateMotionEveryFrameEnabled = 0
-			endif
-		endif
-        endif
-	endif
-    endif
-
     if DebugMenuConsumed = FALSE
     if DiagnosticStressLevel > 0 and Game.IsLost = FALSE and Game.IsPause = FALSE and CurrentNow >= Game.TouchdownUntilMs
         if DiagnosticStressReady = FALSE and DiagnosticStressFailed = FALSE then DiagnosticStressPrepare(Game,CurrentNow)
@@ -517,7 +372,7 @@ repeat
                 FramePerfDraw(Now)
                 SimPerfDraw(Now)
                 DetailPerfDraw(Now)
-                DiagnosticNumberBankDraw()
+                DiagnosticFixtureDraw()
             endif
 			if Game.IsPause = TRUE
 				Drawtext(Pause)
@@ -537,6 +392,9 @@ repeat
         endif
 	endif	
 
+    if GAME_DEBUG_ENABLED = 1 and Game.IsLost = FALSE and DebugMenuConsumed = FALSE and DebugExplosionPending > 0
+        DebugMenuExplosionHint(Game)
+    endif
 	SetTextPosition(FPS,10,GetVirtualHeight()-GetTextTotalHeight(FPS)-10)
 	if DebugMenuConsumed = FALSE and JetBenchState = 0 and FlameGateVisible = FALSE and TimerSeriesState < 2 and DiagnosticFlameResultVisible() = FALSE then Drawtext(FPS)
 
@@ -552,6 +410,7 @@ repeat
         endif
     endif
 	if Game.IsLost = TRUE
+        DebugExplosionPending = 0
         DebugMenuVisible = FALSE
         FlameGateVisible = FALSE
         if JetBenchState > 0 then JetBenchLeave()
