@@ -271,7 +271,7 @@ function CollisionPositionAtTime(A ref as TPosition,B ref as TPosition,StartMs a
 endfunction P
 
 // Circle contacts distinguish projectile center, target center, surface.
-function CollisionResolveCircleContact(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1 as integer,B0 as TPosition,B1 as TPosition,BT0 as integer,BT1 as integer,TargetRadius as float,Entry as float,Contact ref as TProjectileContact)
+function CollisionResolveCircleContact(A0 ref as TPosition,A1 ref as TPosition,AT0 as integer,AT1 as integer,B0 ref as TPosition,B1 ref as TPosition,BT0 as integer,BT1 as integer,TargetRadius as float,Entry as float,Contact ref as TProjectileContact)
     local DX as float
     local DY as float
     local D as float
@@ -357,7 +357,7 @@ function CollisionFlarakPoseFind(Id as integer)
     next k
 endfunction -1
 
-function CollisionBoxPoseSave(Kind as integer,Id as integer,Zone as integer,A as TPosition,B as TPosition)
+function CollisionBoxPoseSave(Kind as integer,Id as integer,Zone as integer,A ref as TPosition,B ref as TPosition)
     local P as TProjectileBoxPose
     local Bucket as integer
     P.Kind = Kind
@@ -416,7 +416,7 @@ function CollisionCaptureBoxes(Game ref as TGame,Now as integer)
 endfunction
 
 // Each moving AABB face is linear; intersect the four linear inequalities.
-function CollisionMovingBoxEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1 as integer,A as TPosition,B as TPosition,HW as float,HH as float,Kind as integer,Id as integer,Zone as integer,Contact ref as TProjectileContact)
+function CollisionMovingBoxEntry(A0 ref as TPosition,A1 ref as TPosition,AT0 as integer,AT1 as integer,A ref as TPosition,B ref as TPosition,HW as float,HH as float,Kind as integer,Id as integer,Zone as integer,Contact ref as TProjectileContact)
     local k as integer
     local Slot as integer
     local T0 as float
@@ -512,7 +512,7 @@ function CollisionMovingBoxEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,
     if Contact.ContactPosition.y > H0.y then Contact.ContactPosition.y = H0.y
 endfunction Entry
 
-function CollisionBulletBoxEntry(Bullet ref as TBullet,A as TPosition,B as TPosition,Kind as integer,Id as integer,Zone as integer)
+function CollisionBulletBoxEntry(Bullet ref as TBullet,A ref as TPosition,B ref as TPosition,Kind as integer,Id as integer,Zone as integer)
     local Contact as TProjectileContact
     local Entry as float
     local StartMs as integer
@@ -521,7 +521,7 @@ function CollisionBulletBoxEntry(Bullet ref as TBullet,A as TPosition,B as TPosi
     Entry = CollisionMovingBoxEntry(Bullet.PreviousPosition,Bullet.ObjectData.Position,StartMs,Bullet.SonecSweepEndMs,A,B,Bullet.ObjectData.Radius,Bullet.ObjectData.Radius,Kind,Id,Zone,Contact)
 endfunction Entry
 
-function CollisionGrenadeBoxEntry(Grenade ref as TGrenade,A as TPosition,B as TPosition,Kind as integer,Id as integer,Zone as integer,Contact ref as TProjectileContact)
+function CollisionGrenadeBoxEntry(Grenade ref as TGrenade,A ref as TPosition,B ref as TPosition,Kind as integer,Id as integer,Zone as integer,Contact ref as TProjectileContact)
     local Entry as float
     Entry = CollisionMovingBoxEntry(Grenade.PreviousPosition,Grenade.ObjectData.Position,Grenade.SweepStartMs,Grenade.SweepEndMs,A,B,Grenade.ObjectData.Size.Height*0.5,Grenade.ObjectData.Size.Width*0.5,Kind,Id,Zone,Contact)
 endfunction Entry
@@ -529,7 +529,7 @@ endfunction Entry
 
 // Shared moving composite footprint. Preserve the MG center-point rule and
 // the grenade's existing rectangular footprint / 2px target sample grid.
-function CollisionFlarakEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1 as integer,HW as float,HH as float,F ref as TFlarak,World ref as TWorld,Contact ref as TProjectileContact,Circle as integer)
+function CollisionFlarakEntry(A0 ref as TPosition,A1 ref as TPosition,AT0 as integer,AT1 as integer,HW as float,HH as float,F ref as TFlarak,World ref as TWorld,Contact ref as TProjectileContact,Circle as integer)
     local Old as TFlarak
     local Pose as TFlarak
     local G as TFlarakPointGeometry
@@ -667,7 +667,7 @@ endfunction -1.0
 // Flame circles keep their rounded corners, unlike the MG expanded AABB.
 // Split the relative path at the four moving faces. In each interval the
 // closest-point displacement is linear and its squared length quadratic.
-function CollisionFlameBoxHits(Flame ref as TFlame,A as TPosition,B as TPosition,Kind as integer,Id as integer,Zone as integer,Square as integer)
+function CollisionFlameBoxHits(Flame ref as TFlame,A ref as TPosition,B ref as TPosition,Kind as integer,Id as integer,Zone as integer,Square as integer)
     local Contact as TProjectileContact
     local Entry as float
     local R as float
