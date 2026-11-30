@@ -423,9 +423,6 @@ endfunction
 function FlarakRocketResolve(Rocket ref as TFlarakTestRocket,Game ref as TGame,JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,NowMs as integer)
     local ImpactPosition as TPosition
     local JetPosition as TPosition
-    local Jetfire as TJetfire
-    local JetIndex as integer
-    local JetFound as integer
     local JetOutlet as integer
     local JetBackDistance as float
     if Rocket.Active = FALSE then exitfunction
@@ -435,25 +432,7 @@ function FlarakRocketResolve(Rocket ref as TFlarakTestRocket,Game ref as TGame,J
             JetBackDistance = FLARAK_TEST_JET_TAIL_DISTANCE+JetOutlet*FLARAK_TEST_JET_BACK_SPACING
             JetPosition.x = Rocket.PosX-Sin(Rocket.Angle)*JetBackDistance
             JetPosition.y = Rocket.PosY+Cos(Rocket.Angle)*JetBackDistance
-            JetfireNew(Jetfire,ProtoJetfire,World,JetPosition,NowMs)
-            Jetfire.SpriteData.Angle = Rocket.Angle
-            Jetfire.SpriteData.Scale = FLARAK_TEST_JET_SCALE
-            JetFound = FALSE
-            JetIndex = JetfireList.FirstFree
-            while JetFound = FALSE and JetIndex <= JetfireList.Jetfire.Length
-                if JetfireList.Jetfire[JetIndex].Enabled = FALSE
-                    JetFound = TRUE
-                else
-                    JetIndex = JetIndex+1
-                endif
-            endwhile
-            if JetFound = FALSE
-                JetfireList.Jetfire.Insert(Jetfire)
-                JetfireList.FirstFree = JetfireList.Jetfire.Length
-            else
-                JetfireList.Jetfire[JetIndex] = Jetfire
-                JetfireList.FirstFree = JetIndex+1
-            endif
+            JetfireInsertParticleProfile(JetfireList,ProtoJetfire,World,JetPosition,NowMs,Rocket.Angle,FLARAK_TEST_JET_SCALE)
         next JetOutlet
         Rocket.NextJetMs = NowMs+FLARAK_TEST_JET_INTERVAL_MS
     endif
