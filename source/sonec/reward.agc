@@ -9,7 +9,7 @@
 #constant REWARD_OBJECT_FLARAK 8
 
 // Preserve existing mine drops: random(0,4) inclusive => 1..5 energy items.
-function RewardDrop(Game ref as TGame,ObjectType as integer,Origin as TPosition,Now as integer)
+function RewardDrop(Game ref as TGame,ObjectType as integer,Origin ref as TPosition,Now as integer)
     local k as integer
     local EnergieType as integer
     local Position as TPosition
