@@ -89,8 +89,16 @@ if (!$cli && !in_array($_SERVER['REMOTE_ADDR']??'', ['127.0.0.1','::1','::ffff:1
     http_response_code(403); exit('Local access only.');
 }
 try {
-    $root=realpath(__DIR__.'/../source/sonec');
-    if ($root===false) throw new RuntimeException('Repository layout missing: ../source/sonec');
+    // Prefer the checked-in tools/ layout, then a PHP copy in the repository root.
+    $root=false;
+    foreach ([__DIR__.'/../source/sonec', __DIR__.'/source/sonec'] as $candidate) {
+        $resolved=realpath($candidate);
+        if ($resolved!==false && is_file($resolved.'/main.agc')) {
+            $root=$resolved;
+            break;
+        }
+    }
+    if ($root===false) throw new RuntimeException('AGK entry not found: ../source/sonec/main.agc or source/sonec/main.agc');
     $files=[]; $visited=[];
     refVisit($root.'/main.agc',$root,$files,$visited);
     $report=refScan($files);
