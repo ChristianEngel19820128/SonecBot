@@ -36,4 +36,6 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 - [x] F5b developer acceptance 11/11 on fde930e (see HANDOFF).
 - [x] F5c: single dense Flame production path, redundant flags and static sprite/lifecycle/acceleration fields removed. M+L 1156 fixed-input checks, M+F (G alias) 2/2 production V4/V5; B03/B03e and normal play verify. F6 separate. Developer acceptance 10/10 after compile fix; see HANDOFF.
 
-- [ ] F6: 338ms, analytic accelerating forward travel .65–1.15px/ms, separate constant inherited velocity, 0.80 collision radius, removed per-flame movement timer. M+L 1156, M+F 2/2, timing 81, optimization 1169, gameplay/visual/balance and B03/B03e acceptance. See HANDOFF. Compile pending.
+- [x] F6: 338ms, analytic accelerating forward travel .65–1.15px/ms, separate constant inherited velocity, 0.80 collision radius, removed per-flame movement timer. M+L 1156, M+F 2/2, timing 81, optimization 1169, gameplay/visual/balance and B03/B03e acceptance. Developer 13/13 on de8f4ad, see HANDOFF.
+
+- [ ] F7: shared Flame emitter API, per-emitter deadlines, explicit source/owner and faction/target policy; multi-emitter load and damage checks, no enemy/environment gameplay activation before agreed rules. Jetfire follows.
