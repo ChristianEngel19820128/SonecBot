@@ -36,7 +36,7 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function FlashNew(Flash ref as TFlash,ProtoFlash ref as TProtoFlash,World ref as TWorld,FlashType as integer,FlashCycleMax as integer,Position as TPosition,Angle as float,Radius as float,Now)
+function FlashNew(Flash ref as TFlash,ProtoFlash ref as TProtoFlash,World ref as TWorld,FlashType as integer,FlashCycleMax as integer,Position ref as TPosition,Angle as float,Radius as float,Now)
 
 	Flash.Enabled = TRUE
 	// Pool entries may be reused; only Walker shots claim a Walker index.
@@ -92,7 +92,7 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function FlashAdd(FlashList ref as TFlashList,ProtoFlash ref as TProtoFlash,World ref as TWorld,FlashType as integer,FlashCycleMax as integer,Position as TPosition,Angle as float,Radius as float,Now as integer)
+function FlashAdd(FlashList ref as TFlashList,ProtoFlash ref as TProtoFlash,World ref as TWorld,FlashType as integer,FlashCycleMax as integer,Position ref as TPosition,Angle as float,Radius as float,Now as integer)
 	
 	local Value as integer
 	local Found as integer
@@ -143,7 +143,7 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function FlashRefresh(FlashList ref as TFlashList,World ref as TWorld,FlashIndex as integer,Position as TPosition,Angle as float)
+function FlashRefresh(FlashList ref as TFlashList,World ref as TWorld,FlashIndex as integer,Position ref as TPosition,Angle as float)
 	
 	if FlashIndex >= 0 and FlashIndex <= FlashList.Flash.Length
 		// Sonec calls FlashRefresh; do not redirect a Walker-owned pooled flash.
