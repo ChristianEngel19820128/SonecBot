@@ -365,7 +365,13 @@ function DebugMenuDraw()
     if DebugMenuPage = 3 then S = "Self tests"
     if DebugMenuPage = 4 then S = "Gameplay diagnostics"
     if DebugMenuPage = 5 then S = "Data / logging | Windows only"
-    if DebugMenuPage = 6 then S = "Exclusive test active | stopping a series may start a new round"
+    if DebugMenuPage = 6
+        S = "Exclusive test active"
+        if JetBenchState > 0 then S = "Jetfire reference series"
+        if FlameGateVisible = TRUE then S = "Flame deterministic damage gate"
+        if TimerSeriesState > 0 then S = "Timer A/B series | stop starts a new round"
+        if FlameSeriesState > 0 then S = "Flame series | stop starts a new round"
+    endif
     DiagnosticTimerSeriesCell(122,S,16,69,15,1)
     SavedRow = DebugMenuRow
     Count = DebugMenuCount()
