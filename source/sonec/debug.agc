@@ -2416,9 +2416,10 @@ function DiagnosticTimerSeriesUpdate(Game ref as TGame,Now as integer)
     DiagnosticTimerSeriesConfigure(Game,Now)
 endfunction
 
-function DiagnosticTimerSeriesCell(Index as integer,Value as string,X as float,Y as float,FontSize as float,Kind as integer)
+function DiagnosticTimerSeriesCell(Index as integer,Value as string,X as float,Y as float,FontSize as float,Kind as integer,Alignment as integer)
     if TimerSeriesText[Index] = 0 then TimerSeriesText[Index] = CreateText("")
     SetTextString(TimerSeriesText[Index],Value)
+    SetTextAlignment(TimerSeriesText[Index],Alignment)
     SetTextPosition(TimerSeriesText[Index],X,Y)
     SetTextSize(TimerSeriesText[Index],FontSize)
     SetTextColor(TimerSeriesText[Index],235,240,245,255)
@@ -2439,49 +2440,49 @@ function DiagnosticTimerSeriesDraw()
     S = "TIMER BENCHMARK | "+GetDeviceBaseName()+" | "+Str(TimerSeriesCompleted)+"/12"
     if TimerSeriesState = 2 then S = S+" | DONE"
     if TimerSeriesState = 3 then S = S+" | FAILED "+DiagnosticTimerSeriesStageName(TimerSeriesIndex)
-    DiagnosticTimerSeriesCell(120,S,12,10,18,1)
+    DiagnosticTimerSeriesCell(120,S,12,10,18,1,0)
     S = "Self-tests "+Str(TimerSelfTestCases-TimerSelfTestFailures)+"/"+Str(TimerSelfTestCases)+" | max old float error "+Str(TimerSelfTestMaxError,6)+" ms"
-    DiagnosticTimerSeriesCell(121,S,12,34,12,0)
-    DiagnosticTimerSeriesCell(0,"Fixture",12,58,12,1)
-    DiagnosticTimerSeriesCell(1,"Sim avg/max",100,58,12,1)
-    DiagnosticTimerSeriesCell(2,"Draw avg/max",226,58,12,1)
-    DiagnosticTimerSeriesCell(3,"Frame avg/max",355,58,12,1)
-    DiagnosticTimerSeriesCell(4,"N",488,58,12,1)
-    DiagnosticTimerSeriesCell(5,">34/50",550,58,12,1)
-    DiagnosticTimerSeriesCell(6,"Focus avg/max",624,58,12,1)
-    DiagnosticTimerSeriesCell(7,"Sim gain %",752,58,12,1)
-    DiagnosticTimerSeriesCell(8,"Load",835,58,11,1)
+    DiagnosticTimerSeriesCell(121,S,12,34,12,0,0)
+    DiagnosticTimerSeriesCell(0,"Fixture",12,58,12,1,0)
+    DiagnosticTimerSeriesCell(1,"Sim avg/max",100,58,12,1,0)
+    DiagnosticTimerSeriesCell(2,"Draw avg/max",226,58,12,1,0)
+    DiagnosticTimerSeriesCell(3,"Frame avg/max",355,58,12,1,0)
+    DiagnosticTimerSeriesCell(4,"N",488,58,12,1,0)
+    DiagnosticTimerSeriesCell(5,">34/50",550,58,12,1,0)
+    DiagnosticTimerSeriesCell(6,"Focus avg/max",624,58,12,1,0)
+    DiagnosticTimerSeriesCell(7,"Sim gain %",752,58,12,1,0)
+    DiagnosticTimerSeriesCell(8,"Load",835,58,11,1,0)
     for i = 0 to TimerSeriesCompleted-1
         Row = (i+1)*9
         Y = 78+i*24
         Kind = 0
         if Mod(i,2) = 1 then Kind = 1
-        DiagnosticTimerSeriesCell(Row,DiagnosticTimerSeriesStageName(i),12,Y,12,Kind)
+        DiagnosticTimerSeriesCell(Row,DiagnosticTimerSeriesStageName(i),12,Y,12,Kind,0)
         S = Str(TimerSeriesResult[i].SimMs,3)+"/"+Str(TimerSeriesResult[i].SimMax)
-        DiagnosticTimerSeriesCell(Row+1,S,100,Y,12,Kind)
+        DiagnosticTimerSeriesCell(Row+1,S,100,Y,12,Kind,0)
         S = Str(TimerSeriesResult[i].DrawMs,3)+"/"+Str(TimerSeriesResult[i].DrawMax)
-        DiagnosticTimerSeriesCell(Row+2,S,226,Y,12,Kind)
+        DiagnosticTimerSeriesCell(Row+2,S,226,Y,12,Kind,0)
         S = Str(TimerSeriesResult[i].FrameMs,2)+"/"+Str(TimerSeriesResult[i].FrameMax)
-        DiagnosticTimerSeriesCell(Row+3,S,355,Y,12,Kind)
-        DiagnosticTimerSeriesCell(Row+4,Str(TimerSeriesResult[i].Frames),488,Y,12,Kind)
+        DiagnosticTimerSeriesCell(Row+3,S,355,Y,12,Kind,0)
+        DiagnosticTimerSeriesCell(Row+4,Str(TimerSeriesResult[i].Frames),488,Y,12,Kind,0)
         S = Str(TimerSeriesResult[i].Slow34)+"/"+Str(TimerSeriesResult[i].Slow50)
-        DiagnosticTimerSeriesCell(Row+5,S,550,Y,12,Kind)
+        DiagnosticTimerSeriesCell(Row+5,S,550,Y,12,Kind,0)
         S = Str(TimerSeriesResult[i].FocusMs,3)+"/"+Str(TimerSeriesResult[i].FocusMax)
-        DiagnosticTimerSeriesCell(Row+6,S,624,Y,12,Kind)
+        DiagnosticTimerSeriesCell(Row+6,S,624,Y,12,Kind,0)
         Gain = "-"
         if Mod(i,2) = 1
             if TimerSeriesResult[i-1].SimMs > 0 then Gain = Str((TimerSeriesResult[i-1].SimMs-TimerSeriesResult[i].SimMs)*100.0/TimerSeriesResult[i-1].SimMs,1)
         endif
-        DiagnosticTimerSeriesCell(Row+7,Gain,752,Y,12,Kind)
+        DiagnosticTimerSeriesCell(Row+7,Gain,752,Y,12,Kind,0)
         S = "-"
         if TimerSeriesResult[i].LoadA > 0 then S = Str(TimerSeriesResult[i].LoadA)+"/"+Str(TimerSeriesResult[i].LoadB)+"/"+Str(TimerSeriesResult[i].LoadC)
-        DiagnosticTimerSeriesCell(Row+8,S,813,Y,10,Kind)
+        DiagnosticTimerSeriesCell(Row+8,S,813,Y,10,Kind,0)
     next i
-    DiagnosticTimerSeriesCell(122,"V: 5s warmup + 60s | B: existing 5s stress | focus V1 world, V2 cloud, V3 effects, B explosions",12,377,11,0)
-    DiagnosticTimerSeriesCell(123,"Load: V2 drop/add/recycle; B flak/bomb/shot | N intervals | times in ms | positive sim gain = faster",12,394,11,0)
+    DiagnosticTimerSeriesCell(122,"V: 5s warmup + 60s | B: existing 5s stress | focus V1 world, V2 cloud, V3 effects, B explosions",12,377,11,0,0)
+    DiagnosticTimerSeriesCell(123,"Load: V2 drop/add/recycle; B flak/bomb/shot | N intervals | times in ms | positive sim gain = faster",12,394,11,0,0)
     S = "Screenshot results | T: return to normal game | Back: menu"
     if TimerSeriesState = 3 then S = TimerSeriesError+" | completed rows retained | T: exit"
-    DiagnosticTimerSeriesCell(124,S,12,415,13,1)
+    DiagnosticTimerSeriesCell(124,S,12,415,13,1,0)
 endfunction
 
 function DiagnosticBaseCloudChurnToggle(Game ref as TGame,Now as integer)
@@ -3497,25 +3498,25 @@ function DiagnosticFlameGateDraw()
         Kind = 2
         S = "FLAME F5a | deterministic Orb damage | FAILED"
     endif
-    DiagnosticTimerSeriesCell(120,S,12,10,18,Kind)
+    DiagnosticTimerSeriesCell(120,S,12,10,18,Kind,0)
     S = "Checks "+Str(FlameGateChecks-FlameGateFailures)+"/"+Str(FlameGateChecks)+" | expected 1156"
-    DiagnosticTimerSeriesCell(121,S,12,43,15,Kind)
+    DiagnosticTimerSeriesCell(121,S,12,43,15,Kind,0)
     S = "Fixed input steps "+Str(FlameGateSteps)+"/384 | REF oracle vs production"
-    DiagnosticTimerSeriesCell(122,S,12,75,13,0)
+    DiagnosticTimerSeriesCell(122,S,12,75,13,0,0)
     S = "Ordered damage events REF / OPT: "+Str(FlameGateRefHits)+" / "+Str(FlameGateOptHits)
-    DiagnosticTimerSeriesCell(0,S,12,106,13,0)
+    DiagnosticTimerSeriesCell(0,S,12,106,13,0,0)
     S = "No-hit steps "+Str(FlameGateNoHitSteps)+" | negative HP observations "+Str(FlameGateNegativeHP)
-    DiagnosticTimerSeriesCell(1,S,12,132,13,0)
-    DiagnosticTimerSeriesCell(2,"Every step: ordered events, HP, pending origin, flash, per-flame cooldown history",12,166,12,0)
-    DiagnosticTimerSeriesCell(3,"16ms / 33ms / irregular incl. zero / 100ms | moving targets, missing poses, recycled IDs",12,192,12,0)
-    DiagnosticTimerSeriesCell(4,"Same particle order. DENSE tie order and optimized gameplay remain separate checks.",12,218,12,0)
+    DiagnosticTimerSeriesCell(1,S,12,132,13,0,0)
+    DiagnosticTimerSeriesCell(2,"Every step: ordered events, HP, pending origin, flash, per-flame cooldown history",12,166,12,0,0)
+    DiagnosticTimerSeriesCell(3,"16ms / 33ms / irregular incl. zero / 100ms | moving targets, missing poses, recycled IDs",12,192,12,0,0)
+    DiagnosticTimerSeriesCell(4,"Same particle order. DENSE tie order and optimized gameplay remain separate checks.",12,218,12,0,0)
     if FlameGateFirstFailure <> ""
-        DiagnosticTimerSeriesCell(5,FlameGateFirstFailure,12,250,13,2)
+        DiagnosticTimerSeriesCell(5,FlameGateFirstFailure,12,250,13,2,0)
     else
         S = "Live DENSE | sprites "+Str(FlameStageSprites.Length+1)+" | fallback "+Str(FlameGateLiveFallbacks)
         Kind = 0
         if FlameProductionSpriteReady = FALSE or FlameStageSprites.Length <> 25 or FlameGateLiveFallbacks <> 0 then Kind = 2
-        DiagnosticTimerSeriesCell(5,S,12,243,13,Kind)
+        DiagnosticTimerSeriesCell(5,S,12,243,13,Kind,0)
         S = "Live particles "+Str(FlameGateLiveCount)+" | dense order "
         Kind = 1
         if FlameGateLiveOrder = TRUE
@@ -3524,9 +3525,9 @@ function DiagnosticFlameGateDraw()
             S = S+"FAILED"
             Kind = 2
         endif
-        DiagnosticTimerSeriesCell(7,S,12,265,13,Kind)
+        DiagnosticTimerSeriesCell(7,S,12,265,13,Kind,0)
     endif
-    DiagnosticTimerSeriesCell(6,"L: return | Back: menu | Screenshot",12,290,13,1)
+    DiagnosticTimerSeriesCell(6,"L: return | Back: menu | Screenshot",12,290,13,1,0)
 endfunction
 
 function DiagnosticFlameSample(Game ref as TGame)
@@ -3661,18 +3662,18 @@ function DiagnosticFlameSeriesDraw()
     if FlameSeriesMulti = TRUE then S = "FLAME F7 MULTI | "+GetDeviceBaseName()+" | "+Str(FlameSeriesCompleted)+"/3"
     if FlameSeriesState = 2 then S = S+" | DONE"
     if FlameSeriesState = 3 then S = S+" | FAILED V"+Str(DiagnosticFlameSeriesFixture(FlameSeriesIndex))
-    DiagnosticTimerSeriesCell(120,S,12,10,18,1)
+    DiagnosticTimerSeriesCell(120,S,12,10,18,1,0)
     S = "Timing "+Str(DiagnosticFlameTimingCases-DiagnosticFlameTimingFailures)+"/"+Str(DiagnosticFlameTimingCases)+" | Sweep/LUT/hit tests "+Str(FlameOptimizationCases-FlameOptimizationFailures)+"/"+Str(FlameOptimizationCases)+" | "+Str(FLAME_LIFE_MS)+"ms | F7"
-    DiagnosticTimerSeriesCell(121,S,12,36,12,0)
-    DiagnosticTimerSeriesCell(0,"Fixture",12,60,12,1)
-    DiagnosticTimerSeriesCell(1,"Sim a/m",105,60,12,1)
-    DiagnosticTimerSeriesCell(2,"Orb a/m",201,60,12,1)
-    DiagnosticTimerSeriesCell(3,"Life",300,60,12,1)
-    DiagnosticTimerSeriesCell(4,"Move",363,60,12,1)
-    DiagnosticTimerSeriesCell(5,"FDraw",426,60,12,1)
-    DiagnosticTimerSeriesCell(6,"Frame a/m",489,60,12,1)
-    DiagnosticTimerSeriesCell(7,"N / active",590,60,12,1)
-    DiagnosticTimerSeriesCell(8,"Births / hits",710,60,12,1)
+    DiagnosticTimerSeriesCell(121,S,12,36,12,0,0)
+    DiagnosticTimerSeriesCell(0,"Fixture",12,60,12,1,0)
+    DiagnosticTimerSeriesCell(1,"Sim a/m",105,60,12,1,0)
+    DiagnosticTimerSeriesCell(2,"Orb a/m",201,60,12,1,0)
+    DiagnosticTimerSeriesCell(3,"Life",300,60,12,1,0)
+    DiagnosticTimerSeriesCell(4,"Move",363,60,12,1,0)
+    DiagnosticTimerSeriesCell(5,"FDraw",426,60,12,1,0)
+    DiagnosticTimerSeriesCell(6,"Frame a/m",489,60,12,1,0)
+    DiagnosticTimerSeriesCell(7,"N / active",590,60,12,1,0)
+    DiagnosticTimerSeriesCell(8,"Births / hits",710,60,12,1,0)
     for k = 0 to FlameSeriesCompleted-1
         Row = (k+1)*9
         Y = 82+k*24
@@ -3680,39 +3681,39 @@ function DiagnosticFlameSeriesDraw()
         Kind = 1
         S = "V"+Str(DiagnosticFlameSeriesFixture(k))+" DENSE"
         if FlameSeriesMulti = TRUE then S = Str(FlameSeriesResults[k].EmitterCount)+" emitters"
-        DiagnosticTimerSeriesCell(Row,S,12,Y,12,Kind)
+        DiagnosticTimerSeriesCell(Row,S,12,Y,12,Kind,0)
         S = Str(FlameSeriesResults[k].SimAvg,3)+"/"+Str(FlameSeriesResults[k].SimMax)
-        DiagnosticTimerSeriesCell(Row+1,S,105,Y,12,Kind)
+        DiagnosticTimerSeriesCell(Row+1,S,105,Y,12,Kind,0)
         S = Str(FlameSeriesResults[k].OrbAvg,3)+"/"+Str(FlameSeriesResults[k].OrbMax)
-        DiagnosticTimerSeriesCell(Row+2,S,201,Y,12,Kind)
-        DiagnosticTimerSeriesCell(Row+3,Str(FlameSeriesResults[k].LifeAvg,3),300,Y,12,Kind)
-        DiagnosticTimerSeriesCell(Row+4,Str(FlameSeriesResults[k].MoveAvg,3),363,Y,12,Kind)
-        DiagnosticTimerSeriesCell(Row+5,Str(FlameSeriesResults[k].DrawAvg,3),426,Y,12,Kind)
+        DiagnosticTimerSeriesCell(Row+2,S,201,Y,12,Kind,0)
+        DiagnosticTimerSeriesCell(Row+3,Str(FlameSeriesResults[k].LifeAvg,3),300,Y,12,Kind,0)
+        DiagnosticTimerSeriesCell(Row+4,Str(FlameSeriesResults[k].MoveAvg,3),363,Y,12,Kind,0)
+        DiagnosticTimerSeriesCell(Row+5,Str(FlameSeriesResults[k].DrawAvg,3),426,Y,12,Kind,0)
         S = Str(FlameSeriesResults[k].FrameAvg,2)+"/"+Str(FlameSeriesResults[k].FrameMax)
-        DiagnosticTimerSeriesCell(Row+6,S,489,Y,12,Kind)
+        DiagnosticTimerSeriesCell(Row+6,S,489,Y,12,Kind,0)
         S = Str(FlameSeriesResults[k].Samples)+"/"+Str(FlameSeriesResults[k].ActiveAvg,1)
-        DiagnosticTimerSeriesCell(Row+7,S,590,Y,12,Kind)
+        DiagnosticTimerSeriesCell(Row+7,S,590,Y,12,Kind,0)
         S = Str(FlameSeriesResults[k].Births)+"/"+Str(FlameSeriesResults[k].Hits)
-        DiagnosticTimerSeriesCell(Row+8,S,710,Y,12,Kind)
+        DiagnosticTimerSeriesCell(Row+8,S,710,Y,12,Kind,0)
     next k
     if FlameSeriesMulti = TRUE
-        DiagnosticTimerSeriesCell(90,"20/s per emitter | 12 Orbs | shared DENSE list | 26 sprites | no drops/origin errors",12,158,12,1)
+        DiagnosticTimerSeriesCell(90,"20/s per emitter | 12 Orbs | shared DENSE list | 26 sprites | no drops/origin errors",12,158,12,1,0)
     else
-        DiagnosticTimerSeriesCell(90,"Production DENSE | cached Orbs / stage LUT / 26 sprites | fixed 50/s",12,158,12,1)
+        DiagnosticTimerSeriesCell(90,"Production DENSE | cached Orbs / stage LUT / 26 sprites | fixed 50/s",12,158,12,1,0)
     endif
     for k = 0 to FlameSeriesCompleted-1
         S = "V"+Str(DiagnosticFlameSeriesFixture(k))+" slots avg/max "+Str(FlameSeriesResults[k].SlotsAvg,1)+"/"+Str(FlameSeriesResults[k].SlotsMax)
         S = S+" | emit/cull "+Str(FlameSeriesResults[k].EmitAvg,3)+"/"+Str(FlameSeriesResults[k].CullAvg,3)
         if FlameSeriesMulti = TRUE then S = S+" | births/emitter min/max "+Str(FlameSeriesResults[k].BirthsMin)+"/"+Str(FlameSeriesResults[k].BirthsMax)
-        DiagnosticTimerSeriesCell(91+k*2,S,12,183+k*50,12,0)
+        DiagnosticTimerSeriesCell(91+k*2,S,12,183+k*50,12,0,0)
         S = "Pairs/reject/sweep "+Str(FlameSeriesResults[k].Pairs)+"/"+Str(FlameSeriesResults[k].Rejects)+"/"+Str(FlameSeriesResults[k].Sweeps)
         S = S+" | remove/non-head "+Str(FlameSeriesResults[k].Removes)+"/"+Str(FlameSeriesResults[k].MiddleRemoves)
         S = S+" | sprites/fallback "+Str(FlameSeriesResults[k].Sprites)+"/"+Str(FlameSeriesResults[k].Fallbacks)
-        DiagnosticTimerSeriesCell(92+k*2,S,12,203+k*50,11,0)
+        DiagnosticTimerSeriesCell(92+k*2,S,12,203+k*50,11,0,0)
     next k
     S = "Screenshot | F or G: exit | Back: menu | times in ms"
     if FlameSeriesState = 3 then S = DiagnosticFlameError+" | completed rows retained | F/G: exit"
-    DiagnosticTimerSeriesCell(123,S,12,340,13,1)
+    DiagnosticTimerSeriesCell(123,S,12,340,13,1,0)
 endfunction
 
 function DiagnosticFlameResultDraw()
@@ -3731,15 +3732,15 @@ function DiagnosticFlameResultDraw()
     else
         S = S+" | DONE 60s"
     endif
-    DiagnosticTimerSeriesCell(100,S,12,10,18,1)
+    DiagnosticTimerSeriesCell(100,S,12,10,18,1,0)
     if DiagnosticBaseFailed = TRUE
-        DiagnosticTimerSeriesCell(101,DiagnosticFlameError,12,36,14,2)
+        DiagnosticTimerSeriesCell(101,DiagnosticFlameError,12,36,14,2,0)
     else
-        DiagnosticTimerSeriesCell(101,"12 stationary orbs | production emission, lifecycle, movement, collisions and draw",12,36,12,0)
+        DiagnosticTimerSeriesCell(101,"12 stationary orbs | production emission, lifecycle, movement, collisions and draw",12,36,12,0,0)
     endif
     if DetailPerfFrames > 0 and FramePerfCompleted > 0 and FramePerfIntervals > 0 and DiagnosticFlameSamples > 0
-        DiagnosticTimerSeriesCell(102,"Phase",12,65,12,1)
-        DiagnosticTimerSeriesCell(103,"avg/max ms",230,65,12,1)
+        DiagnosticTimerSeriesCell(102,"Phase",12,65,12,1,0)
+        DiagnosticTimerSeriesCell(103,"avg/max ms",230,65,12,1,0)
         for k = 45 to 53
             LabelText = "Emission"
             if k = 46 then LabelText = "Lifecycle"
@@ -3750,30 +3751,30 @@ function DiagnosticFlameResultDraw()
             if k = 51 then LabelText = "Bomber weapons (all)"
             if k = 52 then LabelText = "World cull"
             if k = 53 then LabelText = "Flame draw"
-            DiagnosticTimerSeriesCell((k-45)*2,LabelText,12,88+(k-45)*24,13,0)
+            DiagnosticTimerSeriesCell((k-45)*2,LabelText,12,88+(k-45)*24,13,0,0)
             S = Str(DetailPerfSum[k]/DetailPerfFrames,3)+"/"+Str(DetailPerfPeak[k])
-            DiagnosticTimerSeriesCell((k-45)*2+1,S,230,88+(k-45)*24,13,0)
+            DiagnosticTimerSeriesCell((k-45)*2+1,S,230,88+(k-45)*24,13,0,0)
         next k
         S = "Sim "+Str(FramePerfSum[1]/FramePerfCompleted,3)+"/"+Str(FramePerfPeak[1])+" ms"
-        DiagnosticTimerSeriesCell(104,S,420,65,13,1)
+        DiagnosticTimerSeriesCell(104,S,420,65,13,1,0)
         S = "Draw "+Str(FramePerfSum[3]/FramePerfCompleted,3)+"/"+Str(FramePerfPeak[3])+" ms"
-        DiagnosticTimerSeriesCell(105,S,420,90,13,0)
+        DiagnosticTimerSeriesCell(105,S,420,90,13,0,0)
         S = "Frame "+Str(FramePerfIntervalSum/FramePerfIntervals,2)+"/"+Str(FramePerfIntervalPeak)+" ms | N "+Str(FramePerfIntervals)
-        DiagnosticTimerSeriesCell(106,S,420,115,13,0)
+        DiagnosticTimerSeriesCell(106,S,420,115,13,0,0)
         S = "Active min/avg/max "+Str(DiagnosticFlameActiveMin)+"/"+Str(DiagnosticFlameActiveSum/DiagnosticFlameSamples,1)+"/"+Str(DiagnosticFlameActiveMax)
-        DiagnosticTimerSeriesCell(107,S,420,150,13,0)
+        DiagnosticTimerSeriesCell(107,S,420,150,13,0,0)
         S = "Births "+Str(DiagnosticFlameBirths)+" / ~3000 | dropped "+Str(DiagnosticFlameDropped)
-        DiagnosticTimerSeriesCell(108,S,420,175,13,0)
+        DiagnosticTimerSeriesCell(108,S,420,175,13,0,0)
         S = "Cooldown probes "+Str(DiagnosticFlameReadyChecks)
-        DiagnosticTimerSeriesCell(109,S,420,200,13,0)
+        DiagnosticTimerSeriesCell(109,S,420,200,13,0,0)
         S = "Accepted damage "+Str(DiagnosticFlameAcceptedHits)
-        DiagnosticTimerSeriesCell(110,S,420,225,13,0)
+        DiagnosticTimerSeriesCell(110,S,420,225,13,0,0)
         S = ">34/50ms "+Str(FramePerfSlow34)+"/"+Str(FramePerfSlow50)
-        DiagnosticTimerSeriesCell(111,S,420,250,13,0)
+        DiagnosticTimerSeriesCell(111,S,420,250,13,0,0)
     endif
     S = "Timing self-tests "+Str(DiagnosticFlameTimingCases-DiagnosticFlameTimingFailures)+"/"+Str(DiagnosticFlameTimingCases)+" | 50/s | "+Str(FLAME_LIFE_MS)+"ms life"
-    DiagnosticTimerSeriesCell(113,S,12,310,13,0)
-    DiagnosticTimerSeriesCell(112,"Screenshot | V: next fixture / off | Back: menu",12,330,13,1)
+    DiagnosticTimerSeriesCell(113,S,12,310,13,0,0)
+    DiagnosticTimerSeriesCell(112,"Screenshot | V: next fixture / off | Back: menu",12,330,13,1,0)
 endfunction
 
 function DiagnosticBaseUpdate(Game ref as TGame,Now as integer)
