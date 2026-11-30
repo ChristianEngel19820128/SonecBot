@@ -52,4 +52,5 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 - [x] DBG1c: developer acceptance 10/10 on 88d1311; B03 28/28, B03e 72/72. Legacy shortcuts removed, one-shot explosion tests confirmed.
 - [x] REF2a: developer acceptance 6/6 on 8db403e; PHP 162 value parameters, 0 parser hints, B03 28/28, B03e 72/72.
 - [x] REF2b: developer acceptance 8/8 on 084bdcd; PHP 119 by-value / 0 parser hints; B03/B03e and Flame damage/order regressions PASS.
-- [ ] REF2c: 33 TPosition inputs across 14 collision/pose/explosion/weapon-depth functions converted to ref; historical snapshots retained, output alias paths reviewed; expected 86 value parameters. Compile, PHP audit and developer regression pending. REF2d remaining small types next.
+- [x] REF2c: developer acceptance 9/9 on 7d865c6; PHP 86 value parameters, 0 parser hints; all collision and Flame regressions PASS.
+- [ ] REF2d: 27 inputs (25 TPosition, 2 TSpeed) across 24 functions in ten particle/weapon/pickup modules converted to ref; 59 call sites checked in 53 files; expected 59 remaining value parameters. Developer compile/PHP/regression pending; REF2e remaining position/size/speed next.
