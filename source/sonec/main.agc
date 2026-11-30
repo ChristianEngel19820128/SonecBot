@@ -533,7 +533,8 @@ repeat
 	if DebugMenuConsumed = FALSE and JetBenchState = 0 and FlameGateVisible = FALSE and TimerSeriesState < 2 and DiagnosticFlameResultVisible() = FALSE then Drawtext(FPS)
 
     if GAME_DEBUG_ENABLED = 1 and Game.IsLost = FALSE and DebugMenuConsumed = FALSE
-        if Game.IsPause = TRUE or JetBenchState > 0 or FlameGateVisible = TRUE or TimerSeriesState > 0 or FlameSeriesState > 0
+        // Show only on paused/result screens, not inside timed benchmark frames.
+        if Game.IsPause = TRUE and JetBenchState <> 1 and TimerSeriesState <> 1 and FlameSeriesState <> 1
             DiagnosticTimerSeriesCell(125,"INSERT: Debug menu",700,432,12,1)
         endif
     endif
