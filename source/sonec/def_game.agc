@@ -630,6 +630,7 @@ type TFlame
     DrawAngle as float
     Damage as integer
     DamageOrigin as TDamageOrigin
+    TargetPolicy as integer
     WeaponDepth as TWeaponDepth
     HitList as TFlameHit[-1]
 endtype
@@ -638,9 +639,16 @@ type TFlameList
 	Flame as TFlame[-1]
 endtype
 
-type TFlameGun
+// Small per-source scheduler. Particle data always lives in TFlameList.
+type TFlameEmitter
     NextFireMs as integer
     WasFiring as integer
+    IntervalMs as integer
+    MaxCatchup as integer
+    OwnerKind as integer
+    OwnerId as integer
+    TargetPolicy as integer
+    Dropped as integer
 endtype
 
 // Phase B: shared candidate, Kind: 1 top, 2 side, 3 pass entry, 4 support exit.
@@ -723,7 +731,7 @@ type TSonec
 	MGun as TMGun
 	GrenadeLauncher as TGrenadeLauncher
 	PlasmaBlitzGun as TPlasmaBlitzGun
-	FlameGun as TFlameGun
+	FlameGun as TFlameEmitter
 endtype
 
 type TProtoPlate

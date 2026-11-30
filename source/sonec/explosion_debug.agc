@@ -1977,7 +1977,12 @@ global DiagnosticBaseNextJet as integer
 // F6 keeps 50/s; 338ms life yields ~17 active particles.
 #constant DIAGNOSTIC_FLAME_INTERVAL_MS 20
 #constant DIAGNOSTIC_FLAME_MAX_CATCHUP 12
-global DiagnosticFlameNextMs as integer
+global DiagnosticFlameEmitters as TFlameEmitter[7]
+global DiagnosticFlameEmitterBirths as integer[7]
+global DiagnosticFlameEmitterCount as integer
+global DiagnosticFlameExpectedBirths as integer
+global DiagnosticFlameOriginErrors as integer
+global FlameSeriesMulti as integer
 global DiagnosticFlameDropped as integer
 global DiagnosticFlameTimingCases as integer
 global DiagnosticFlameTimingFailures as integer
@@ -2037,6 +2042,9 @@ type TFlameSeriesResult
     MiddleRemoves as integer
     CullAvg as float
     EmitAvg as float
+    EmitterCount as integer
+    BirthsMin as integer
+    BirthsMax as integer
 endtype
 global FlameSeriesResults as TFlameSeriesResult[7]
 global DiagnosticBaseSmoke as TSmokeEmitter[2]
@@ -2146,7 +2154,8 @@ function DiagnosticBaseResetRound()
     DiagnosticBaseMeasuring = FALSE
     DiagnosticBaseNextJet = 0
     DiagnosticFlameCounting = FALSE
-    DiagnosticFlameNextMs = 0
+    DiagnosticFlameEmitterCount = 0
+    DiagnosticFlameExpectedBirths = 0
     DiagnosticFlameError = ""
 endfunction
 
@@ -2600,6 +2609,7 @@ function DiagnosticBasePrepare(Game ref as TGame,Now as integer)
         endif
         FlameStageTableInit()
         DiagnosticFlameOptimizationTests()
+        DiagnosticFlameEmitterTests(Game,Now)
         if FlameOptimizationFailures > 0
             DiagnosticFlameError = "Flame optimization self-test failed"
             DiagnosticBaseFailed = TRUE
@@ -2784,9 +2794,23 @@ function DiagnosticFlamePrepare(Game ref as TGame,Now as integer)
     local k as integer
     local Orb as TOrb
     local PosY as float
-    DiagnosticFlameNextMs = Now
+    local IntervalMs as integer
+    local PhaseMs as integer
+    DiagnosticFlameEmitterCount = 1
+    IntervalMs = DIAGNOSTIC_FLAME_INTERVAL_MS
+    if DiagnosticBaseLevel >= 6
+        IntervalMs = FLAME_FIRE_INTERVAL_MS
+        if DiagnosticBaseLevel = 7 then DiagnosticFlameEmitterCount = 4
+        if DiagnosticBaseLevel = 8 then DiagnosticFlameEmitterCount = 8
+    endif
+    DiagnosticFlameExpectedBirths = Floor(60000.0/IntervalMs)
+    for k = 0 to DiagnosticFlameEmitterCount-1
+        PhaseMs = Floor(k*1.0*IntervalMs/DiagnosticFlameEmitterCount)
+        FlameEmitterInit(DiagnosticFlameEmitters[k],Now+PhaseMs,IntervalMs,DIAGNOSTIC_FLAME_MAX_CATCHUP,DAMAGE_OBJECT_SONEC,k,FLAME_TARGET_EXISTING)
+        DiagnosticFlameEmitters[k].WasFiring = TRUE
+    next k
     PosY = Game.World.Position.y+Game.Screen.Height*0.15
-    if DiagnosticBaseLevel = 5 then PosY = Game.World.Position.y+Game.Screen.Height*0.55
+    if DiagnosticBaseLevel >= 5 then PosY = Game.World.Position.y+Game.Screen.Height*0.55
     for k = 0 to DIAGNOSTIC_FLAME_ORBS-1
         OrbNew(Orb,Game.ProtoOrb,Game.World,Floor(PosY),Now)
         Orb.ObjectData.Position.x = Game.Screen.Width*(0.46+Mod(k,6)*0.055)
@@ -2811,23 +2835,31 @@ function DiagnosticFlameEmit(Game ref as TGame,Now as integer)
     local Depth as TWeaponDepth
     local Due as integer
     local k as integer
+    local i as integer
+    local Slot as integer
     if DiagnosticBaseReady = FALSE or DiagnosticBaseDone = TRUE then exitfunction
     Pos.x = Game.Screen.Width*0.40
-    Pos.y = Game.World.Position.y+Game.Screen.Height*0.55
     Speed.x = 0
     Speed.y = 0
-    Due = FlameDueCount(DiagnosticFlameNextMs,Now,DIAGNOSTIC_FLAME_INTERVAL_MS)
-    if Due <= 0 then exitfunction
-    DiagnosticFlameNextMs = DiagnosticFlameNextMs+Due*DIAGNOSTIC_FLAME_INTERVAL_MS
-    if Due > DIAGNOSTIC_FLAME_MAX_CATCHUP
-        if FramePerfActive = TRUE then DiagnosticFlameDropped = DiagnosticFlameDropped+Due-DIAGNOSTIC_FLAME_MAX_CATCHUP
-        Due = DIAGNOSTIC_FLAME_MAX_CATCHUP
-    endif
-    for k = 1 to Due
-        if FlameAdd(Game.FlameList,Game.ProtoFlame,Game.World,Speed,Pos,90,0,Now,Depth) = TRUE
-            if FramePerfActive = TRUE then DiagnosticFlameBirths = DiagnosticFlameBirths+1
-        endif
-    next k
+    for i = 0 to DiagnosticFlameEmitterCount-1
+        Pos.y = Game.World.Position.y+Game.Screen.Height*0.55
+        // Stagger muzzle positions and clocks; all emit into the same list.
+        if DiagnosticBaseLevel >= 6 then Pos.y = Pos.y+(Mod(i,4)-1.5)*12
+        Due = FlameEmitterDue(DiagnosticFlameEmitters[i],Now,TRUE)
+        if FramePerfActive = TRUE then DiagnosticFlameDropped = DiagnosticFlameDropped+DiagnosticFlameEmitters[i].Dropped
+        for k = 1 to Due
+            if FlameAdd(Game.FlameList,Game.ProtoFlame,Game.World,Speed,Pos,90,0,Now,Depth,DiagnosticFlameEmitters[i]) = TRUE
+                if FramePerfActive = TRUE
+                    DiagnosticFlameBirths = DiagnosticFlameBirths+1
+                    DiagnosticFlameEmitterBirths[i] = DiagnosticFlameEmitterBirths[i]+1
+                    Slot = Game.FlameList.Flame.Length
+                    if Game.FlameList.Flame[Slot].DamageOrigin.OwnerKind <> DAMAGE_OBJECT_SONEC or Game.FlameList.Flame[Slot].DamageOrigin.OwnerId <> i or Game.FlameList.Flame[Slot].TargetPolicy <> FLAME_TARGET_EXISTING
+                        DiagnosticFlameOriginErrors = DiagnosticFlameOriginErrors+1
+                    endif
+                endif
+            endif
+        next k
+    next i
 endfunction
 
 function DiagnosticFlameTimingCheck(Condition as integer)
@@ -2989,6 +3021,57 @@ endfunction
 // Exercise actual stable Remove, adjacent expiry and middle/world culling.
 // Nested per-particle attribution, target history and weapon depth must survive.
 // F6 actual production motion at six update rates, alternating left/right.
+// Exercise production clocks, the common particle constructor and policy.
+function DiagnosticFlameEmitterTests(Game ref as TGame,Now as integer)
+    local A as TFlameEmitter
+    local B as TFlameEmitter
+    local List as TFlameList
+    local Pos as TPosition
+    local Speed as TSpeed
+    local Depth as TWeaponDepth
+    local Due as integer
+    local SavedSerial as integer
+    FlameEmitterInit(A,1000,50,4,DAMAGE_OBJECT_SONEC,7,FLAME_TARGET_EXISTING)
+    FlameEmitterInit(B,1025,100,2,DAMAGE_OBJECT_DRONE,8,FLAME_TARGET_EXISTING)
+    Due = FlameEmitterDue(A,999,TRUE)
+    DiagnosticFlameOptimizationCheck(Due = 0)
+    Due = FlameEmitterDue(A,1000,TRUE)
+    DiagnosticFlameOptimizationCheck(Due = 1)
+    DiagnosticFlameOptimizationCheck(A.NextFireMs = 1050)
+    DiagnosticFlameOptimizationCheck(B.NextFireMs = 1025)
+    Due = FlameEmitterDue(B,1025,TRUE)
+    DiagnosticFlameOptimizationCheck(Due = 1)
+    DiagnosticFlameOptimizationCheck(B.NextFireMs = 1125)
+    Due = FlameEmitterDue(A,1250,TRUE)
+    DiagnosticFlameOptimizationCheck(Due = 4)
+    DiagnosticFlameOptimizationCheck(A.Dropped = 1)
+    DiagnosticFlameOptimizationCheck(A.NextFireMs = 1300)
+    Due = FlameEmitterDue(A,1400,FALSE)
+    DiagnosticFlameOptimizationCheck(Due = 0)
+    Due = FlameEmitterDue(A,2000,TRUE)
+    DiagnosticFlameOptimizationCheck(Due = 1 and A.Dropped = 0)
+    DiagnosticFlameOptimizationCheck(A.NextFireMs = 2050)
+    DiagnosticFlameOptimizationCheck(A.TargetPolicy = FLAME_TARGET_EXISTING)
+    DiagnosticFlameOptimizationCheck(B.TargetPolicy = FLAME_TARGET_VISUAL)
+    SavedSerial = DamageSourceSerial
+    List.Flame.Length = -1
+    Due = FlameAdd(List,Game.ProtoFlame,Game.World,Speed,Pos,90,0,Now,Depth,A)
+    DiagnosticFlameOptimizationCheck(Due = TRUE)
+    Due = FlameAdd(List,Game.ProtoFlame,Game.World,Speed,Pos,90,0,Now,Depth,B)
+    DiagnosticFlameOptimizationCheck(Due = TRUE)
+    DiagnosticFlameOptimizationCheck(List.Flame.Length = 1)
+    if List.Flame.Length = 1
+        DiagnosticFlameOptimizationCheck(List.Flame[0].DamageOrigin.OwnerKind = DAMAGE_OBJECT_SONEC and List.Flame[0].DamageOrigin.OwnerId = 7)
+        DiagnosticFlameOptimizationCheck(List.Flame[1].DamageOrigin.OwnerKind = DAMAGE_OBJECT_DRONE and List.Flame[1].DamageOrigin.OwnerId = 8)
+        DiagnosticFlameOptimizationCheck(List.Flame[0].DamageOrigin.SourceId <> List.Flame[1].DamageOrigin.SourceId)
+        DiagnosticFlameOptimizationCheck(FlameDamageReady(List.Flame[0],1,Now) = TRUE)
+        DiagnosticFlameOptimizationCheck(FlameDamageReady(List.Flame[1],1,Now) = FALSE)
+        DiagnosticFlameOptimizationCheck(FlameCanDamage(List.Flame[1],1,Now) = FALSE and List.Flame[1].HitList.Length = -1)
+        DiagnosticFlameOptimizationCheck(FlameDenseValid(List) = TRUE)
+    endif
+    DamageSourceSerial = SavedSerial
+endfunction
+
 function DiagnosticFlameMotionTests()
     local Rates as integer[5]
     local P as TFlame
@@ -3468,6 +3551,7 @@ endfunction FALSE
 function DiagnosticFlameSeriesFixture(Index as integer)
     local Fixture as integer
     Fixture = 4+Index
+    if FlameSeriesMulti = TRUE then Fixture = 6+Index
 endfunction Fixture
 
 
@@ -3485,7 +3569,7 @@ function DiagnosticFlameSeriesLeave()
     CollisionPerfEnabled = FlameSeriesPreviousCollision
 endfunction
 
-function DiagnosticFlameSeriesToggle(Game ref as TGame,Now as integer)
+function DiagnosticFlameSeriesToggle(Game ref as TGame,Now as integer,Multi as integer)
     if FlameSeriesState > 0
         DiagnosticFlameSeriesLeave()
         GameInit(Game,Now)
@@ -3501,6 +3585,7 @@ function DiagnosticFlameSeriesToggle(Game ref as TGame,Now as integer)
     DiagnosticBasePreviousParticles = RenderParticlesHidden
     DiagnosticBasePreviousCull = RenderCloudCullDisabled
     FlameSeriesPreviousCollision = CollisionPerfEnabled
+    FlameSeriesMulti = Multi
     FlameSeriesState = 1
     FlameSeriesIndex = 0
     FlameSeriesCompleted = 0
@@ -3509,6 +3594,7 @@ endfunction
 
 function DiagnosticFlameSeriesUpdate(Game ref as TGame,Now as integer)
     local k as integer
+    local i as integer
     if FlameSeriesState <> 1 then exitfunction
     if DiagnosticBaseFailed = TRUE
         FlameSeriesState = 3
@@ -3548,8 +3634,15 @@ function DiagnosticFlameSeriesUpdate(Game ref as TGame,Now as integer)
     FlameSeriesResults[k].MiddleRemoves = FlameDenseMiddleRemoves
     FlameSeriesResults[k].CullAvg = DetailPerfSum[52]/DetailPerfFrames
     FlameSeriesResults[k].EmitAvg = DetailPerfSum[45]/DetailPerfFrames
+    FlameSeriesResults[k].EmitterCount = DiagnosticFlameEmitterCount
+    FlameSeriesResults[k].BirthsMin = DiagnosticFlameEmitterBirths[0]
+    FlameSeriesResults[k].BirthsMax = DiagnosticFlameEmitterBirths[0]
+    for i = 0 to DiagnosticFlameEmitterCount-1
+        if DiagnosticFlameEmitterBirths[i] < FlameSeriesResults[k].BirthsMin then FlameSeriesResults[k].BirthsMin = DiagnosticFlameEmitterBirths[i]
+        if DiagnosticFlameEmitterBirths[i] > FlameSeriesResults[k].BirthsMax then FlameSeriesResults[k].BirthsMax = DiagnosticFlameEmitterBirths[i]
+    next i
     FlameSeriesCompleted = k+1
-    if FlameSeriesCompleted = 2
+    if (FlameSeriesMulti = FALSE and FlameSeriesCompleted = 2) or (FlameSeriesMulti = TRUE and FlameSeriesCompleted = 3)
         FlameSeriesState = 2
         Game.IsPause = TRUE
         exitfunction
@@ -3565,10 +3658,11 @@ function DiagnosticFlameSeriesDraw()
     local S as string
     local Kind as integer
     S = "FLAME PRODUCTION | "+GetDeviceBaseName()+" | "+Str(FlameSeriesCompleted)+"/2"
+    if FlameSeriesMulti = TRUE then S = "FLAME F7 MULTI | "+GetDeviceBaseName()+" | "+Str(FlameSeriesCompleted)+"/3"
     if FlameSeriesState = 2 then S = S+" | DONE"
     if FlameSeriesState = 3 then S = S+" | FAILED V"+Str(DiagnosticFlameSeriesFixture(FlameSeriesIndex))
     DiagnosticTimerSeriesCell(120,S,12,10,18,1)
-    S = "Timing "+Str(DiagnosticFlameTimingCases-DiagnosticFlameTimingFailures)+"/"+Str(DiagnosticFlameTimingCases)+" | Sweep/LUT/hit tests "+Str(FlameOptimizationCases-FlameOptimizationFailures)+"/"+Str(FlameOptimizationCases)+" | 50/s, "+Str(FLAME_LIFE_MS)+"ms | F6"
+    S = "Timing "+Str(DiagnosticFlameTimingCases-DiagnosticFlameTimingFailures)+"/"+Str(DiagnosticFlameTimingCases)+" | Sweep/LUT/hit tests "+Str(FlameOptimizationCases-FlameOptimizationFailures)+"/"+Str(FlameOptimizationCases)+" | "+Str(FLAME_LIFE_MS)+"ms | F7"
     DiagnosticTimerSeriesCell(121,S,12,36,12,0)
     DiagnosticTimerSeriesCell(0,"Fixture",12,60,12,1)
     DiagnosticTimerSeriesCell(1,"Sim a/m",105,60,12,1)
@@ -3585,6 +3679,7 @@ function DiagnosticFlameSeriesDraw()
         Kind = 0
         Kind = 1
         S = "V"+Str(DiagnosticFlameSeriesFixture(k))+" DENSE"
+        if FlameSeriesMulti = TRUE then S = Str(FlameSeriesResults[k].EmitterCount)+" emitters"
         DiagnosticTimerSeriesCell(Row,S,12,Y,12,Kind)
         S = Str(FlameSeriesResults[k].SimAvg,3)+"/"+Str(FlameSeriesResults[k].SimMax)
         DiagnosticTimerSeriesCell(Row+1,S,105,Y,12,Kind)
@@ -3600,19 +3695,24 @@ function DiagnosticFlameSeriesDraw()
         S = Str(FlameSeriesResults[k].Births)+"/"+Str(FlameSeriesResults[k].Hits)
         DiagnosticTimerSeriesCell(Row+8,S,710,Y,12,Kind)
     next k
-    DiagnosticTimerSeriesCell(90,"Production DENSE | cached Orbs / stage LUT / 26 sprites | fixed 50/s",12,150,12,1)
+    if FlameSeriesMulti = TRUE
+        DiagnosticTimerSeriesCell(90,"20/s per emitter | 12 Orbs | shared DENSE list | 26 sprites | no drops/origin errors",12,158,12,1)
+    else
+        DiagnosticTimerSeriesCell(90,"Production DENSE | cached Orbs / stage LUT / 26 sprites | fixed 50/s",12,158,12,1)
+    endif
     for k = 0 to FlameSeriesCompleted-1
         S = "V"+Str(DiagnosticFlameSeriesFixture(k))+" slots avg/max "+Str(FlameSeriesResults[k].SlotsAvg,1)+"/"+Str(FlameSeriesResults[k].SlotsMax)
         S = S+" | emit/cull "+Str(FlameSeriesResults[k].EmitAvg,3)+"/"+Str(FlameSeriesResults[k].CullAvg,3)
-        DiagnosticTimerSeriesCell(91+k*2,S,12,177+k*50,12,0)
+        if FlameSeriesMulti = TRUE then S = S+" | births/emitter min/max "+Str(FlameSeriesResults[k].BirthsMin)+"/"+Str(FlameSeriesResults[k].BirthsMax)
+        DiagnosticTimerSeriesCell(91+k*2,S,12,183+k*50,12,0)
         S = "Pairs/reject/sweep "+Str(FlameSeriesResults[k].Pairs)+"/"+Str(FlameSeriesResults[k].Rejects)+"/"+Str(FlameSeriesResults[k].Sweeps)
         S = S+" | remove/non-head "+Str(FlameSeriesResults[k].Removes)+"/"+Str(FlameSeriesResults[k].MiddleRemoves)
         S = S+" | sprites/fallback "+Str(FlameSeriesResults[k].Sprites)+"/"+Str(FlameSeriesResults[k].Fallbacks)
-        DiagnosticTimerSeriesCell(92+k*2,S,12,197+k*50,11,0)
+        DiagnosticTimerSeriesCell(92+k*2,S,12,203+k*50,11,0)
     next k
     S = "Screenshot | F or G: exit | Back: menu | times in ms"
     if FlameSeriesState = 3 then S = DiagnosticFlameError+" | completed rows retained | F/G: exit"
-    DiagnosticTimerSeriesCell(123,S,12,300,13,1)
+    DiagnosticTimerSeriesCell(123,S,12,340,13,1)
 endfunction
 
 function DiagnosticFlameResultDraw()
@@ -3677,6 +3777,7 @@ function DiagnosticFlameResultDraw()
 endfunction
 
 function DiagnosticBaseUpdate(Game ref as TGame,Now as integer)
+    local EmitterIndex as integer
     if DiagnosticBaseReady = FALSE and DiagnosticBaseFailed = FALSE then DiagnosticBasePrepare(Game,Now)
     if DiagnosticBaseFailed = TRUE
         Game.IsPause = TRUE
@@ -3708,12 +3809,20 @@ function DiagnosticBaseUpdate(Game ref as TGame,Now as integer)
                 endif
             endif
             if DiagnosticBaseLevel >= 4
-                if DiagnosticFlameDropped <> 0 or DiagnosticFlameBirths < 2970 or DiagnosticFlameBirths > 3030
-                    DiagnosticFlameError = "Fixed emission load mismatch (expected ~3000, no drops)"
+                if DiagnosticFlameDropped <> 0 or DiagnosticFlameOriginErrors <> 0 or DiagnosticFlameBirths < (DiagnosticFlameExpectedBirths-30)*DiagnosticFlameEmitterCount or DiagnosticFlameBirths > (DiagnosticFlameExpectedBirths+30)*DiagnosticFlameEmitterCount
+                    DiagnosticFlameError = "Emitter load/attribution mismatch or dropped births"
                     DiagnosticBaseFailed = TRUE
                     Game.IsPause = TRUE
                     exitfunction
                 endif
+                for EmitterIndex = 0 to DiagnosticFlameEmitterCount-1
+                    if abs(DiagnosticFlameEmitterBirths[EmitterIndex]-DiagnosticFlameExpectedBirths) > 30
+                        DiagnosticFlameError = "Individual emitter rate mismatch"
+                        DiagnosticBaseFailed = TRUE
+                        Game.IsPause = TRUE
+                        exitfunction
+                    endif
+                next EmitterIndex
                 if OrbCountAll(Game.OrbList) <> DIAGNOSTIC_FLAME_ORBS or DiagnosticFlameSamples <= 0 or DiagnosticFlameBirths <= 0 or DiagnosticFlameActiveMax <= 0 or FlameOrbPairs <= 0
                     DiagnosticFlameError = "Flame load or sample missing"
                     DiagnosticBaseFailed = TRUE
@@ -3732,7 +3841,7 @@ function DiagnosticBaseUpdate(Game ref as TGame,Now as integer)
                     Game.IsPause = TRUE
                     exitfunction
                 endif
-                if (DiagnosticBaseLevel = 4 and DiagnosticFlameAcceptedHits > 0) or (DiagnosticBaseLevel = 5 and DiagnosticFlameAcceptedHits <= 0)
+                if (DiagnosticBaseLevel = 4 and DiagnosticFlameAcceptedHits > 0) or (DiagnosticBaseLevel >= 5 and DiagnosticFlameAcceptedHits <= 0)
                     DiagnosticFlameError = "Expected distant/overlap hit load not met"
                     DiagnosticBaseFailed = TRUE
                     Game.IsPause = TRUE
@@ -3777,7 +3886,7 @@ function DiagnosticNumberBankDraw()
         SetTextPosition(DiagnosticNumberBankText,8,266)
         SetTextColor(DiagnosticNumberBankText,255,220,100,255)
     endif
-    LabelText = "M bank ON | 1/P profiler | 2 geom | 3 tests | 4/5/6 blasts | 7/8 CSV | 9/0/N/C render | B stress | V base | K smoke A/B | F Flame production | L Flame gate"
+    LabelText = "M bank ON | 1/P profiler | 2 geom | 3 tests | 4/5/6 blasts | 7/8 CSV | 9/0/N/C render | B stress | V base | K smoke A/B | F Flame production | G multi | L Flame gate"
     if DiagnosticStressLevel > 0
         StatusText = "setup"
         if DiagnosticStressReady = TRUE then StatusText = "running"
@@ -3794,7 +3903,10 @@ function DiagnosticNumberBankDraw()
         if DiagnosticBaseFailed = TRUE then StatusText = "setup FAILED"
         LabelText = "BASE "+Str(DiagnosticBaseLevel)+"/5 "+StatusText
         if DiagnosticBaseLevel >= 4 then LabelText = LabelText+" | Flame baseline | V next/off"
-        if FlameSeriesState = 1 then LabelText = "FLAME PRODUCTION "+Str(FlameSeriesIndex+1)+"/2 V"+Str(DiagnosticBaseLevel)+" | "+StatusText+" | F abort"
+        if FlameSeriesState = 1
+            LabelText = "FLAME PRODUCTION "+Str(FlameSeriesIndex+1)+"/2 V"+Str(DiagnosticBaseLevel)+" | "+StatusText+" | F abort"
+            if FlameSeriesMulti = TRUE then LabelText = "FLAME F7 MULTI "+Str(FlameSeriesIndex+1)+"/3 | "+StatusText+" | G abort"
+        endif
         if DiagnosticBaseLevel = 1 then LabelText = LabelText+" | sky"
         if DiagnosticBaseLevel = 2
             LabelText = LabelText+" | 30 clouds | B cached bounds | K next | T series"
@@ -4056,6 +4168,10 @@ function DetailPerfReset()
     DetailPerfFrames = 0
     DiagnosticFlameBirths = 0
     DiagnosticFlameDropped = 0
+    DiagnosticFlameOriginErrors = 0
+    for i = 0 to 7
+        DiagnosticFlameEmitterBirths[i] = 0
+    next i
     DiagnosticFlameActiveSum = 0
     DiagnosticFlameSlotsSum = 0
     DiagnosticFlameSlotsMax = 0

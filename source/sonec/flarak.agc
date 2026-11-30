@@ -586,7 +586,7 @@ function FlarakRocketCollideFlames(Game ref as TGame,Now as integer)
     LastSlot = CollisionEventLoopLast(Game.FlameList.Flame.Length)
     if FirstSlot < 0 or LastSlot > Game.FlameList.Flame.Length then exitfunction
     for i = FirstSlot to LastSlot
-        if CollisionEventSourceAllowed(PROJECTILE_EVENT_FLAME_ROCKET,i)
+        if Game.FlameList.Flame[i].TargetPolicy = FLAME_TARGET_EXISTING and CollisionEventSourceAllowed(PROJECTILE_EVENT_FLAME_ROCKET,i)
             for k = 0 to FlarakList.Length
                     Entry = FlarakRocketFlameEntry(FlarakList[k].Rocket1,Game.FlameList.Flame[i])
                     if CollisionEventAccept(PROJECTILE_EVENT_FLAME_ROCKET,i,k,1,Game.FlameList.Flame[i].SweepStartMs,Game.FlameList.Flame[i].SweepEndMs,Entry)

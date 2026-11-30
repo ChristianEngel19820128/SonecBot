@@ -417,8 +417,7 @@ function SonecInit(Sonec ref as TSonec,ProtoSonec ref as TProtoSonec,World ref a
 	TimeSet(Sonec.GrenadeLauncher.FireTimer,Sonec.GrenadeLauncher.FireRate,1)
 	TimeReset(Sonec.GrenadeLauncher.FireTimer,Now)
 	
-	Sonec.FlameGun.NextFireMs = Now+FLAME_FIRE_INTERVAL_MS
-	Sonec.FlameGun.WasFiring = FALSE
+	FlameEmitterInit(Sonec.FlameGun,Now+FLAME_FIRE_INTERVAL_MS,FLAME_FIRE_INTERVAL_MS,FLAME_FIRE_MAX_CATCHUP,DAMAGE_OBJECT_SONEC,0,FLAME_TARGET_EXISTING)
 	
 	Sonec.PlasmaBlitzGun.FlashIndex = -1
 	Sonec.PlasmaBlitzGun.PlasmaBlitzIndex = -1
@@ -587,17 +586,11 @@ function SonecFlameGunInput(Sonec ref as TSonec,FlameList ref as TFlameList,Prot
     // Idle/empty energy never accrues a backlog. Resume at most one
     // immediate shot, respecting any still-pending cooldown.
     if InputActionState(Keys,JoystickIndex,ACTION_FIRE_FLAME) <> 1 or Sonec.Energy.State < COSTFLAME
-        Sonec.FlameGun.WasFiring = FALSE
+        Due = FlameEmitterDue(Sonec.FlameGun,Now,FALSE)
         exitfunction
     endif
-    if Sonec.FlameGun.WasFiring = FALSE
-        if Sonec.FlameGun.NextFireMs < Now then Sonec.FlameGun.NextFireMs = Now
-        Sonec.FlameGun.WasFiring = TRUE
-    endif
-    Due = FlameDueCount(Sonec.FlameGun.NextFireMs,Now,FLAME_FIRE_INTERVAL_MS)
+    Due = FlameEmitterDue(Sonec.FlameGun,Now,TRUE)
     if Due <= 0 then exitfunction
-    Sonec.FlameGun.NextFireMs = Sonec.FlameGun.NextFireMs+Due*FLAME_FIRE_INTERVAL_MS
-    if Due > FLAME_FIRE_MAX_CATCHUP then Due = FLAME_FIRE_MAX_CATCHUP
     if Sonec.State.LookAlignment = LOOKLEFT
     	Angle = 270
     else
@@ -641,7 +634,7 @@ function SonecFlameGunInput(Sonec ref as TSonec,FlameList ref as TFlameList,Prot
     // particles. Do not fabricate historical sweeps through old targets.
     for k = 1 to Due
         if Sonec.Energy.State >= COSTFLAME
-            if FlameAdd(FlameList,ProtoFlame,World,InheritedSpeed,Position,Angle,Radius,Now,Depth) = TRUE
+            if FlameAdd(FlameList,ProtoFlame,World,InheritedSpeed,Position,Angle,Radius,Now,Depth,Sonec.FlameGun) = TRUE
                 Sonec.Energy.State = Sonec.Energy.State-COSTFLAME
             endif
         else

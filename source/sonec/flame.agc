@@ -27,6 +27,10 @@ endfunction
 #constant FLAME_DAMAGE_INTERVAL_MS 100
 #constant FLAME_FIRE_INTERVAL_MS 50
 #constant FLAME_FIRE_MAX_CATCHUP 4
+// Zero preserves the existing synthetic collision fixtures. All real
+// births explicitly normalize this policy; unsupported owners are visual only.
+#constant FLAME_TARGET_EXISTING 0
+#constant FLAME_TARGET_VISUAL 1
 // F6: 26 visual stages; shorter life and increasing forward speed.
 #constant FLAME_LIFE_STAGE_MS 13
 #constant FLAME_LIFE_MAX_STAGE 25
@@ -41,6 +45,45 @@ function FlameDueCount(NextMs as integer,Now as integer,IntervalMs as integer)
     local Due as integer
     if IntervalMs <= 0 or Now < NextMs then exitfunction 0
     Due = Floor((Now-NextMs)*1.0/IntervalMs)+1
+endfunction Due
+
+// The only supported damaging policy is the existing player target set.
+// No opponent or environmental damage rules are invented here.
+function FlameEmitterPolicy(OwnerKind as integer,RequestedPolicy as integer)
+    if OwnerKind = DAMAGE_OBJECT_SONEC and RequestedPolicy = FLAME_TARGET_EXISTING then exitfunction FLAME_TARGET_EXISTING
+endfunction FLAME_TARGET_VISUAL
+
+function FlameEmitterInit(Emitter ref as TFlameEmitter,FirstMs as integer,IntervalMs as integer,MaxCatchup as integer,OwnerKind as integer,OwnerId as integer,TargetPolicy as integer)
+    Emitter.NextFireMs = FirstMs
+    Emitter.WasFiring = FALSE
+    Emitter.IntervalMs = IntervalMs
+    Emitter.MaxCatchup = MaxCatchup
+    Emitter.OwnerKind = OwnerKind
+    Emitter.OwnerId = OwnerId
+    Emitter.TargetPolicy = FlameEmitterPolicy(OwnerKind,TargetPolicy)
+    Emitter.Dropped = 0
+endfunction
+
+// Every source owns its clock. Idle does not accumulate debt; active
+// stalls consume all elapsed slots and cap births at the configured limit.
+function FlameEmitterDue(Emitter ref as TFlameEmitter,Now as integer,Active as integer)
+    local Due as integer
+    Emitter.Dropped = 0
+    if Active = FALSE or Emitter.IntervalMs <= 0 or Emitter.MaxCatchup <= 0
+        Emitter.WasFiring = FALSE
+        exitfunction 0
+    endif
+    if Emitter.WasFiring = FALSE
+        if Emitter.NextFireMs < Now then Emitter.NextFireMs = Now
+        Emitter.WasFiring = TRUE
+    endif
+    Due = FlameDueCount(Emitter.NextFireMs,Now,Emitter.IntervalMs)
+    if Due <= 0 then exitfunction 0
+    Emitter.NextFireMs = Emitter.NextFireMs+Due*Emitter.IntervalMs
+    if Due > Emitter.MaxCatchup
+        Emitter.Dropped = Due-Emitter.MaxCatchup
+        Due = Emitter.MaxCatchup
+    endif
 endfunction Due
 
 function FlameAgeStage(BirthMs as integer,Now as integer)
@@ -288,6 +331,7 @@ function FlameCollideOrbs(FlameList ref as TFlameList,OrbList ref as TOrbList,No
     FlameOrbPoseBuild(OrbList)
     if FlameOrbPoseCount <= 0 then exitfunction
     for i = 0 to FlameList.Flame.Length
+        if FlameList.Flame[i].TargetPolicy = FLAME_TARGET_EXISTING
             FlameRadius = FlameCollisionRadius(FlameList.Flame[i])
             MinX = FlameList.Flame[i].PreviousPosition.x
             MaxX = MinX
@@ -322,6 +366,7 @@ function FlameCollideOrbs(FlameList ref as TFlameList,OrbList ref as TOrbList,No
                     endif
                 endif
             next k
+        endif
     next i
 endfunction
 
@@ -333,6 +378,7 @@ endfunction FlameTargetSerial
 // until actual contact is confirmed by the existing FlameCanDamage gate.
 function FlameDamageReady(Flame ref as TFlame,TargetId as integer,Now as integer)
     local i as integer
+    if Flame.TargetPolicy <> FLAME_TARGET_EXISTING then exitfunction FALSE
     if DiagnosticFlameCounting = TRUE then DiagnosticFlameReadyChecks = DiagnosticFlameReadyChecks+1
     if TargetId <= 0 then exitfunction FALSE
     for i = 0 to Flame.HitList.Length
@@ -346,6 +392,7 @@ endfunction TRUE
 function FlameCanDamage(Flame ref as TFlame,TargetId as integer,Now as integer)
 	local i as integer
 	local Hit as TFlameHit
+    if Flame.TargetPolicy <> FLAME_TARGET_EXISTING then exitfunction FALSE
 	if TargetId <= 0 then exitfunction FALSE
 	for i = 0 to Flame.HitList.Length
 		if Flame.HitList[i].TargetId = TargetId
@@ -372,8 +419,9 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function FlameNew(Flame ref as TFlame,ProtoFlame ref as TProtoFlame,World ref as TWorld,InheritedSpeed as TSpeed,Position as TPosition,Angle as float,Radius as float,Now)
-    DamageOriginStart(Flame.DamageOrigin,DAMAGE_OBJECT_SONEC,0,DAMAGE_SOURCE_FLAME)
+function FlameNew(Flame ref as TFlame,ProtoFlame ref as TProtoFlame,World ref as TWorld,InheritedSpeed as TSpeed,Position as TPosition,Angle as float,Radius as float,Now as integer,Emitter ref as TFlameEmitter)
+    DamageOriginStart(Flame.DamageOrigin,Emitter.OwnerKind,Emitter.OwnerId,DAMAGE_SOURCE_FLAME)
+    Flame.TargetPolicy = FlameEmitterPolicy(Emitter.OwnerKind,Emitter.TargetPolicy)
     Flame.HitList.Length = -1
     Flame.BirthMs = Now
     Flame.LifeCycle = 0
@@ -405,9 +453,9 @@ endfunction
 //----------------------------------------------------------------------
 
 // One particle per call. Callers own their virtual-time emission schedule.
-function FlameAdd(FlameList ref as TFlameList,ProtoFlame ref as TProtoFlame,World ref as TWorld,InheritedSpeed as TSpeed,Position as TPosition,Angle as float,Radius as float,Now as integer,Depth ref as TWeaponDepth)
+function FlameAdd(FlameList ref as TFlameList,ProtoFlame ref as TProtoFlame,World ref as TWorld,InheritedSpeed as TSpeed,Position as TPosition,Angle as float,Radius as float,Now as integer,Depth ref as TWeaponDepth,Emitter ref as TFlameEmitter)
     local Flame as TFlame
-    FlameNew(Flame,ProtoFlame,World,InheritedSpeed,Position,Angle,Radius,Now)
+    FlameNew(Flame,ProtoFlame,World,InheritedSpeed,Position,Angle,Radius,Now,Emitter)
     Flame.WeaponDepth = Depth
     FlameList.Flame.Insert(Flame)
 endfunction TRUE

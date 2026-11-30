@@ -348,7 +348,7 @@ function BomberBombCollideFlames(Bomber ref as TBomber,FlameList ref as TFlameLi
     LastSlot = CollisionEventLoopLast(FlameList.Flame.Length)
     if FirstSlot < 0 or LastSlot > FlameList.Flame.Length then exitfunction
     for i = FirstSlot to LastSlot
-        if CollisionEventSourceAllowed(PROJECTILE_EVENT_FLAME_BOMB,i)
+        if FlameList.Flame[i].TargetPolicy = FLAME_TARGET_EXISTING and CollisionEventSourceAllowed(PROJECTILE_EVENT_FLAME_BOMB,i)
             Radius = FlameCollisionRadius(FlameList.Flame[i])+BOMBER_BOMB_SHOT_RADIUS
             for k = 0 to Bomber.Bomb.Length
                 if Bomber.Bomb[k].Enabled = TRUE
