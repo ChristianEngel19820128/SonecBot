@@ -419,7 +419,7 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function FlameNew(Flame ref as TFlame,ProtoFlame ref as TProtoFlame,World ref as TWorld,InheritedSpeed as TSpeed,Position as TPosition,Angle as float,Radius as float,Now as integer,Emitter ref as TFlameEmitter)
+function FlameNew(Flame ref as TFlame,ProtoFlame ref as TProtoFlame,World ref as TWorld,InheritedSpeed ref as TSpeed,Position ref as TPosition,Angle as float,Radius as float,Now as integer,Emitter ref as TFlameEmitter)
     DamageOriginStart(Flame.DamageOrigin,Emitter.OwnerKind,Emitter.OwnerId,DAMAGE_SOURCE_FLAME)
     Flame.TargetPolicy = FlameEmitterPolicy(Emitter.OwnerKind,Emitter.TargetPolicy)
     Flame.HitList.Length = -1
@@ -453,7 +453,7 @@ endfunction
 //----------------------------------------------------------------------
 
 // One particle per call. Callers own their virtual-time emission schedule.
-function FlameAdd(FlameList ref as TFlameList,ProtoFlame ref as TProtoFlame,World ref as TWorld,InheritedSpeed as TSpeed,Position as TPosition,Angle as float,Radius as float,Now as integer,Depth ref as TWeaponDepth,Emitter ref as TFlameEmitter)
+function FlameAdd(FlameList ref as TFlameList,ProtoFlame ref as TProtoFlame,World ref as TWorld,InheritedSpeed ref as TSpeed,Position ref as TPosition,Angle as float,Radius as float,Now as integer,Depth ref as TWeaponDepth,Emitter ref as TFlameEmitter)
     local Flame as TFlame
     FlameNew(Flame,ProtoFlame,World,InheritedSpeed,Position,Angle,Radius,Now,Emitter)
     Flame.WeaponDepth = Depth
