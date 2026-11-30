@@ -535,7 +535,7 @@ repeat
     if GAME_DEBUG_ENABLED = 1 and Game.IsLost = FALSE and DebugMenuConsumed = FALSE
         // Show only on paused/result screens, not inside timed benchmark frames.
         if Game.IsPause = TRUE and JetBenchState <> 1 and TimerSeriesState <> 1 and FlameSeriesState <> 1
-            DiagnosticTimerSeriesCell(125,"INSERT: Debug menu",700,432,12,1)
+            DiagnosticTimerSeriesCell(125,"INSERT: Debug menu",vx/2,vy/2+92,12,1,1)
         endif
     endif
 	if Game.IsLost = TRUE
