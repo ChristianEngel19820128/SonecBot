@@ -50,4 +50,5 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 - [x] DBG1: developer acceptance 12/12 on 483487f; B03 28/28, B03e 72/72.
 - [x] DBG1b: developer acceptance 8/8 on f54ba19; mandatory HUD alignment, centered pause hint, inline OFF/ON, result Back routing.
 - [x] DBG1c: developer acceptance 10/10 on 88d1311; B03 28/28, B03e 72/72. Legacy shortcuts removed, one-shot explosion tests confirmed.
-- [ ] REF2a: 4 read-only UDT inputs converted to ref (3 profile, 1 contact candidate); developer compile/regression and PHP rescan pending. Expected 162 remaining candidates; REF2b math/collision next.
+- [x] REF2a: developer acceptance 6/6 on 8db403e; PHP 162 value parameters, 0 parser hints, B03 28/28, B03e 72/72.
+- [ ] REF2b: 43 TPosition inputs in 15 pure math/collision functions converted to ref; 108 call sites checked in 53 files. Expected 119 value parameters; developer compile, PHP audit and collision/Flame regression pending. REF2c remaining collision wrappers/pose aliases and small types next.
