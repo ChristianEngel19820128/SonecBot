@@ -276,6 +276,9 @@ repeat
 	endif
 	DiagnosticStressSwitched = FALSE
     DebugMenuInput(Game,CurrentNow)
+    if GAME_DEBUG_ENABLED = 1 and Game.IsLost = FALSE and DebugMenuConsumed = FALSE and DebugMenuResultActive() = TRUE
+        if GetKeyPressed(KEY_BACK) = 1 or InputActionPressed(Keys,Game.JoystickIndex,ACTION_BACK) = 1 then DebugMenuResultBack(Game)
+    endif
 	// Debug keys 1-8 work in Windows and HTML5 (click the browser canvas first).
 	// 1 Walker, 2 platforms, 3 K1d outlines, 4 pixel snap,
 	// 5 tower A/B, 6 platform A/B, 7 drone A/B, 8 Flak bullet HUD.
@@ -535,7 +538,12 @@ repeat
     if GAME_DEBUG_ENABLED = 1 and Game.IsLost = FALSE and DebugMenuConsumed = FALSE
         // Show only on paused/result screens, not inside timed benchmark frames.
         if Game.IsPause = TRUE and JetBenchState <> 1 and TimerSeriesState <> 1 and FlameSeriesState <> 1
-            DiagnosticTimerSeriesCell(125,"INSERT: Debug menu",vx/2,vy/2+92,12,1,1)
+            if DebugMenuResultActive() = TRUE
+                // Result tables occupy the middle of the screen; keep their hint separate.
+                DiagnosticTimerSeriesCell(125,"INSERT / BACK: Debug menu",vx/2,vy-18,12,1,1)
+            else
+                DiagnosticTimerSeriesCell(125,"INSERT: Debug menu",vx/2,vy/2+92,12,1,1)
+            endif
         endif
     endif
 	if Game.IsLost = TRUE
