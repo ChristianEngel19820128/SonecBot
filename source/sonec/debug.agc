@@ -1,7 +1,7 @@
-// B03a/b: F10 toggles diagnostic geometry; F11 area, F12 platform bomb.
+// B03a/b: diagnostic geometry and one-shot pointer explosion fixtures.
 global ExplosionDebugVisible as integer
-global DiagnosticNumberBank as integer
-global DiagnosticNumberBankText as integer
+global DebugExplosionPending as integer
+global DiagnosticFixtureText as integer
 global ExplosionDebugLineSprite as integer
 global ExplosionDebugText as integer
 global ExplosionDebugTraceEnabled as integer
@@ -21,23 +21,16 @@ function ExplosionDebugInput(Game ref as TGame,Now as integer)
     local WavePressed as integer
     local BombPressed as integer
     if GAME_DEBUG_ENABLED = 0 then exitfunction
-    if ExplosionDebugVisible = FALSE then exitfunction
-    if DiagnosticNumberBank = TRUE
-        AreaPressed = GetKeyPressed(KEY_4)
-        WavePressed = GetKeyPressed(KEY_5)
-        BombPressed = GetKeyPressed(KEY_6)
-    endif
-    if Device$ = "windows"
-        if GetRawKeyPressed(122) = 1
-            if GetKeyState(KEY_SHIFT) = 1
-                WavePressed = TRUE
-            else
-                AreaPressed = TRUE
-            endif
-        endif
-        if GetRawKeyPressed(123) = 1 then BombPressed = TRUE
-    endif
-    if AreaPressed = FALSE and WavePressed = FALSE and BombPressed = FALSE then exitfunction
+    if DebugExplosionPending = 0 then exitfunction
+    if GetPointerPressed() = 0 then exitfunction
+    AreaPressed = FALSE
+    WavePressed = FALSE
+    BombPressed = FALSE
+    if DebugExplosionPending = 1 then AreaPressed = TRUE
+    if DebugExplosionPending = 2 then WavePressed = TRUE
+    if DebugExplosionPending = 3 then BombPressed = TRUE
+    // Consume once even when no eligible platform is under the pointer.
+    DebugExplosionPending = 0
     P.x = GetPointerX()
     P.y = GetPointerY()+Game.World.Position.y
     if AreaPressed = TRUE then ExplosionAddProfile(Game,1,P,Now,Origin,ExplosionConfig.Area)
@@ -101,7 +94,7 @@ function ExplosionDebugDraw(Game ref as TGame)
         SetTextSize(ExplosionDebugText,12)
         SetTextPosition(ExplosionDebugText,8,120)
     endif
-    SetTextString(ExplosionDebugText,"B03 M bank: 2 geometry | 4 area | 5 wave | 6 bomb | JSON "+Str(ExplosionConfigLoaded)+" fallback "+Str(ExplosionConfigFallbacks)+" | wave frames "+Str(Game.ProtoExplosion.AnimExplosion[5].Length+1)+" graphic "+Str(ExplosionConfig.Wave.Graphic))
+    SetTextString(ExplosionDebugText,"B03 | INSERT: explosion tests | JSON "+Str(ExplosionConfigLoaded)+" fallback "+Str(ExplosionConfigFallbacks)+" | wave frames "+Str(Game.ProtoExplosion.AnimExplosion[5].Length+1)+" graphic "+Str(ExplosionConfig.Wave.Graphic))
     DrawText(ExplosionDebugText)
     for i = 0 to Game.ExplosionList.Explosion.Length
         if Game.ExplosionList.Explosion[i].Enabled = TRUE
@@ -1574,7 +1567,7 @@ function DiagnosticCsvDraw()
     if DiagnosticCsvAllowed = FALSE
         Label$ = "CSV BLOCKED on this platform | selftests / profiler available"
     else
-        Label$ = "CSV 0 (normal bank) damage "+Str(DamageTraceEnabled)+" | M bank 8 explosion/projectile "+Str(ExplosionDebugTraceEnabled)+" | 7 edge "+Str(SonecEdgeCsvEnabled)+" measure "+Str(ExplosionMeasureEnabled)
+        Label$ = "CSV damage "+Str(DamageTraceEnabled)+" | explosion/projectile "+Str(ExplosionDebugTraceEnabled)+" | edge "+Str(SonecEdgeCsvEnabled)+" measure "+Str(ExplosionMeasureEnabled)
     endif
     SetTextString(DiagnosticCsvText,Label$)
     DrawText(DiagnosticCsvText)
@@ -2480,8 +2473,8 @@ function DiagnosticTimerSeriesDraw()
     next i
     DiagnosticTimerSeriesCell(122,"V: 5s warmup + 60s | B: existing 5s stress | focus V1 world, V2 cloud, V3 effects, B explosions",12,377,11,0,0)
     DiagnosticTimerSeriesCell(123,"Load: V2 drop/add/recycle; B flak/bomb/shot | N intervals | times in ms | positive sim gain = faster",12,394,11,0,0)
-    S = "Screenshot results | T: return to normal game | Back: debug menu"
-    if TimerSeriesState = 3 then S = TimerSeriesError+" | completed rows retained | T: exit"
+    S = "Screenshot results | INSERT / BACK: debug menu"
+    if TimerSeriesState = 3 then S = TimerSeriesError+" | completed rows retained | INSERT / BACK"
     DiagnosticTimerSeriesCell(124,S,12,415,13,1,0)
 endfunction
 
@@ -3527,7 +3520,7 @@ function DiagnosticFlameGateDraw()
         endif
         DiagnosticTimerSeriesCell(7,S,12,265,13,Kind,0)
     endif
-    DiagnosticTimerSeriesCell(6,"L: return | Back: debug menu | Screenshot",12,290,13,1,0)
+    DiagnosticTimerSeriesCell(6,"INSERT / BACK: debug menu | Screenshot",12,290,13,1,0)
 endfunction
 
 function DiagnosticFlameSample(Game ref as TGame)
@@ -3711,7 +3704,7 @@ function DiagnosticFlameSeriesDraw()
         S = S+" | sprites/fallback "+Str(FlameSeriesResults[k].Sprites)+"/"+Str(FlameSeriesResults[k].Fallbacks)
         DiagnosticTimerSeriesCell(92+k*2,S,12,203+k*50,11,0,0)
     next k
-    S = "Screenshot | F or G: exit | Back: debug menu | times in ms"
+    S = "Screenshot | INSERT / BACK: debug menu | times in ms"
     if FlameSeriesState = 3 then S = DiagnosticFlameError+" | completed rows retained | F/G: exit"
     DiagnosticTimerSeriesCell(123,S,12,340,13,1,0)
 endfunction
@@ -3774,7 +3767,7 @@ function DiagnosticFlameResultDraw()
     endif
     S = "Timing self-tests "+Str(DiagnosticFlameTimingCases-DiagnosticFlameTimingFailures)+"/"+Str(DiagnosticFlameTimingCases)+" | 50/s | "+Str(FLAME_LIFE_MS)+"ms life"
     DiagnosticTimerSeriesCell(113,S,12,310,13,0,0)
-    DiagnosticTimerSeriesCell(112,"Screenshot | V: next fixture / off | Back: debug menu",12,330,13,1,0)
+    DiagnosticTimerSeriesCell(112,"Screenshot | INSERT / BACK: debug menu",12,330,13,1,0)
 endfunction
 
 function DiagnosticBaseUpdate(Game ref as TGame,Now as integer)
@@ -3877,24 +3870,24 @@ function DiagnosticBaseEmit(Game ref as TGame,Now as integer)
     endif
 endfunction
 
-function DiagnosticNumberBankDraw()
+function DiagnosticFixtureDraw()
     local LabelText as string
     local StatusText as string
-    if DiagnosticNumberBank = FALSE and DiagnosticStressLevel = 0 and DiagnosticBaseLevel = 0 and DiagnosticGameplaySmokeMode = 0 then exitfunction
-    if DiagnosticNumberBankText = 0
-        DiagnosticNumberBankText = CreateText("")
-        SetTextSize(DiagnosticNumberBankText,12)
-        SetTextPosition(DiagnosticNumberBankText,8,266)
-        SetTextColor(DiagnosticNumberBankText,255,220,100,255)
+    if DiagnosticStressLevel = 0 and DiagnosticBaseLevel = 0 and DiagnosticGameplaySmokeMode = 0 then exitfunction
+    if DiagnosticFixtureText = 0
+        DiagnosticFixtureText = CreateText("")
+        SetTextSize(DiagnosticFixtureText,12)
+        SetTextPosition(DiagnosticFixtureText,8,266)
+        SetTextColor(DiagnosticFixtureText,255,220,100,255)
     endif
-    LabelText = "M bank ON | 1/P profiler | 2 geom | 3 tests | 4/5/6 blasts | 7/8 CSV | 9/0/N/C render | B stress | V base | K smoke A/B | F Flame production | G multi | L Flame gate | R Jetfire"
+    LabelText = "INSERT: Debug menu"
     if DiagnosticStressLevel > 0
         StatusText = "setup"
         if DiagnosticStressReady = TRUE then StatusText = "running"
         if DiagnosticStressDone = TRUE then StatusText = "done"
         if DiagnosticStressFailed = TRUE then StatusText = "setup FAILED"
         LabelText = "STRESS "+Str(DiagnosticStressLevel)+"/3 "+StatusText+" | flak "+Str(DiagnosticStressSpawned)+"/"+Str(DiagnosticStressLevel*2-1)
-        LabelText = LabelText+" bombs "+Str(DiagnosticStressBombs)+"/"+Str(DiagnosticStressLevel*5)+" shots "+Str(DiagnosticStressShots)+" | M bank + B: next/off"
+        LabelText = LabelText+" bombs "+Str(DiagnosticStressBombs)+"/"+Str(DiagnosticStressLevel*5)+" shots "+Str(DiagnosticStressShots)+" | INSERT: next/off"
     endif
     if DiagnosticBaseLevel > 0
         StatusText = "setup"
@@ -3903,17 +3896,17 @@ function DiagnosticNumberBankDraw()
         if DiagnosticBaseDone = TRUE then StatusText = "done 60s"
         if DiagnosticBaseFailed = TRUE then StatusText = "setup FAILED"
         LabelText = "BASE "+Str(DiagnosticBaseLevel)+"/5 "+StatusText
-        if DiagnosticBaseLevel >= 4 then LabelText = LabelText+" | Flame baseline | V next/off"
+        if DiagnosticBaseLevel >= 4 then LabelText = LabelText+" | Flame baseline | INSERT: next/off"
         if FlameSeriesState = 1
-            LabelText = "FLAME PRODUCTION "+Str(FlameSeriesIndex+1)+"/2 V"+Str(DiagnosticBaseLevel)+" | "+StatusText+" | F abort"
-            if FlameSeriesMulti = TRUE then LabelText = "FLAME F7 MULTI "+Str(FlameSeriesIndex+1)+"/3 | "+StatusText+" | G abort"
+            LabelText = "FLAME PRODUCTION "+Str(FlameSeriesIndex+1)+"/2 V"+Str(DiagnosticBaseLevel)+" | "+StatusText+" | INSERT: stop"
+            if FlameSeriesMulti = TRUE then LabelText = "FLAME F7 MULTI "+Str(FlameSeriesIndex+1)+"/3 | "+StatusText+" | INSERT: stop"
         endif
         if DiagnosticBaseLevel = 1 then LabelText = LabelText+" | sky"
         if DiagnosticBaseLevel = 2
-            LabelText = LabelText+" | 30 clouds | B cached bounds | K next | T series"
-            if CloudReferenceBounds = TRUE then LabelText = "BASE 2/3 "+StatusText+" | A reference bounds | K next | T series"
-            if CloudIndividualExperiment = TRUE then LabelText = "BASE 2/3 "+StatusText+" | C individual | K next | H "+Str(DiagnosticBaseCloudChurn)+" | T series"
-            if CloudDenseExperiment = TRUE then LabelText = "BASE 2/3 "+StatusText+" | "+DiagnosticCloudModeName(CloudBenchmarkMode)+" dense | K next | H "+Str(DiagnosticBaseCloudChurn)+" | T series"
+            LabelText = LabelText+" | 30 clouds | B cached bounds | INSERT: variant"
+            if CloudReferenceBounds = TRUE then LabelText = "BASE 2/3 "+StatusText+" | A reference bounds | INSERT: variant"
+            if CloudIndividualExperiment = TRUE then LabelText = "BASE 2/3 "+StatusText+" | C individual | churn "+Str(DiagnosticBaseCloudChurn)+" | INSERT: variant"
+            if CloudDenseExperiment = TRUE then LabelText = "BASE 2/3 "+StatusText+" | "+DiagnosticCloudModeName(CloudBenchmarkMode)+" dense | churn "+Str(DiagnosticBaseCloudChurn)+" | INSERT: variant"
         endif
         if DiagnosticBaseLevel = 3
             LabelText = LabelText+" | smoke original"
@@ -3970,9 +3963,9 @@ function DiagnosticNumberBankDraw()
                 if DiagnosticBaseDone = TRUE then LabelText = LabelText+" ID "+Str(SmokeExperimentLookupID)
             endif
             if SmokeExperimentFailed = TRUE then LabelText = "BASE 3/3 "+StatusText+" | POOL/ASSET FAILED"
-            LabelText = LabelText+" | K next | N draw | V off"
+            LabelText = LabelText+" | INSERT: variant/render/stop"
         else
-            LabelText = LabelText+" | 9/0/N/C A/B restart | V next/off"
+            LabelText = LabelText+" | INSERT: render/next/off"
         endif
     endif
     if DiagnosticGameplaySmokeMode > 0
@@ -3981,21 +3974,21 @@ function DiagnosticNumberBankDraw()
             LabelText = "GAME smoke Q "+Str(SmokeExperimentPoolCount)+" build "+Str(SmokeExperimentBuildMs)+"ms ID "+Str(SmokeExperimentLookupID)
             if SmokeExperimentFailed = TRUE then LabelText = "GAME smoke Q POOL FAILED (original fallback)"
         endif
-        LabelText = LabelText+" | "+Str(FramePerfIntervalSum/1000.0,1)+"s | M bank + K next/off"
+        LabelText = LabelText+" | "+Str(FramePerfIntervalSum/1000.0,1)+"s | INSERT: next/off"
     endif
     if DiagnosticBaseLevel = 0 and DiagnosticStressLevel = 0 and DiagnosticGameplaySmokeMode = 0
         if SmokeExperimentMode = 16
-            LabelText = "GAME standard Q "+Str(SmokeExperimentPoolCount)+" build "+Str(SmokeExperimentBuildMs)+"ms ID "+Str(SmokeExperimentLookupID)+" | K A/B | B stress | V base | T timer series"
+            LabelText = "GAME standard Q "+Str(SmokeExperimentPoolCount)+" build "+Str(SmokeExperimentBuildMs)+"ms ID "+Str(SmokeExperimentLookupID)+" | INSERT: benchmarks"
         else
-            if SmokeExperimentFailed = TRUE then LabelText = "GAME standard Q POOL FAILED (original fallback) | K A/B"
+            if SmokeExperimentFailed = TRUE then LabelText = "GAME standard Q POOL FAILED (original fallback) | INSERT: benchmarks"
         endif
     endif
-    if TimerSeriesState = 1 then LabelText = "TIMER SERIES "+Str(TimerSeriesIndex+1)+"/12 "+DiagnosticTimerSeriesStageName(TimerSeriesIndex)+" | "+StatusText+" | T abort"
+    if TimerSeriesState = 1 then LabelText = "TIMER SERIES "+Str(TimerSeriesIndex+1)+"/12 "+DiagnosticTimerSeriesStageName(TimerSeriesIndex)+" | "+StatusText+" | INSERT: stop"
     if LabelText <> DiagnosticStressHudString
-        SetTextString(DiagnosticNumberBankText,LabelText)
+        SetTextString(DiagnosticFixtureText,LabelText)
         DiagnosticStressHudString = LabelText
     endif
-    DrawText(DiagnosticNumberBankText)
+    DrawText(DiagnosticFixtureText)
 endfunction
 
 
@@ -4116,7 +4109,7 @@ function SimPerfDraw(Now as integer)
         SetTextString(SimPerfHudB,S)
         S = "weapon hits "+SimPerfLabel(7)+" explosions "+SimPerfLabel(8)+" effects "+SimPerfLabel(9)
         SetTextString(SimPerfHudC,S)
-        S = "Render M bank: 9 cloud "+Str(1-RenderCloudHidden)+" 0 sky "+Str(1-RenderSkyHidden)+" N smoke/jet "+Str(1-RenderParticlesHidden)+" C cull "+Str(1-RenderCloudCullDisabled)
+        S = "Render: cloud "+Str(1-RenderCloudHidden)+" sky "+Str(1-RenderSkyHidden)+" particles "+Str(1-RenderParticlesHidden)+" cull "+Str(1-RenderCloudCullDisabled)
         S = S+" | clouds active/draw/skip "+Str(RenderCloudActive)+"/"+Str(RenderCloudDrawn)+"/"+Str(RenderCloudSkipped)
         if CloudProductionIndividual = TRUE then S = S+" | own "+Str(CloudProductionSpriteCount)+" reuse "+Str(CloudProductionReuses)+" replace "+Str(CloudProductionReplacements)+" fail "+Str(CloudProductionFailures)
         SetTextString(SimPerfHudD,S)
