@@ -211,7 +211,11 @@ endfunction
 // than quitting the round. The result remains available until explicit stop.
 function DebugMenuResultBack(Game ref as TGame)
     DebugMenuConsumed = TRUE
-    DebugMenuOpen(Game,6)
+    if DebugMenuExclusive() = TRUE
+        DebugMenuOpen(Game,6)
+    else
+        DebugMenuOpen(Game,2)
+    endif
 endfunction
 
 function DebugMenuClose(Game ref as TGame)
@@ -377,7 +381,8 @@ function DebugMenuInput(Game ref as TGame,Now as integer)
             DebugMenuClose(Game)
         else
             DebugMenuOpen(Game,0)
-            if DebugMenuExclusive() = TRUE or DebugMenuResultActive() = TRUE then DebugMenuPage = 6
+            if DebugMenuResultActive() = TRUE then DebugMenuPage = 2
+            if DebugMenuExclusive() = TRUE then DebugMenuPage = 6
         endif
         exitfunction
     endif
