@@ -37,7 +37,7 @@ endfunction Value
 //
 //--------------------------------------------------------------------
 
-function CalcDeltaX(AbsolutePosition as TPosition,TargetPosition as TPosition)
+function CalcDeltaX(AbsolutePosition ref as TPosition,TargetPosition ref as TPosition)
 
 	local Value as float
 	
@@ -49,7 +49,7 @@ endfunction Value
 //
 //--------------------------------------------------------------------
 
-function CalcDeltaY(AbsolutePosition as TPosition,TargetPosition as TPosition)
+function CalcDeltaY(AbsolutePosition ref as TPosition,TargetPosition ref as TPosition)
 
 	local Value as float
 	
@@ -61,7 +61,7 @@ endfunction Value
 //
 //--------------------------------------------------------------------
 
-function CalcRadius(AbsolutePosition as TPosition,TargetPosition as TPosition)
+function CalcRadius(AbsolutePosition ref as TPosition,TargetPosition ref as TPosition)
 	
 	local Value as float
 	local x as float
@@ -78,7 +78,7 @@ endfunction Value
 //
 //--------------------------------------------------------------------
 
-function CalcAngle(AbsolutePosition as TPosition,TargetPosition as TPosition)
+function CalcAngle(AbsolutePosition ref as TPosition,TargetPosition ref as TPosition)
 	
 	local Value as float
 	local Radius as float
