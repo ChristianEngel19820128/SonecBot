@@ -1108,6 +1108,7 @@ function CollisionDebugRunSelfTests()
     local Saved as TProjectileBoxPose[-1]
     local SavedStart as integer
     local SavedEnd as integer
+    local SavedMode as integer
     local SavedKind as integer
     local SavedSource as integer
     local SavedTarget as integer
@@ -3232,7 +3233,6 @@ function DiagnosticFlameGateRun()
     local SavedLookup as integer[255]
     local SavedStart as integer
     local SavedEnd as integer
-    local SavedMode as integer
     local SavedCounting as integer
     local Scenario as integer
     local ModeIndex as integer
