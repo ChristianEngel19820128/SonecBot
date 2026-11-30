@@ -356,9 +356,9 @@ function DebugMenuDraw()
     local Id as integer
     local Kind as integer
     local S as string
-    DiagnosticTimerSeriesCell(120,"SONECBOT | DEBUG MENU",16,12,22,1)
+    DiagnosticTimerSeriesCell(120,"SONECBOT | DEBUG MENU",16,12,22,1,0)
     S = "Paused | profiler"+DebugMenuFlag(FramePerfEnabled)+" | base "+Str(DiagnosticBaseLevel)+" | stress "+Str(DiagnosticStressLevel)+" | smoke "+Str(DiagnosticGameplaySmokeMode)
-    DiagnosticTimerSeriesCell(121,S,16,43,13,0)
+    DiagnosticTimerSeriesCell(121,S,16,43,13,0,0)
     S = "Select category"
     if DebugMenuPage = 1 then S = "Performance / rendering"
     if DebugMenuPage = 2 then S = "Benchmarks | fixture tests may start a new round"
@@ -372,7 +372,7 @@ function DebugMenuDraw()
         if TimerSeriesState > 0 then S = "Timer A/B series | stop starts a new round"
         if FlameSeriesState > 0 then S = "Flame series | stop starts a new round"
     endif
-    DiagnosticTimerSeriesCell(122,S,16,69,15,1)
+    DiagnosticTimerSeriesCell(122,S,16,69,15,1,0)
     SavedRow = DebugMenuRow
     Count = DebugMenuCount()
     for i = 0 to Count-1
@@ -390,9 +390,9 @@ function DebugMenuDraw()
         else
             S = "   "+S
         endif
-        DiagnosticTimerSeriesCell(10+i,S,24,100+i*26,16,Kind)
+        DiagnosticTimerSeriesCell(10+i,S,24,100+i*26,16,Kind,0)
     next i
     DebugMenuRow = SavedRow
-    DiagnosticTimerSeriesCell(123,"UP / DOWN  Navigate    ENTER  Select    BACKSPACE  Back    INSERT  Close",16,400,14,1)
-    DiagnosticTimerSeriesCell(124,"Legacy diagnostic hotkeys remain available outside this menu.",16,424,12,0)
+    DiagnosticTimerSeriesCell(123,"UP / DOWN  Navigate    ENTER  Select    BACKSPACE  Back    INSERT  Close",16,400,14,1,0)
+    DiagnosticTimerSeriesCell(124,"Legacy diagnostic hotkeys remain available outside this menu.",16,424,12,0,0)
 endfunction
