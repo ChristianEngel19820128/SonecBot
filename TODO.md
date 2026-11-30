@@ -48,4 +48,5 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 - [ ] REF0–REF4: developer PHP baseline 52 files / 874 functions / 137 types / 1297 REF / 166 by-value / 0 direct arrays / 0 parser hints; PHP browser confirmed, tools/root autodetection developer-confirmed. REF1 classify aliases/writes/call sites, REF2 targeted changes, REF3 runtime verification, REF4 exceptions and final audit. J2–J7 after REF audit. New jetfire.png confirmed committed.
 
 - [x] DBG1: developer acceptance 12/12 on 483487f; B03 28/28, B03e 72/72.
-- [ ] DBG1b: mandatory HUD alignment, centered pause hint, inline OFF/ON, result Back routing implemented; developer compile/runtime pending. Legacy shortcut cleanup and pointer actions still open.
+- [x] DBG1b: developer acceptance 8/8 on f54ba19; mandatory HUD alignment, centered pause hint, inline OFF/ON, result Back routing.
+- [ ] DBG1c: legacy diagnostic shortcuts removed, one-shot pointer explosion tests in central menu, status HUD retained. Compile/Windows/HTML5 acceptance pending; then REF1/2.
