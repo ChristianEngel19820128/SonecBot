@@ -117,7 +117,7 @@ function DebugMenuLabel(Id as integer)
     if Id = 26 then Result = "Smoke / cloud variant: next"
     if Id = 27 then Result = "Cloud churn" + DebugMenuFlag(DiagnosticBaseCloudChurn)
     if Id = 28 then Result = "Gameplay smoke A/B: next"
-    if Id = 61 then Result = "Stop test / return to game"
+    if Id = 61 then Result = "Stop test / return to debug benchmarks"
     if Id = 30 then Result = "B03 / B03e self tests"
     if Id = 31 then Result = "Flame deterministic damage gate"
     if Id = 32 then Result = "Jetfire constructor checks + series"
@@ -132,7 +132,7 @@ function DebugMenuLabel(Id as integer)
     if Id = 48 then Result = "Tower every frame" + DebugMenuFlag(TowerMotionEveryFrameEnabled)
     if Id = 49 then Result = "Platform every frame" + DebugMenuFlag(PlateMotionEveryFrameEnabled)
     if Id = 50 then Result = "Damage CSV" + DebugMenuFlag(DamageTraceEnabled)
-    if Id = 51 then Result = "Legacy edge / explosion CSV" + DebugMenuFlag(SonecEdgeCsvEnabled)
+    if Id = 51 then Result = "Legacy edge / explosion CSV" + DebugMenuFlag(DebugMenuSwitchValue(Id))
     if Id = 52 then Result = "Explosion hit CSV" + DebugMenuFlag(ExplosionDebugTraceEnabled)
     if DebugMenuPage = 6 and Id = 99 then Result = "Return to test / results"
     if DebugMenuPage = 0 and Id = 99 then Result = "Back to game"
@@ -157,6 +157,62 @@ function DebugMenuAllowed(Id as integer)
     if Id >= 50 and Id <= 52 and DiagnosticCsvAllowed = FALSE then Result = FALSE
     if Id = 61 and Active = FALSE then Result = FALSE
 endfunction Result
+
+// Only immediate switches stay in the menu. A/B render changes during a
+// base fixture and cloud churn restart the fixture, so they require Enter.
+function DebugMenuInlineSwitch(Id as integer)
+    local Result as integer
+    Result = FALSE
+    if Id >= 10 and Id <= 14 and DiagnosticBaseLevel = 0 then Result = TRUE
+    if Id >= 40 and Id <= 52 then Result = TRUE
+endfunction Result
+
+function DebugMenuSwitchValue(Id as integer)
+    local Result as integer
+    Result = FALSE
+    if Id = 10 then Result = FramePerfEnabled
+    if Id = 11 then Result = RenderCloudHidden
+    if Id = 12 then Result = RenderSkyHidden
+    if Id = 13 then Result = RenderParticlesHidden
+    if Id = 14 then Result = RenderCloudCullDisabled
+    if Id = 40 then Result = ExplosionDebugVisible
+    if Id = 41 then Result = SonecCollisionDebugVisible
+    if Id = 42 then Result = WalkerDebugEnabled
+    if Id = 43 then Result = PlateDebugEnabled
+    if Id = 44 then Result = FlarakDebugVisible
+    if Id = 45 then Result = FlarakCollisionDebugVisible
+    if Id = 46 then Result = DroneMotionUseGate
+    if Id = 47 then Result = MotionRenderSnapEnabled
+    if Id = 48 then Result = TowerMotionEveryFrameEnabled
+    if Id = 49 then Result = PlateMotionEveryFrameEnabled
+    if Id = 50 then Result = DamageTraceEnabled
+    if Id = 51 then Result = (SonecEdgeCsvEnabled = TRUE or ExplosionMeasureEnabled = TRUE)
+    if Id = 52 then Result = ExplosionDebugTraceEnabled
+endfunction Result
+
+function DebugMenuResultActive()
+    local Result as integer
+    Result = FALSE
+    if JetBenchState >= 2 or FlameGateVisible = TRUE or TimerSeriesState >= 2 or FlameSeriesState >= 2 then Result = TRUE
+    if DiagnosticBaseLevel > 0 and (DiagnosticBaseDone = TRUE or DiagnosticBaseFailed = TRUE) then Result = TRUE
+    if DiagnosticStressLevel > 0 and (DiagnosticStressDone = TRUE or DiagnosticStressFailed = TRUE) then Result = TRUE
+endfunction Result
+
+function DebugMenuOpen(Game ref as TGame,Page as integer)
+    DebugMenuPreviousPause = Game.IsPause
+    Game.IsPause = TRUE
+    DebugMenuVisible = TRUE
+    DebugMenuPage = Page
+    DebugMenuRow = 0
+    FramePerfPreviousValid = FALSE
+endfunction
+
+// Back on a finished result opens the restricted return/stop menu rather
+// than quitting the round. The result remains available until explicit stop.
+function DebugMenuResultBack(Game ref as TGame)
+    DebugMenuConsumed = TRUE
+    DebugMenuOpen(Game,6)
+endfunction
 
 function DebugMenuClose(Game ref as TGame)
     DebugMenuVisible = FALSE
@@ -196,7 +252,7 @@ function DebugMenuExecute(Game ref as TGame,Now as integer,Id as integer)
         DebugMenuRow = 0
         exitfunction
     endif
-    DebugMenuClose(Game)
+    if DebugMenuInlineSwitch(Id) = FALSE then DebugMenuClose(Game)
     if Id = 99 then exitfunction
     select Id
         case 10
@@ -302,6 +358,7 @@ function DebugMenuExecute(Game ref as TGame,Now as integer,Id as integer)
         endcase
         case 61
             DebugMenuStop(Game,Now)
+            DebugMenuOpen(Game,2)
         endcase
     endselect
 endfunction
@@ -319,13 +376,8 @@ function DebugMenuInput(Game ref as TGame,Now as integer)
         if DebugMenuVisible = TRUE
             DebugMenuClose(Game)
         else
-            DebugMenuPreviousPause = Game.IsPause
-            Game.IsPause = TRUE
-            DebugMenuVisible = TRUE
-            DebugMenuPage = 0
-            if DebugMenuExclusive() = TRUE then DebugMenuPage = 6
-            DebugMenuRow = 0
-            FramePerfPreviousValid = FALSE
+            DebugMenuOpen(Game,0)
+            if DebugMenuExclusive() = TRUE or DebugMenuResultActive() = TRUE then DebugMenuPage = 6
         endif
         exitfunction
     endif
@@ -343,9 +395,18 @@ function DebugMenuInput(Game ref as TGame,Now as integer)
     Count = DebugMenuCount()
     if GetKeyPressed(KEY_UP) = 1 then DebugMenuRow = Mod(DebugMenuRow+Count-1,Count)
     if GetKeyPressed(KEY_DOWN) = 1 then DebugMenuRow = Mod(DebugMenuRow+1,Count)
-    if GetKeyPressed(KEY_ENTER) = 1
-        Id = DebugMenuId()
-        DebugMenuExecute(Game,Now,Id)
+    Id = DebugMenuId()
+    if DebugMenuInlineSwitch(Id) = TRUE
+        // Left explicitly sets OFF, right explicitly sets ON. Enter toggles.
+        if GetKeyPressed(KEY_LEFT) = 1
+            if DebugMenuSwitchValue(Id) = TRUE then DebugMenuExecute(Game,Now,Id)
+        elseif GetKeyPressed(KEY_RIGHT) = 1
+            if DebugMenuSwitchValue(Id) = FALSE then DebugMenuExecute(Game,Now,Id)
+        elseif GetKeyPressed(KEY_ENTER) = 1
+            DebugMenuExecute(Game,Now,Id)
+        endif
+    else
+        if GetKeyPressed(KEY_ENTER) = 1 then DebugMenuExecute(Game,Now,Id)
     endif
 endfunction
 
@@ -366,7 +427,9 @@ function DebugMenuDraw()
     if DebugMenuPage = 4 then S = "Gameplay diagnostics"
     if DebugMenuPage = 5 then S = "Data / logging | Windows only"
     if DebugMenuPage = 6
-        S = "Exclusive test active"
+        S = "Test results / controls"
+        if DiagnosticBaseLevel > 0 then S = "Base fixture | stop starts a new round"
+        if DiagnosticStressLevel > 0 then S = "Stress fixture | stop starts a new round"
         if JetBenchState > 0 then S = "Jetfire reference series"
         if FlameGateVisible = TRUE then S = "Flame deterministic damage gate"
         if TimerSeriesState > 0 then S = "Timer A/B series | stop starts a new round"
@@ -379,6 +442,7 @@ function DebugMenuDraw()
         DebugMenuRow = i
         Id = DebugMenuId()
         S = DebugMenuLabel(Id)
+        if DebugMenuInlineSwitch(Id) = TRUE then S = S+"  < / >"
         Kind = 0
         if DebugMenuAllowed(Id) = FALSE
             S = S+" [unavailable]"
@@ -393,6 +457,6 @@ function DebugMenuDraw()
         DiagnosticTimerSeriesCell(10+i,S,24,100+i*26,16,Kind,0)
     next i
     DebugMenuRow = SavedRow
-    DiagnosticTimerSeriesCell(123,"UP / DOWN  Navigate    ENTER  Select    BACKSPACE  Back    INSERT  Close",16,400,14,1,0)
-    DiagnosticTimerSeriesCell(124,"Legacy diagnostic hotkeys remain available outside this menu.",16,424,12,0,0)
+    DiagnosticTimerSeriesCell(123,"UP / DOWN  Navigate    LEFT OFF / RIGHT ON    ENTER  Select    BACKSPACE  Back    INSERT  Close",16,400,13,1,0)
+    DiagnosticTimerSeriesCell(124,"Switches stay here. Fixture changes may restart a round. Legacy hotkeys remain.",16,424,12,0,0)
 endfunction
