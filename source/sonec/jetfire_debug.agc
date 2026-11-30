@@ -278,17 +278,17 @@ function JetBenchDraw(Game ref as TGame)
     if JetBenchState = 1
         JetBenchStep(Game,JetBenchRows[JetBenchCase])
         S = "Jetfire J0 | case "+Str(JetBenchCase+1)+"/6 | virtual "+Str(JetBenchFrame*1.0/JetBenchRows[JetBenchCase].Rate,1)+"/65s | R abort"
-        DiagnosticTimerSeriesCell(120,S,12,10,16,1)
-        DiagnosticTimerSeriesCell(121,"Fixed input frames | 5s warmup + 60s sample | display rate unchanged",12,34,12,0)
+        DiagnosticTimerSeriesCell(120,S,12,10,16,1,0)
+        DiagnosticTimerSeriesCell(121,"Fixed input frames | 5s warmup + 60s sample | display rate unchanged",12,34,12,0,0)
         S = "Events "+Str(JetBenchRows[JetBenchCase].Events)+" | errors "+Str(JetBenchRows[JetBenchCase].Errors)
-        DiagnosticTimerSeriesCell(122,S,12,52,12,0)
+        DiagnosticTimerSeriesCell(122,S,12,52,12,0,0)
     else
-        DiagnosticTimerSeriesCell(120,"JETFIRE J0/J1 | checks "+Str(JetBenchChecks-JetBenchFailures)+"/"+Str(JetBenchChecks)+" | R return",12,8,16,1)
+        DiagnosticTimerSeriesCell(120,"JETFIRE J0/J1 | checks "+Str(JetBenchChecks-JetBenchFailures)+"/"+Str(JetBenchChecks)+" | R return",12,8,16,1,0)
         if JetBenchError <> ""
-            DiagnosticTimerSeriesCell(121,JetBenchError,12,32,14,2)
+            DiagnosticTimerSeriesCell(121,JetBenchError,12,32,14,2,0)
             exitfunction
         endif
-        DiagnosticTimerSeriesCell(121,"Virtual Hz | events / births S/D/B/R | gross fuel | active mean/max/slots | errors",12,30,11,0)
+        DiagnosticTimerSeriesCell(121,"Virtual Hz | events / births S/D/B/R | gross fuel | active mean/max/slots | errors",12,30,11,0,0)
         for i = 0 to 5
             N = JetBenchRows[i].Samples
             if N < 1 then N = 1
@@ -297,11 +297,11 @@ function JetBenchDraw(Game ref as TGame)
             Y = 48+i*37
             S = Name+" "+Str(JetBenchRows[i].Rate)+" | "+Str(JetBenchRows[i].Events)+" / "+Str(JetBenchRows[i].SonecBirths)+"/"+Str(JetBenchRows[i].DroneBirths)+"/"+Str(JetBenchRows[i].BomberBirths)+"/"+Str(JetBenchRows[i].RocketBirths)
             S = S+" | "+Str(JetBenchRows[i].Fuel)+" | "+Str(JetBenchRows[i].ActiveSum/N,1)+"/"+Str(JetBenchRows[i].ActiveMax)+"/"+Str(JetBenchRows[i].SlotsMax)+" | "+Str(JetBenchRows[i].Errors)
-            DiagnosticTimerSeriesCell(100+i*2,S,12,Y,12,0)
+            DiagnosticTimerSeriesCell(100+i*2,S,12,Y,12,0,0)
             S = "  n "+Str(JetBenchRows[i].Samples)+" | emit "+Str(JetBenchRows[i].EmitMs/N,3)+"/"+Str(JetBenchRows[i].EmitMax)+" life "+Str(JetBenchRows[i].LifeMs/N,3)+"/"+Str(JetBenchRows[i].LifeMax)+" draw "+Str(JetBenchRows[i].DrawMs/N,3)+"/"+Str(JetBenchRows[i].DrawMax)+" frame "+Str(JetBenchRows[i].FrameMs/N,2)+"/"+Str(JetBenchRows[i].FrameMax)+" ms avg/max"
-            DiagnosticTimerSeriesCell(101+i*2,S,12,Y+16,11,0)
+            DiagnosticTimerSeriesCell(101+i*2,S,12,Y+16,11,0,0)
         next i
-        DiagnosticTimerSeriesCell(122,"CPU emit includes counter scans; draw is submission, not GPU. Frame interval includes swap.",12,276,11,0)
+        DiagnosticTimerSeriesCell(122,"CPU emit includes counter scans; draw is submission, not GPU. Frame interval includes swap.",12,276,11,0,0)
     endif
 endfunction
 
