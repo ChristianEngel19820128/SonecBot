@@ -3886,7 +3886,7 @@ function DiagnosticNumberBankDraw()
         SetTextPosition(DiagnosticNumberBankText,8,266)
         SetTextColor(DiagnosticNumberBankText,255,220,100,255)
     endif
-    LabelText = "M bank ON | 1/P profiler | 2 geom | 3 tests | 4/5/6 blasts | 7/8 CSV | 9/0/N/C render | B stress | V base | K smoke A/B | F Flame production | G multi | L Flame gate"
+    LabelText = "M bank ON | 1/P profiler | 2 geom | 3 tests | 4/5/6 blasts | 7/8 CSV | 9/0/N/C render | B stress | V base | K smoke A/B | F Flame production | G multi | L Flame gate | R Jetfire"
     if DiagnosticStressLevel > 0
         StatusText = "setup"
         if DiagnosticStressReady = TRUE then StatusText = "running"
