@@ -34,7 +34,7 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function PlasmaBlitzNew(PlasmaBlitz ref as TPlasmaBlitz,ProtoPlasmaBlitz ref as TProtoPlasmaBlitz,World ref as TWorld,Position as TPosition,Angle as float,Radius as float,Now)
+function PlasmaBlitzNew(PlasmaBlitz ref as TPlasmaBlitz,ProtoPlasmaBlitz ref as TProtoPlasmaBlitz,World ref as TWorld,Position ref as TPosition,Angle as float,Radius as float,Now)
 	
 	Speed as TPosition
 	
@@ -101,7 +101,7 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function PlasmaBlitzAdd(PlasmaBlitzList ref as TPlasmaBlitzList,ProtoPlasmaBlitz ref as TProtoPlasmaBlitz,World ref as TWorld,Position as TPosition,Angle as float,Radius as float,Now as integer)
+function PlasmaBlitzAdd(PlasmaBlitzList ref as TPlasmaBlitzList,ProtoPlasmaBlitz ref as TProtoPlasmaBlitz,World ref as TWorld,Position ref as TPosition,Angle as float,Radius as float,Now as integer)
 	
 	local Value as integer
 	local Found as integer
@@ -150,7 +150,7 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function PlasmaBlitzRefresh(PlasmaBlitzList ref as TPlasmaBlitzList,PlasmaBlitzIndex as integer,Position as TPosition,Angle as float,World ref as TWorld)
+function PlasmaBlitzRefresh(PlasmaBlitzList ref as TPlasmaBlitzList,PlasmaBlitzIndex as integer,Position ref as TPosition,Angle as float,World ref as TWorld)
 
 	local i as integer
 	local Radius as float
