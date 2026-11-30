@@ -3024,8 +3024,7 @@ function DiagnosticFlameMotionTests()
         P.InheritedSpeed.y = -0.1
         for i = 1 to 50
             Age = Floor(i*1000.0/Rates[k])
-            if Age >= 337 then exit
-            FlameMove(P,World,1000+Age)
+            if Age < 337 then FlameMove(P,World,1000+Age)
         next i
         PreviousMs = P.SweepEndMs
         FlameMove(P,World,1337)
