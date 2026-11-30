@@ -47,4 +47,5 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 - [x] DBG0: debug.agc active; developer compile and diagnostic spot checks successful; inactive explosion_debug.agc removed. Full diagnostic suite regression not separately reported.
 - [ ] REF0–REF4: developer PHP baseline 52 files / 874 functions / 137 types / 1297 REF / 166 by-value / 0 direct arrays / 0 parser hints; PHP browser confirmed, tools/root autodetection developer-confirmed. REF1 classify aliases/writes/call sites, REF2 targeted changes, REF3 runtime verification, REF4 exceptions and final audit. J2–J7 after REF audit. New jetfire.png confirmed committed.
 
-- [ ] DBG1: central modal debug menu implemented (INSERT, arrow keys, Enter, Backspace); AGK compile/Windows/HTML5 acceptance pending. Legacy shortcuts and pointer-based explosion actions retained until follow-up cleanup. General combined benchmark remains planned.
+- [x] DBG1: developer acceptance 12/12 on 483487f; B03 28/28, B03e 72/72.
+- [ ] DBG1b: mandatory HUD alignment, centered pause hint, inline OFF/ON, result Back routing implemented; developer compile/runtime pending. Legacy shortcut cleanup and pointer actions still open.
