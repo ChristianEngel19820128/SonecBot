@@ -23,7 +23,7 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function InenergieRefresh(Inenergie ref as TInenergie,World ref as TWorld,Position as TPosition,Now as integer)
+function InenergieRefresh(Inenergie ref as TInenergie,World ref as TWorld,Position ref as TPosition,Now as integer)
 	
 	if Inenergie.Enabled = TRUE
 		Inenergie.ObjectData.Position = Position
