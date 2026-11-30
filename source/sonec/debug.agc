@@ -2480,7 +2480,7 @@ function DiagnosticTimerSeriesDraw()
     next i
     DiagnosticTimerSeriesCell(122,"V: 5s warmup + 60s | B: existing 5s stress | focus V1 world, V2 cloud, V3 effects, B explosions",12,377,11,0,0)
     DiagnosticTimerSeriesCell(123,"Load: V2 drop/add/recycle; B flak/bomb/shot | N intervals | times in ms | positive sim gain = faster",12,394,11,0,0)
-    S = "Screenshot results | T: return to normal game | Back: menu"
+    S = "Screenshot results | T: return to normal game | Back: debug menu"
     if TimerSeriesState = 3 then S = TimerSeriesError+" | completed rows retained | T: exit"
     DiagnosticTimerSeriesCell(124,S,12,415,13,1,0)
 endfunction
@@ -3527,7 +3527,7 @@ function DiagnosticFlameGateDraw()
         endif
         DiagnosticTimerSeriesCell(7,S,12,265,13,Kind,0)
     endif
-    DiagnosticTimerSeriesCell(6,"L: return | Back: menu | Screenshot",12,290,13,1,0)
+    DiagnosticTimerSeriesCell(6,"L: return | Back: debug menu | Screenshot",12,290,13,1,0)
 endfunction
 
 function DiagnosticFlameSample(Game ref as TGame)
@@ -3711,7 +3711,7 @@ function DiagnosticFlameSeriesDraw()
         S = S+" | sprites/fallback "+Str(FlameSeriesResults[k].Sprites)+"/"+Str(FlameSeriesResults[k].Fallbacks)
         DiagnosticTimerSeriesCell(92+k*2,S,12,203+k*50,11,0,0)
     next k
-    S = "Screenshot | F or G: exit | Back: menu | times in ms"
+    S = "Screenshot | F or G: exit | Back: debug menu | times in ms"
     if FlameSeriesState = 3 then S = DiagnosticFlameError+" | completed rows retained | F/G: exit"
     DiagnosticTimerSeriesCell(123,S,12,340,13,1,0)
 endfunction
@@ -3774,7 +3774,7 @@ function DiagnosticFlameResultDraw()
     endif
     S = "Timing self-tests "+Str(DiagnosticFlameTimingCases-DiagnosticFlameTimingFailures)+"/"+Str(DiagnosticFlameTimingCases)+" | 50/s | "+Str(FLAME_LIFE_MS)+"ms life"
     DiagnosticTimerSeriesCell(113,S,12,310,13,0,0)
-    DiagnosticTimerSeriesCell(112,"Screenshot | V: next fixture / off | Back: menu",12,330,13,1,0)
+    DiagnosticTimerSeriesCell(112,"Screenshot | V: next fixture / off | Back: debug menu",12,330,13,1,0)
 endfunction
 
 function DiagnosticBaseUpdate(Game ref as TGame,Now as integer)
