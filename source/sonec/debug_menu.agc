@@ -495,6 +495,8 @@ endfunction
 
 function DebugMenuExplosionHint(Game ref as TGame)
     local S as string
+    local X as float
+    local Y as float
     S = "Area explosion"
     if DebugExplosionPending = 2 then S = "Wave explosion"
     if DebugExplosionPending = 3 then S = "Platform bomb"
@@ -502,6 +504,13 @@ function DebugMenuExplosionHint(Game ref as TGame)
         S = S+" | resume, then click | INSERT cancels"
     else
         S = S+" | click target | INSERT cancels"
+    endif
+    // The game hides the system cursor; draw a target only while armed.
+    if Game.IsPause = FALSE
+        X = GetPointerX()
+        Y = GetPointerY()
+        ExplosionDebugLine(X-8,Y,X+8,Y,255,220,100)
+        ExplosionDebugLine(X,Y-8,X,Y+8,255,220,100)
     endif
     DiagnosticTimerSeriesCell(126,S,vx/2,vy-36,12,1,1)
 endfunction
