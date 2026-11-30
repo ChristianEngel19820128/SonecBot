@@ -42,4 +42,4 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 
 - [x] F7 implemented: independent TFlameEmitter clocks and explicit origin/policy; M+G 1/4/8 emitters at 20/s, 3/3, 1193 optimization tests, 81 timing, M+L 1156, normal fire and B03/B03e. Unsupported factions visual-only, no new enemy damage. Developer acceptance 12/12 on e974709, see HANDOFF.
 
-- [ ] Jetfire J0–J7: verified plan in HANDOFF/TECHNICAL; start J0/J1 in next chat. Centralize insertion, separate fuel from visual timing, fixed-time life/emission, dense compact profile particles, LUT/sprites, A/B and developer production acceptance, optional density tuning. No Jetfire code changes yet.
+- [ ] Jetfire J0–J7: verified plan in HANDOFF/TECHNICAL; start J0/J1 in next chat. Centralize insertion, separate fuel from visual timing, fixed-time life/emission, dense compact profile particles, LUT/sprites, A/B and developer production acceptance, optional density tuning. J0 benchmark and J1 centralized insertion implemented; AGK compile, reference comparison, 134 constructor/slot checks and developer acceptance pending. See HANDOFF/TECHNICAL. J2 not started.
