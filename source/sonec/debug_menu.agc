@@ -186,7 +186,7 @@ function DebugMenuSwitchValue(Id as integer)
     if Id = 48 then Result = TowerMotionEveryFrameEnabled
     if Id = 49 then Result = PlateMotionEveryFrameEnabled
     if Id = 50 then Result = DamageTraceEnabled
-    if Id = 51 then Result = (SonecEdgeCsvEnabled = TRUE or ExplosionMeasureEnabled = TRUE)
+    if Id = 51 and (SonecEdgeCsvEnabled = TRUE or ExplosionMeasureEnabled = TRUE) then Result = TRUE
     if Id = 52 then Result = ExplosionDebugTraceEnabled
 endfunction Result
 
