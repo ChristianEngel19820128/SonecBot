@@ -282,10 +282,10 @@ function FlameCollideOrbsCached(FlameList ref as TFlameList,OrbList ref as TOrbL
             MaxX = MinX
             MinY = FlameList.Flame[i].PreviousPosition.y
             MaxY = MinY
-            if FlameList.Flame[i].ObjectData.Position.x < MinX then MinX = FlameList.Flame[i].ObjectData.Position.x
-            if FlameList.Flame[i].ObjectData.Position.x > MaxX then MaxX = FlameList.Flame[i].ObjectData.Position.x
-            if FlameList.Flame[i].ObjectData.Position.y < MinY then MinY = FlameList.Flame[i].ObjectData.Position.y
-            if FlameList.Flame[i].ObjectData.Position.y > MaxY then MaxY = FlameList.Flame[i].ObjectData.Position.y
+            if FlameList.Flame[i].Position.x < MinX then MinX = FlameList.Flame[i].Position.x
+            if FlameList.Flame[i].Position.x > MaxX then MaxX = FlameList.Flame[i].Position.x
+            if FlameList.Flame[i].Position.y < MinY then MinY = FlameList.Flame[i].Position.y
+            if FlameList.Flame[i].Position.y > MaxY then MaxY = FlameList.Flame[i].Position.y
             for k = 0 to FlameOrbPoseCount-1
                 R = FlameRadius+FlameOrbPoses[k].Radius
                 BroadR = R+0.01
@@ -302,10 +302,10 @@ function FlameCollideOrbsCached(FlameList ref as TFlameList,OrbList ref as TOrbL
                     HitSlot = FlameOrbHitSlot(FlameList.Flame[i],FlameOrbPoses[k].TargetId,Now)
                     if HitSlot >= -1
                         if DiagnosticFlameCounting = TRUE then FlameOrbSweeps = FlameOrbSweeps+1
-                        if FlameOrbTimedHit(FlameList.Flame[i].PreviousPosition,FlameList.Flame[i].ObjectData.Position,FlameList.Flame[i].SweepStartMs,FlameList.Flame[i].SweepEndMs,FlameOrbPoses[k],R) = TRUE
+                        if FlameOrbTimedHit(FlameList.Flame[i].PreviousPosition,FlameList.Flame[i].Position,FlameList.Flame[i].SweepStartMs,FlameList.Flame[i].SweepEndMs,FlameOrbPoses[k],R) = TRUE
                             Slot = FlameOrbPoses[k].Slot
                             FlameOrbHitCommit(FlameList.Flame[i],FlameOrbPoses[k].TargetId,Now,HitSlot)
-                            DamageApplyDelayedHealth(OrbList.Orb[Slot].Health,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin,DAMAGE_OBJECT_ORB,FlameOrbPoses[k].TargetId)
+                            DamageApplyDelayedHealth(OrbList.Orb[Slot].Health,FlameList.Flame[i].Damage,FlameList.Flame[i].DamageOrigin,DAMAGE_OBJECT_ORB,FlameOrbPoses[k].TargetId)
                             ColorSet(OrbList.Orb[Slot].SpriteData.Color,255,0,0,255)
                         endif
                     endif
@@ -368,35 +368,31 @@ function FlameNew(Flame ref as TFlame,ProtoFlame ref as TProtoFlame,World ref as
 	Speed as TPosition
 	
 	Flame.Enabled = TRUE
-    DamageOriginStart(Flame.BulletData.DamageOrigin,DAMAGE_OBJECT_SONEC,0,DAMAGE_SOURCE_FLAME)
+    DamageOriginStart(Flame.DamageOrigin,DAMAGE_OBJECT_SONEC,0,DAMAGE_SOURCE_FLAME)
 	Flame.HitList.Length = -1
-	TimeSet(Flame.ObjectData.MoveTimer,10,10)
-	TimeReset(Flame.ObjectData.MoveTimer,Now)
+	TimeSet(Flame.MoveTimer,10,10)
+	TimeReset(Flame.MoveTimer,Now)
 	
 	Flame.BirthMs = Now
 	
-	Flame.EffectData.LifeCycle = 0
-	Flame.EffectData.LifeCycleMax = FLAME_LIFE_MAX_STAGE
+	Flame.LifeCycle = 0
+	Flame.LifeCycleMax = FLAME_LIFE_MAX_STAGE
 	
-	Flame.ObjectData.Position = Position
-	CalcPosition(Flame.ObjectData.Position,Angle,Radius)
+	Flame.Position = Position
+	CalcPosition(Flame.Position,Angle,Radius)
 	
-	Flame.ObjectData.MoveSpeedMax.x = 0
-	Flame.ObjectData.MoveSpeedMax.y = 0
 	
 	Speed.x = 0
 	Speed.y = 0
 	CalcPosition(Speed,Angle,1)
 
 	// Capture world velocity once, already converted to flame timer units.
-	Flame.ObjectData.MoveSpeed.x = Speed.x + InheritedSpeed.x
-	Flame.ObjectData.MoveSpeed.y = Speed.y + InheritedSpeed.y
+	Flame.MoveSpeed.x = Speed.x + InheritedSpeed.x
+	Flame.MoveSpeed.y = Speed.y + InheritedSpeed.y
 	
-	Flame.ObjectData.MoveAcceleration.x = 0.01
-	Flame.ObjectData.MoveAcceleration.y = 0.01
+	Flame.MoveAcceleration.x = 0.01
+	Flame.MoveAcceleration.y = 0.01
 	
-	Flame.ObjectData.MoveAlignment.x = 0
-	Flame.ObjectData.MoveAlignment.y = 0
 	
 	Flame.SpriteData.Angle = random(0,359)
 	Flame.SpriteData.Center = TRUE
@@ -404,24 +400,19 @@ function FlameNew(Flame ref as TFlame,ProtoFlame ref as TProtoFlame,World ref as
 		
 	ColorSet(Flame.SpriteData.Color,0,255,0,255)
 	
-	Flame.ObjectData.Size.Width = GetImageWidth(ProtoFlame.AnimFlame.Image.ID)*Flame.SpriteData.Scale
-	Flame.ObjectData.Size.Height = GetImageHeight(ProtoFlame.AnimFlame.Image.ID)*Flame.SpriteData.Scale
+	Flame.Size.Width = GetImageWidth(ProtoFlame.AnimFlame.Image.ID)*Flame.SpriteData.Scale
+	Flame.Size.Height = GetImageHeight(ProtoFlame.AnimFlame.Image.ID)*Flame.SpriteData.Scale
 
-	if Flame.ObjectData.Size.Width > Flame.ObjectData.Size.Height
-		Flame.ObjectData.Radius = Flame.ObjectData.Size.Width * 0.5
+	if Flame.Size.Width > Flame.Size.Height
+		Flame.BaseRadius = Flame.Size.Width * 0.5
 	else
-		Flame.ObjectData.Radius = Flame.ObjectData.Size.Height * 0.5
+		Flame.BaseRadius = Flame.Size.Height * 0.5
 	endif
 	
-	SpritePositionCalc(Flame.SpriteData.Position,Flame.ObjectData.Position,World.Position)
+	SpritePositionCalc(Flame.SpriteData.Position,Flame.Position,World.Position)
 	
-	Flame.BulletData.BulletType = 1
-	Flame.BulletData.Damage = 5
+	Flame.Damage = 5
 	
-	Flame.CollisionData.Position1.x = Flame.ObjectData.Position.x - Flame.ObjectData.Size.Width  * 0.5
-	Flame.CollisionData.Position1.y = Flame.ObjectData.Position.y - Flame.ObjectData.Size.Height * 0.5
-	Flame.CollisionData.Position2.x = Flame.ObjectData.Position.x + Flame.ObjectData.Size.Width  * 0.5
-	Flame.CollisionData.Position2.y = Flame.ObjectData.Position.y + Flame.ObjectData.Size.Height * 0.5
 	
 endfunction
 
@@ -483,16 +474,16 @@ function FlameCollisionRadius(Flame ref as TFlame)
 	local Radius as float
     local Stage as integer
     if FlameOptimizationMode >= 2 and FlameStageReady = TRUE
-        Stage = Flame.EffectData.LifeCycle
+        Stage = Flame.LifeCycle
         if Stage >= 0 and Stage <= FLAME_LIFE_MAX_STAGE
             if Flame.SpriteData.Scale = FlameStageScale[Stage]
-                Radius = Flame.ObjectData.Radius*FlameStageRadiusFactor[Stage]
+                Radius = Flame.BaseRadius*FlameStageRadiusFactor[Stage]
                 exitfunction Radius
             endif
         endif
     endif
 
-	Radius = Flame.ObjectData.Radius * (Flame.SpriteData.Scale / 0.15)
+	Radius = Flame.BaseRadius * (Flame.SpriteData.Scale / 0.15)
 
 endfunction Radius
 
@@ -523,7 +514,7 @@ function FlameCollideOrbsReference(FlameList ref as TFlameList,OrbList ref as TO
                         if DiagnosticFlameCounting = TRUE then FlameOrbSweeps = FlameOrbSweeps+1
 					    if CollisionFlameOrbHits(FlameList.Flame[i],OrbList.Orb[k])
 					    	if FlameCanDamage(FlameList.Flame[i],OrbList.Orb[k].FlameTargetId,Now) = TRUE
-					    		DamageApplyDelayedHealth(OrbList.Orb[k].Health,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin,DAMAGE_OBJECT_ORB,OrbList.Orb[k].FlameTargetId)
+					    		DamageApplyDelayedHealth(OrbList.Orb[k].Health,FlameList.Flame[i].Damage,FlameList.Flame[i].DamageOrigin,DAMAGE_OBJECT_ORB,OrbList.Orb[k].FlameTargetId)
 					    		ColorSet(OrbList.Orb[k].SpriteData.Color,255,0,0,255)
 					    	endif
 					    endif
@@ -562,7 +553,7 @@ function FlameCollideMine(FlameList ref as TFlameList,MineList ref as TMineList,
 					if FlameDamageReady(FlameList.Flame[i],MineList.Mine[k].FlameTargetId,Now) = TRUE
 					    if CollisionFlameMineHits(FlameList.Flame[i],MineList.Mine[k])
 					    	if FlameCanDamage(FlameList.Flame[i],MineList.Mine[k].FlameTargetId,Now) = TRUE
-					    		DamageApplyDelayedHealth(MineList.Mine[k].Health,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin,MineKind,MineList.Mine[k].FlameTargetId)
+					    		DamageApplyDelayedHealth(MineList.Mine[k].Health,FlameList.Flame[i].Damage,FlameList.Flame[i].DamageOrigin,MineKind,MineList.Mine[k].FlameTargetId)
 					    		ColorSet(MineList.Mine[k].SpriteData.Color,255,0,0,255)
 					    	endif
 					    endif
@@ -596,7 +587,7 @@ function FlameCollideChest(FlameList ref as TFlameList,ChestList ref as TChestLi
 					if FlameDamageReady(FlameList.Flame[i],ChestList.Chest[k].FlameTargetId,Now) = TRUE
 					    if CollisionFlameBoxHits(FlameList.Flame[i],ChestList.Chest[k].CollisionData.Position1,ChestList.Chest[k].CollisionData.Position2,DAMAGE_OBJECT_CHEST,ChestList.Chest[k].FlameTargetId,0,FALSE)
 					    	if FlameCanDamage(FlameList.Flame[i],ChestList.Chest[k].FlameTargetId,Now) = TRUE
-					    		DamageApplyDelayedHealth(ChestList.Chest[k].Health,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin,DAMAGE_OBJECT_CHEST,ChestList.Chest[k].FlameTargetId)
+					    		DamageApplyDelayedHealth(ChestList.Chest[k].Health,FlameList.Flame[i].Damage,FlameList.Flame[i].DamageOrigin,DAMAGE_OBJECT_CHEST,ChestList.Chest[k].FlameTargetId)
 					    		ColorSet(ChestList.Chest[k].SpriteData.Color,255,0,0,255)
 					    	endif
 					    endif
@@ -629,7 +620,7 @@ function FlameCollideWalkers(FlameList ref as TFlameList,WalkerList ref as TWalk
 					if FlameDamageReady(FlameList.Flame[i],WalkerList.Walker[k].FlameTargetId,Now) = TRUE
 					    if CollisionFlameBoxHits(FlameList.Flame[i],WalkerList.Walker[k].WalkerCollisionData.Tower.Position1,WalkerList.Walker[k].WalkerCollisionData.Tower.Position2,DAMAGE_OBJECT_WALKER,WalkerList.Walker[k].FlameTargetId,0,FALSE)
 					    	if FlameCanDamage(FlameList.Flame[i],WalkerList.Walker[k].FlameTargetId,Now) = TRUE
-					    		DamageApplyDelayedHealth(WalkerList.Walker[k].Health,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin,DAMAGE_OBJECT_WALKER,WalkerList.Walker[k].FlameTargetId)
+					    		DamageApplyDelayedHealth(WalkerList.Walker[k].Health,FlameList.Flame[i].Damage,FlameList.Flame[i].DamageOrigin,DAMAGE_OBJECT_WALKER,WalkerList.Walker[k].FlameTargetId)
 					    		WalkerList.Walker[k].HitFlashUntil = Now + 150
 					    		ColorSet(WalkerList.Walker[k].WalkerSpriteData.Tower.Color,255,0,0,255)
 					    	endif
@@ -659,7 +650,7 @@ function FlameCollideFlaraks(FlameList ref as TFlameList,Game ref as TGame,Now a
                     if FlameDamageReady(FlameList.Flame[i],FlarakList[k].FlameTargetId,Now) = TRUE
                         if CollisionFlameFlarakHits(FlameList.Flame[i],FlarakList[k],Game.World)
                             if FlameCanDamage(FlameList.Flame[i],FlarakList[k].FlameTargetId,Now) = TRUE
-                                FlarakApplyDamage(FlarakList[k],Game,FlameList.Flame[i].BulletData.Damage,Now,FlameList.Flame[i].BulletData.DamageOrigin)
+                                FlarakApplyDamage(FlarakList[k],Game,FlameList.Flame[i].Damage,Now,FlameList.Flame[i].DamageOrigin)
                             endif
                         endif
                     endif
@@ -683,7 +674,7 @@ function FlameCollideDrone(FlameList ref as TFlameList,Drone ref as TDrone,Now a
             if FlameDamageReady(FlameList.Flame[i],Drone.FlameTargetId,Now) = TRUE
                 if CollisionFlameBoxHits(FlameList.Flame[i],MinPos,MaxPos,DAMAGE_OBJECT_DRONE,Drone.FlameTargetId,0,FALSE)
                     if FlameCanDamage(FlameList.Flame[i],Drone.FlameTargetId,Now) = TRUE
-                        DroneTakeDamage(Drone,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin)
+                        DroneTakeDamage(Drone,FlameList.Flame[i].Damage,FlameList.Flame[i].DamageOrigin)
                     endif
                 endif
             endif
@@ -721,35 +712,31 @@ function FlameMove(Flame ref as TFlame,World ref as TWorld,Now as integer)
 	local ReferenceSteps as float
 
 	if Flame.Enabled = TRUE
-		Flame.PreviousPosition = Flame.ObjectData.Position
+		Flame.PreviousPosition = Flame.Position
 		// On a closed gate the displayed projectile remains at its current pose.
 		Flame.SweepStartMs = SonecDamageFrameStartMs
-		if Flame.ObjectData.MoveTimer.Stamp > Flame.SweepStartMs then Flame.SweepStartMs = Flame.ObjectData.MoveTimer.Stamp
+		if Flame.MoveTimer.Stamp > Flame.SweepStartMs then Flame.SweepStartMs = Flame.MoveTimer.Stamp
 		Flame.SweepEndMs = Now
-		TimerDeltaMs = TimeGetDelta(Flame.ObjectData.MoveTimer,Now)
+		TimerDeltaMs = TimeGetDelta(Flame.MoveTimer,Now)
 		if TimerDeltaMs > 0
 			TimerStepRange = TimerDeltaMs
-			if TimerLegacyMode = TRUE then TimerStepRange = Flame.ObjectData.MoveTimer.CalcRange
-			Flame.SweepStartMs = Flame.ObjectData.MoveTimer.Stamp
+			if TimerLegacyMode = TRUE then TimerStepRange = Flame.MoveTimer.CalcRange
+			Flame.SweepStartMs = Flame.MoveTimer.Stamp
 			
 			StepRange = TimerStepRange
 			ReferenceSteps = TimerDeltaMs*0.06
-			OldSpeed = Flame.ObjectData.MoveSpeed
-			Brake.x = Flame.ObjectData.MoveAcceleration.x*ReferenceSteps
-			Brake.y = Flame.ObjectData.MoveAcceleration.y*ReferenceSteps
-			Flame.ObjectData.MoveSpeed.x = FlameBrakeSpeed(OldSpeed.x,Brake.x)
-			Flame.ObjectData.MoveSpeed.y = FlameBrakeSpeed(OldSpeed.y,Brake.y)
-			Flame.ObjectData.Position.x = Flame.ObjectData.Position.x + FlameAxisDistance(OldSpeed.x,Flame.ObjectData.MoveSpeed.x,Brake.x,StepRange)
-			Flame.ObjectData.Position.y = Flame.ObjectData.Position.y + FlameAxisDistance(OldSpeed.y,Flame.ObjectData.MoveSpeed.y,Brake.y,StepRange)
+			OldSpeed = Flame.MoveSpeed
+			Brake.x = Flame.MoveAcceleration.x*ReferenceSteps
+			Brake.y = Flame.MoveAcceleration.y*ReferenceSteps
+			Flame.MoveSpeed.x = FlameBrakeSpeed(OldSpeed.x,Brake.x)
+			Flame.MoveSpeed.y = FlameBrakeSpeed(OldSpeed.y,Brake.y)
+			Flame.Position.x = Flame.Position.x + FlameAxisDistance(OldSpeed.x,Flame.MoveSpeed.x,Brake.x,StepRange)
+			Flame.Position.y = Flame.Position.y + FlameAxisDistance(OldSpeed.y,Flame.MoveSpeed.y,Brake.y,StepRange)
 			
-			SpritePositionCalc(Flame.SpriteData.Position,Flame.ObjectData.Position,World.Position)
+			SpritePositionCalc(Flame.SpriteData.Position,Flame.Position,World.Position)
 			
-			Flame.CollisionData.Position1.x = Flame.ObjectData.Position.x - Flame.ObjectData.Size.Width  * 0.5
-			Flame.CollisionData.Position1.y = Flame.ObjectData.Position.y - Flame.ObjectData.Size.Height * 0.5
-			Flame.CollisionData.Position2.x = Flame.ObjectData.Position.x + Flame.ObjectData.Size.Width  * 0.5
-			Flame.CollisionData.Position2.y = Flame.ObjectData.Position.y + Flame.ObjectData.Size.Height * 0.5
 			
-			TimeReset(Flame.ObjectData.MoveTimer,Now)
+			TimeReset(Flame.MoveTimer,Now)
 			
 		endif
 	endif
@@ -791,7 +778,7 @@ function FlameCullDense(FlameList ref as TFlameList,World ref as TWorld)
     local i as integer
     i = 0
     while i <= FlameList.Flame.Length
-        if FlameList.Flame[i].ObjectData.Position.y < -FlameList.Flame[i].ObjectData.Size.Height or FlameList.Flame[i].ObjectData.Position.y > World.Size.Height+FlameList.Flame[i].ObjectData.Size.Height or FlameList.Flame[i].ObjectData.Position.x > World.Size.Width+FlameList.Flame[i].ObjectData.Size.Width or FlameList.Flame[i].ObjectData.Position.x < -FlameList.Flame[i].ObjectData.Size.Width
+        if FlameList.Flame[i].Position.y < -FlameList.Flame[i].Size.Height or FlameList.Flame[i].Position.y > World.Size.Height+FlameList.Flame[i].Size.Height or FlameList.Flame[i].Position.x > World.Size.Width+FlameList.Flame[i].Size.Width or FlameList.Flame[i].Position.x < -FlameList.Flame[i].Size.Width
             FlameDenseRemove(FlameList,i)
         else
             i = i+1
@@ -809,16 +796,16 @@ function FlameCullAll(FlameList ref as TFlameList,World ref as TWorld)
 	
 	for i = 0 to FlameList.Flame.Length
 		if FlameList.Flame[i].Enabled = TRUE
-			if FlameList.Flame[i].ObjectData.Position.y < -FlameList.Flame[i].ObjectData.Size.Height
+			if FlameList.Flame[i].Position.y < -FlameList.Flame[i].Size.Height
 				FlameDelete(FlameList,i)
 			else
-				if FlameList.Flame[i].ObjectData.Position.y > World.Size.Height+FlameList.Flame[i].ObjectData.Size.Height
+				if FlameList.Flame[i].Position.y > World.Size.Height+FlameList.Flame[i].Size.Height
 					FlameDelete(FlameList,i)
 				else
-					if FlameList.Flame[i].ObjectData.Position.x > World.Size.Width+FlameList.Flame[i].ObjectData.Size.Width
+					if FlameList.Flame[i].Position.x > World.Size.Width+FlameList.Flame[i].Size.Width
 						FlameDelete(FlameList,i)
 					else
-						if FlameList.Flame[i].ObjectData.Position.x < -FlameList.Flame[i].ObjectData.Size.Width
+						if FlameList.Flame[i].Position.x < -FlameList.Flame[i].Size.Width
 							FlameDelete(FlameList,i)
 						endif
 					endif
@@ -842,8 +829,8 @@ function FlameLifeCycleDense(FlameList ref as TFlameList,Now as integer)
         if Stage > FLAME_LIFE_MAX_STAGE
             FlameDenseRemove(FlameList,i)
         else
-            if Stage <> FlameList.Flame[i].EffectData.LifeCycle
-                FlameList.Flame[i].EffectData.LifeCycle = Stage
+            if Stage <> FlameList.Flame[i].LifeCycle
+                FlameList.Flame[i].LifeCycle = Stage
                 FlameList.Flame[i].SpriteData.Scale = FlameStageScale[Stage]
                 FlameList.Flame[i].SpriteData.Color = FlameStageColor[Stage]
             endif
@@ -865,14 +852,14 @@ function FlameLifeCycle(FlameList ref as TFlameList,Now as integer)
             if Stage > FLAME_LIFE_MAX_STAGE
                 FlameDelete(FlameList,i)
             else
-                if Stage <> FlameList.Flame[i].EffectData.LifeCycle
-                    FlameList.Flame[i].EffectData.LifeCycle = Stage
-                    if FlameOptimizationMode >= 2 and FlameStageReady = TRUE and FlameList.Flame[i].EffectData.LifeCycleMax = FLAME_LIFE_MAX_STAGE
+                if Stage <> FlameList.Flame[i].LifeCycle
+                    FlameList.Flame[i].LifeCycle = Stage
+                    if FlameOptimizationMode >= 2 and FlameStageReady = TRUE and FlameList.Flame[i].LifeCycleMax = FLAME_LIFE_MAX_STAGE
                         FlameList.Flame[i].SpriteData.Scale = FlameStageScale[Stage]
                         FlameList.Flame[i].SpriteData.Color = FlameStageColor[Stage]
                     else
-                        FlameList.Flame[i].SpriteData.Scale = 0.15+0.85*sqrt(Stage)/sqrt(FlameList.Flame[i].EffectData.LifeCycleMax)
-                        ColorSet(FlameList.Flame[i].SpriteData.Color,0,255,0,255-200*Stage/FlameList.Flame[i].EffectData.LifeCycleMax)
+                        FlameList.Flame[i].SpriteData.Scale = 0.15+0.85*sqrt(Stage)/sqrt(FlameList.Flame[i].LifeCycleMax)
+                        ColorSet(FlameList.Flame[i].SpriteData.Color,0,255,0,255-200*Stage/FlameList.Flame[i].LifeCycleMax)
                     endif
                 endif
             endif
@@ -890,7 +877,7 @@ function FlameDraw(Flame ref as TFlame,ProtoFlame ref as TProtoFlame)
 
 	if Flame.Enabled = TRUE
         if FlameOptimizationMode >= 3
-            Stage = Flame.EffectData.LifeCycle
+            Stage = Flame.LifeCycle
             if Stage >= 0 and Stage <= FlameStageSprites.Length
                 if Flame.SpriteData.Center = TRUE and Flame.SpriteData.OffsetOn = FALSE and Flame.SpriteData.Scale = FlameStageScale[Stage] and Flame.SpriteData.Color.Value = FlameStageColor[Stage].Value
                     SpriteID = FlameStageSprites[Stage]

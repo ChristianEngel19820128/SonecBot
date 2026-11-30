@@ -693,15 +693,15 @@ function CollisionFlameBoxHits(Flame ref as TFlame,A as TPosition,B as TPosition
     local D1 as TPosition
     local C as TPosition
     R = FlameCollisionRadius(Flame)
-    Entry = CollisionMovingBoxEntry(Flame.PreviousPosition,Flame.ObjectData.Position,Flame.SweepStartMs,Flame.SweepEndMs,A,B,R,R,Kind,Id,Zone,Contact)
+    Entry = CollisionMovingBoxEntry(Flame.PreviousPosition,Flame.Position,Flame.SweepStartMs,Flame.SweepEndMs,A,B,R,R,Kind,Id,Zone,Contact)
     if Entry < 0 then exitfunction FALSE
     if Square = TRUE then exitfunction TRUE
     Slot = CollisionBoxPoseFind(Kind,Id,Zone)
     T0 = Contact.TimeMs
     T1 = ProjectileBoxEndMs
     if Flame.SweepEndMs < T1 then T1 = Flame.SweepEndMs
-    P = CollisionPositionAtTime(Flame.PreviousPosition,Flame.ObjectData.Position,Flame.SweepStartMs,Flame.SweepEndMs,T0)
-    Q = CollisionPositionAtTime(Flame.PreviousPosition,Flame.ObjectData.Position,Flame.SweepStartMs,Flame.SweepEndMs,T1)
+    P = CollisionPositionAtTime(Flame.PreviousPosition,Flame.Position,Flame.SweepStartMs,Flame.SweepEndMs,T0)
+    Q = CollisionPositionAtTime(Flame.PreviousPosition,Flame.Position,Flame.SweepStartMs,Flame.SweepEndMs,T1)
     L0 = A
     L1 = A
     H0 = B
@@ -770,12 +770,12 @@ function CollisionFlameOrbHits(Flame ref as TFlame,Orb ref as TOrb)
         A.y = (ProjectileBoxPose[Slot].MinPos.y+ProjectileBoxPose[Slot].MaxPos.y)*0.5
         StartMs = ProjectileBoxStartMs
     endif
-    if CollisionTimedCircleEntry(Flame.PreviousPosition,Flame.ObjectData.Position,Flame.SweepStartMs,Flame.SweepEndMs,A,B,StartMs,ProjectileBoxEndMs,FlameCollisionRadius(Flame)+Orb.ObjectData.Radius) >= 0 then exitfunction TRUE
+    if CollisionTimedCircleEntry(Flame.PreviousPosition,Flame.Position,Flame.SweepStartMs,Flame.SweepEndMs,A,B,StartMs,ProjectileBoxEndMs,FlameCollisionRadius(Flame)+Orb.ObjectData.Radius) >= 0 then exitfunction TRUE
 endfunction FALSE
 
 function CollisionFlameMineHits(Flame ref as TFlame,Mine ref as TMine)
     local Entry as float
-    Entry = CollisionMineEntry(Flame.PreviousPosition,Flame.ObjectData.Position,Flame.SweepStartMs,Flame.SweepEndMs,FlameCollisionRadius(Flame),Mine)
+    Entry = CollisionMineEntry(Flame.PreviousPosition,Flame.Position,Flame.SweepStartMs,Flame.SweepEndMs,FlameCollisionRadius(Flame),Mine)
     if Entry >= 0 then exitfunction TRUE
 endfunction FALSE
 
@@ -784,7 +784,7 @@ function CollisionFlameFlarakHits(Flame ref as TFlame,F ref as TFlarak,World ref
     local R as float
     local Entry as float
     R = FlameCollisionRadius(Flame)
-    Entry = CollisionFlarakEntry(Flame.PreviousPosition,Flame.ObjectData.Position,Flame.SweepStartMs,Flame.SweepEndMs,R,R,F,World,Contact,TRUE)
+    Entry = CollisionFlarakEntry(Flame.PreviousPosition,Flame.Position,Flame.SweepStartMs,Flame.SweepEndMs,R,R,F,World,Contact,TRUE)
     if Entry >= 0 then exitfunction TRUE
 endfunction FALSE
 

@@ -2990,11 +2990,11 @@ function DiagnosticFlameDenseTests()
     for k = 0 to 4
         Particle.Enabled = TRUE
         Particle.BirthMs = 1000+k*100
-        Particle.ObjectData.Position.x = 50
-        Particle.ObjectData.Position.y = 50
-        Particle.ObjectData.Size.Width = 10
-        Particle.ObjectData.Size.Height = 10
-        Particle.BulletData.DamageOrigin.SourceId = 100+k
+        Particle.Position.x = 50
+        Particle.Position.y = 50
+        Particle.Size.Width = 10
+        Particle.Size.Height = 10
+        Particle.DamageOrigin.SourceId = 100+k
         Particle.WeaponDepth.ExcludedPlateIds.Length = -1
         Particle.WeaponDepth.ExcludedPlateIds.Insert(200+k)
         Particle.HitList.Length = -1
@@ -3006,19 +3006,29 @@ function DiagnosticFlameDenseTests()
     DiagnosticFlameOptimizationCheck(FlameDenseValid(List) = TRUE)
     FlameLifeCycleDense(List,1542)
     DiagnosticFlameOptimizationCheck(List.Flame.Length = 2)
+    if List.Flame.Length <> 2 then exitfunction
     DiagnosticFlameOptimizationCheck(List.Flame[0].BirthMs = 1200)
     DiagnosticFlameOptimizationCheck(List.Flame[1].BirthMs = 1300)
     DiagnosticFlameOptimizationCheck(List.Flame[2].BirthMs = 1400)
-    List.Flame[1].ObjectData.Position.x = 111
+    List.Flame[1].Position.x = 111
     FlameCullDense(List,World)
     DiagnosticFlameOptimizationCheck(List.Flame.Length = 1)
+    if List.Flame.Length <> 1 then exitfunction
     DiagnosticFlameOptimizationCheck(List.Flame[1].BirthMs = 1400)
-    DiagnosticFlameOptimizationCheck(List.Flame[1].BulletData.DamageOrigin.SourceId = 104)
+    DiagnosticFlameOptimizationCheck(List.Flame[1].DamageOrigin.SourceId = 104)
+    if List.Flame[1].WeaponDepth.ExcludedPlateIds.Length <> 0 or List.Flame[1].HitList.Length <> 0
+        DiagnosticFlameOptimizationCheck(FALSE)
+        exitfunction
+    endif
     DiagnosticFlameOptimizationCheck(List.Flame[1].WeaponDepth.ExcludedPlateIds[0] = 204)
     DiagnosticFlameOptimizationCheck(List.Flame[1].HitList[0].TargetId = 304)
     DiagnosticFlameOptimizationCheck(List.Flame[1].HitList[0].NextHitMs = 2004)
     Particle.BirthMs = 1600
     List.Flame.Insert(Particle)
+    if List.Flame.Length <> 2
+        DiagnosticFlameOptimizationCheck(FALSE)
+        exitfunction
+    endif
     DiagnosticFlameOptimizationCheck(List.Flame[2].BirthMs = 1600)
     DiagnosticFlameOptimizationCheck(FlameDenseValid(List) = TRUE)
     FlameLifeCycleDense(List,2042)

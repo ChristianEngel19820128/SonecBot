@@ -573,7 +573,7 @@ function FlarakRocketFlameEntry(Rocket ref as TFlarakTestRocket,Flame ref as TFl
     P.x = Rocket.PosX
     P.y = Rocket.PosY
     Radius = FlameCollisionRadius(Flame)+FLARAK_ROCKET_SHOT_RADIUS
-    Entry = CollisionTimedCircleEntry(Flame.PreviousPosition,Flame.ObjectData.Position,Flame.SweepStartMs,Flame.SweepEndMs,Rocket.CenterSweepStart,P,Rocket.SweepStartMs,Rocket.LastMs,Radius)
+    Entry = CollisionTimedCircleEntry(Flame.PreviousPosition,Flame.Position,Flame.SweepStartMs,Flame.SweepEndMs,Rocket.CenterSweepStart,P,Rocket.SweepStartMs,Rocket.LastMs,Radius)
 endfunction Entry
 
 function FlarakRocketCollideFlames(Game ref as TGame,Now as integer)
@@ -591,14 +591,14 @@ function FlarakRocketCollideFlames(Game ref as TGame,Now as integer)
                 if Game.FlameList.Flame[i].Enabled = TRUE
                     Entry = FlarakRocketFlameEntry(FlarakList[k].Rocket1,Game.FlameList.Flame[i])
                     if CollisionEventAccept(PROJECTILE_EVENT_FLAME_ROCKET,i,k,1,Game.FlameList.Flame[i].SweepStartMs,Game.FlameList.Flame[i].SweepEndMs,Entry)
-                        FlarakRocketInterceptSweep(FlarakList[k].Rocket1,Game,Now,Game.FlameList.Flame[i].BulletData.DamageOrigin,Game.FlameList.Flame[i].SweepStartMs,Game.FlameList.Flame[i].SweepEndMs,Entry)
+                        FlarakRocketInterceptSweep(FlarakList[k].Rocket1,Game,Now,Game.FlameList.Flame[i].DamageOrigin,Game.FlameList.Flame[i].SweepStartMs,Game.FlameList.Flame[i].SweepEndMs,Entry)
                         FlarakMarkFree(k)
                     endif
                 endif
                 if Game.FlameList.Flame[i].Enabled = TRUE
                     Entry = FlarakRocketFlameEntry(FlarakList[k].Rocket2,Game.FlameList.Flame[i])
                     if CollisionEventAccept(PROJECTILE_EVENT_FLAME_ROCKET,i,k,2,Game.FlameList.Flame[i].SweepStartMs,Game.FlameList.Flame[i].SweepEndMs,Entry)
-                        FlarakRocketInterceptSweep(FlarakList[k].Rocket2,Game,Now,Game.FlameList.Flame[i].BulletData.DamageOrigin,Game.FlameList.Flame[i].SweepStartMs,Game.FlameList.Flame[i].SweepEndMs,Entry)
+                        FlarakRocketInterceptSweep(FlarakList[k].Rocket2,Game,Now,Game.FlameList.Flame[i].DamageOrigin,Game.FlameList.Flame[i].SweepStartMs,Game.FlameList.Flame[i].SweepEndMs,Entry)
                         FlarakMarkFree(k)
                     endif
                 endif

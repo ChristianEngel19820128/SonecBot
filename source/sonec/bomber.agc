@@ -352,11 +352,11 @@ function BomberBombCollideFlames(Bomber ref as TBomber,FlameList ref as TFlameLi
             Radius = FlameCollisionRadius(FlameList.Flame[i])+BOMBER_BOMB_SHOT_RADIUS
             for k = 0 to Bomber.Bomb.Length
                 if FlameList.Flame[i].Enabled = TRUE and Bomber.Bomb[k].Enabled = TRUE
-                    Entry = CollisionTimedCircleEntry(FlameList.Flame[i].PreviousPosition,FlameList.Flame[i].ObjectData.Position,FlameList.Flame[i].SweepStartMs,FlameList.Flame[i].SweepEndMs,Bomber.Bomb[k].PreviousPosition,Bomber.Bomb[k].Position,Bomber.Bomb[k].SweepStartMs,Bomber.Bomb[k].LastMoveMs,Radius)
+                    Entry = CollisionTimedCircleEntry(FlameList.Flame[i].PreviousPosition,FlameList.Flame[i].Position,FlameList.Flame[i].SweepStartMs,FlameList.Flame[i].SweepEndMs,Bomber.Bomb[k].PreviousPosition,Bomber.Bomb[k].Position,Bomber.Bomb[k].SweepStartMs,Bomber.Bomb[k].LastMoveMs,Radius)
                     if CollisionEventAccept(PROJECTILE_EVENT_FLAME_BOMB,i,k,0,FlameList.Flame[i].SweepStartMs,FlameList.Flame[i].SweepEndMs,Entry)
                         HitPosition = CollisionTargetAtEntry(Bomber.Bomb[k].PreviousPosition,Bomber.Bomb[k].Position,Bomber.Bomb[k].SweepStartMs,Bomber.Bomb[k].LastMoveMs,FlameList.Flame[i].SweepStartMs,FlameList.Flame[i].SweepEndMs,Entry)
                         Bomber.Bomb[k].Enabled = FALSE
-                        ExplosionAddAttributed(Game.ExplosionList,Game.ProtoExplosion,Game,1,HitPosition,Now,FlameList.Flame[i].BulletData.DamageOrigin)
+                        ExplosionAddAttributed(Game.ExplosionList,Game.ProtoExplosion,Game,1,HitPosition,Now,FlameList.Flame[i].DamageOrigin)
                     endif
                 endif
             next k
@@ -616,12 +616,12 @@ function BomberCollideWeapons(Bomber ref as TBomber,Game ref as TGame,Now as int
     for i = 0 to Game.FlameList.Flame.Length
         if Bomber.Enabled = TRUE and Game.FlameList.Flame[i].Enabled = TRUE
             Radius = FlameCollisionRadius(Game.FlameList.Flame[i])
-            NearX = Game.FlameList.Flame[i].ObjectData.Position.x
-            NearY = Game.FlameList.Flame[i].ObjectData.Position.y
+            NearX = Game.FlameList.Flame[i].Position.x
+            NearY = Game.FlameList.Flame[i].Position.y
             if FlameDamageReady(Game.FlameList.Flame[i],Bomber.FlameTargetId,Now) = TRUE
                 if CollisionFlameBoxHits(Game.FlameList.Flame[i],MinPos,MaxPos,DAMAGE_OBJECT_BOMBER,Bomber.FlameTargetId,0,TRUE)
                     if FlameCanDamage(Game.FlameList.Flame[i],Bomber.FlameTargetId,Now) = TRUE
-                        BomberTakeDamage(Bomber,Game,Game.FlameList.Flame[i].BulletData.Damage,Now,Game.FlameList.Flame[i].BulletData.DamageOrigin)
+                        BomberTakeDamage(Bomber,Game,Game.FlameList.Flame[i].Damage,Now,Game.FlameList.Flame[i].DamageOrigin)
                     endif
                 endif
             endif

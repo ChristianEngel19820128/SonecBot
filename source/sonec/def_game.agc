@@ -613,19 +613,27 @@ type TFlameHit
 	NextHitMs as integer
 endtype
 
+// Compact per-flame state. No generic object, effect, bullet or unused box.
+// Enabled remains only for the free-slot reference and shared debug tests.
 type TFlame
     BirthMs as integer
+    Enabled as integer
+    MoveTimer as TTime
+    Position as TPosition
+    PreviousPosition as TPosition
+    MoveSpeed as TSpeed
+    MoveAcceleration as TSpeed
+    Size as TSize
+    BaseRadius as float
+    SweepStartMs as integer
+    SweepEndMs as integer
+    LifeCycle as integer
+    LifeCycleMax as integer
+    SpriteData as TSpriteData
+    Damage as integer
+    DamageOrigin as TDamageOrigin
     WeaponDepth as TWeaponDepth
-	PreviousPosition as TPosition
-	SweepStartMs as integer
-	SweepEndMs as integer
-	HitList as TFlameHit[-1]
-	Enabled as integer
-	ObjectData as TObjectData
-	SpriteData as TSpriteData
-	EffectData as TEffectData
-	BulletData as TBulletData
-	CollisionData as TCollisionData
+    HitList as TFlameHit[-1]
 endtype
 
 type TFlameList

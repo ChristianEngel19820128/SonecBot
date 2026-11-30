@@ -445,7 +445,7 @@ function JumppodCollideFlames(Game ref as TGame,Now as integer)
                     if FlameDamageReady(Game.FlameList.Flame[i],JumppodList[k].FlameTargetId,Now) = TRUE
                         if CollisionFlameBoxHits(Game.FlameList.Flame[i],JumppodList[k].Lower.CollisionData.Position1,JumppodList[k].Lower.CollisionData.Position2,DAMAGE_OBJECT_JUMPPOD,JumppodList[k].FlameTargetId,0,FALSE) or CollisionFlameBoxHits(Game.FlameList.Flame[i],JumppodList[k].Upper.CollisionData.Position1,JumppodList[k].Upper.CollisionData.Position2,DAMAGE_OBJECT_JUMPPOD,JumppodList[k].FlameTargetId,1,FALSE)
                             if FlameCanDamage(Game.FlameList.Flame[i],JumppodList[k].FlameTargetId,Now) = TRUE
-                                JumppodApplyDamage(k,Game,Game.FlameList.Flame[i].BulletData.Damage,Now,Game.FlameList.Flame[i].BulletData.DamageOrigin)
+                                JumppodApplyDamage(k,Game,Game.FlameList.Flame[i].Damage,Now,Game.FlameList.Flame[i].DamageOrigin)
                             endif
                         endif
                     endif
