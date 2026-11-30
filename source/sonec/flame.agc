@@ -46,7 +46,7 @@ function FlameAgeStage(BirthMs as integer,Now as integer)
     Stage = Floor((Now-BirthMs)*1.0/FLAME_LIFE_STAGE_MS)
 endfunction Stage
 global FlameTargetSerial as integer
-// Test-only cumulative modes. Normal play remains reference (0).
+// Cumulative modes. Regular play uses 4; diagnostic rounds select explicitly.
 global FlameOptimizationMode as integer
 // Mode 4 is SPR plus a chronological, dense live-particle array.
 global FlameDenseRemoves as integer
@@ -58,6 +58,8 @@ global FlameStageColor as TColor[25]
 global FlameStageSprites as integer[-1]
 global FlameStageSpriteBuildMs as integer
 global FlameStageSpriteFallbacks as integer
+global FlameProductionSpriteReady as integer
+#constant FLAME_PRODUCTION_MODE 4
 
 function FlameStageTableInit()
     local k as integer
@@ -77,6 +79,7 @@ function FlameStageSpriteClear()
     FlameStageSprites.Length = -1
     FlameStageSpriteBuildMs = 0
     FlameStageSpriteFallbacks = 0
+    FlameProductionSpriteReady = FALSE
 endfunction
 
 function FlameStageSpriteBuild(ProtoFlame ref as TProtoFlame)
@@ -100,6 +103,21 @@ function FlameStageSpriteBuild(ProtoFlame ref as TProtoFlame)
     next k
     FlameStageSpriteBuildMs = GetMilliseconds()-StartMs
 endfunction TRUE
+
+// Called once after FlameInit; no switching between sparse/dense live lists.
+// GameInit already released the old sprite bank via DiagnosticBaseResetRound.
+function FlamePrepareRound(ProtoFlame ref as TProtoFlame)
+    FlameProductionSpriteReady = FALSE
+    if FlameSeriesState = 1 and DiagnosticBaseLevel >= 4 then exitfunction
+    FlameOptimizationMode = 0
+    if DiagnosticBaseLevel = 0 and DiagnosticStressLevel = 0 and TimerSeriesState = 0
+        FlameOptimizationMode = FLAME_PRODUCTION_MODE
+        if FlameStageReady = FALSE then FlameStageTableInit()
+        // A missing bank never disables the dense list or collision/LUT
+        // optimizations. FlameDraw retains the original manual draw fallback.
+        FlameProductionSpriteReady = FlameStageSpriteBuild(ProtoFlame)
+    endif
+endfunction
 
 // Compact read-only target snapshot for this collision phase only.
 // Preserve the old flame-major and ascending orb-slot order.
@@ -889,7 +907,7 @@ function FlameDraw(Flame ref as TFlame,ProtoFlame ref as TProtoFlame)
                     endif
                 endif
             endif
-            if FramePerfActive = TRUE then FlameStageSpriteFallbacks = FlameStageSpriteFallbacks+1
+            if FramePerfActive = TRUE or DiagnosticBaseLevel = 0 then FlameStageSpriteFallbacks = FlameStageSpriteFallbacks+1
         endif
 		SpriteDraw(ProtoFlame.AnimFlame.Sprite,Flame.SpriteData)
 	endif

@@ -1992,6 +1992,9 @@ global DiagnosticFlameCounting as integer
 global DiagnosticFlameError as string
 global FlameGateVisible as integer
 global FlameGatePreviousPause as integer
+global FlameGateLiveCount as integer
+global FlameGateLiveOrder as integer
+global FlameGateLiveFallbacks as integer
 global FlameGateChecks as integer
 global FlameGateFailures as integer
 global FlameGateSteps as integer
@@ -3299,6 +3302,9 @@ function DiagnosticFlameGateToggle(Game ref as TGame)
     endif
     FlameGatePreviousPause = Game.IsPause
     Game.IsPause = TRUE
+    FlameGateLiveCount = Game.FlameList.Flame.Length+1
+    FlameGateLiveOrder = FlameDenseValid(Game.FlameList)
+    FlameGateLiveFallbacks = FlameStageSpriteFallbacks
     DiagnosticFlameGateRun()
     FlameGateVisible = TRUE
 endfunction
@@ -3324,7 +3330,23 @@ function DiagnosticFlameGateDraw()
     DiagnosticTimerSeriesCell(2,"Every step: ordered events, HP, pending origin, flash, per-flame cooldown history",12,166,12,0)
     DiagnosticTimerSeriesCell(3,"16ms / 33ms / irregular incl. zero / 100ms | moving targets, missing poses, recycled IDs",12,192,12,0)
     DiagnosticTimerSeriesCell(4,"Same particle order. DENSE tie order and optimized gameplay remain separate checks.",12,218,12,0)
-    if FlameGateFirstFailure <> "" then DiagnosticTimerSeriesCell(5,FlameGateFirstFailure,12,250,13,2)
+    if FlameGateFirstFailure <> ""
+        DiagnosticTimerSeriesCell(5,FlameGateFirstFailure,12,250,13,2)
+    else
+        S = "Live mode "+Str(FlameOptimizationMode)+" | sprites "+Str(FlameStageSprites.Length+1)+" | fallback "+Str(FlameGateLiveFallbacks)
+        Kind = 0
+        if FlameOptimizationMode <> FLAME_PRODUCTION_MODE or FlameProductionSpriteReady = FALSE or FlameStageSprites.Length <> 25 or FlameGateLiveFallbacks <> 0 then Kind = 2
+        DiagnosticTimerSeriesCell(5,S,12,243,13,Kind)
+        S = "Live particles "+Str(FlameGateLiveCount)+" | dense order "
+        Kind = 1
+        if FlameGateLiveOrder = TRUE
+            S = S+"OK"
+        else
+            S = S+"FAILED"
+            Kind = 2
+        endif
+        DiagnosticTimerSeriesCell(7,S,12,265,13,Kind)
+    endif
     DiagnosticTimerSeriesCell(6,"L: return | Back: menu | Screenshot",12,290,13,1)
 endfunction
 
