@@ -3064,12 +3064,19 @@ endfunction 4
 
 function DiagnosticFlameSeriesFixture(Index as integer)
     local Width as integer
+    local Fixture as integer
     Width = DiagnosticFlameSeriesWidth()
-endfunction 4+Floor(Index*1.0/Width)
+    Fixture = 4+Floor(Index*1.0/Width)
+endfunction Fixture
 
 function DiagnosticFlameSeriesMode(Index as integer)
-    if FlameSeriesDenseOnly = TRUE then exitfunction 3+Mod(Index,2)
-endfunction Mod(Index,4)
+    local ModeIndex as integer
+    if FlameSeriesDenseOnly = TRUE
+        ModeIndex = 3+Mod(Index,2)
+    else
+        ModeIndex = Mod(Index,4)
+    endif
+endfunction ModeIndex
 
 function DiagnosticFlameSeriesConfigure(Game ref as TGame,Now as integer)
     DiagnosticBaseLevel = DiagnosticFlameSeriesFixture(FlameSeriesIndex)
