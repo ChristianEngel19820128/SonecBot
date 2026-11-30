@@ -32,3 +32,6 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 - [ ] After remaining object optimizations revisit Smoke production (mode 16), measure combined beta wave load and test lower emission density vs coverage/opacity; apply new useful techniques. Prior illustrative load distribution not evidence of current bottleneck. Jetfire central creation shared by all emitters remains next.
 
 - [ ] F5b: mode 4 production selected per normal round, all tested optimizations active; M+L after firing confirms mode 4 / 26 sprites / fallback 0 / dense order OK. F/G and historical fixtures retained. Compile/optimized gameplay, B03/B03e and bomb/rocket ties pending; F5c remove reference and remaining redundant fields only after practical acceptance. F6 motion remains separate.
+
+- [x] F5b developer acceptance 11/11 on fde930e (see HANDOFF).
+- [ ] F5c: single dense Flame production path, redundant flags and static sprite/lifecycle/acceleration fields removed. M+L 1156 fixed-input checks, M+F (G alias) 2/2 production V4/V5; B03/B03e and normal play verify. F6 separate. Compile pending.

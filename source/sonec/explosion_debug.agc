@@ -1069,7 +1069,7 @@ function CollisionDebugBombReuseGuardTest()
     local G as TGame
     G.BulletList.Bullet.Length = 1
     G.GrenadeList.Grenade.Length = 0
-    G.FlameList.Flame.Length = 0
+    G.FlameList.Flame.Length = -1
     G.PlasmaBlitzList.PlasmaBlitz.Length = 0
     G.BulletList.Bullet[0].Enabled = TRUE
     G.BulletList.Bullet[0].CollisionData.CollisionType = TYPEENEMY
@@ -1085,9 +1085,9 @@ function CollisionDebugBombReuseGuardTest()
     G.GrenadeList.Grenade[0].Enabled = TRUE
     if CollisionEventBombReuseAllowed(G,PROJECTILE_EVENT_BOMB_IMPACT,3,FALSE) then exitfunction FALSE
     G.GrenadeList.Grenade[0].Enabled = FALSE
-    G.FlameList.Flame[0].Enabled = TRUE
+    G.FlameList.Flame.Length = 0
     if CollisionEventBombReuseAllowed(G,PROJECTILE_EVENT_BOMB_IMPACT,3,FALSE) then exitfunction FALSE
-    G.FlameList.Flame[0].Enabled = FALSE
+    G.FlameList.Flame.Length = -1
     G.PlasmaBlitzList.PlasmaBlitz[0].Enabled = TRUE
     if CollisionEventBombReuseAllowed(G,PROJECTILE_EVENT_BOMB_IMPACT,3,FALSE) then exitfunction FALSE
     G.PlasmaBlitzList.PlasmaBlitz[0].Enabled = FALSE
@@ -1108,7 +1108,6 @@ function CollisionDebugRunSelfTests()
     local Saved as TProjectileBoxPose[-1]
     local SavedStart as integer
     local SavedEnd as integer
-    local SavedMode as integer
     local SavedKind as integer
     local SavedSource as integer
     local SavedTarget as integer
@@ -2009,7 +2008,6 @@ global FlameSeriesState as integer
 global FlameSeriesIndex as integer
 global FlameSeriesCompleted as integer
 global FlameSeriesPreviousCollision as integer
-global FlameSeriesDenseOnly as integer
 global DiagnosticFlameSlotsSum as float
 global DiagnosticFlameSlotsMax as integer
 type TFlameSeriesResult
@@ -2152,7 +2150,6 @@ function DiagnosticBaseResetRound()
 endfunction
 
 function DiagnosticBaseLeave()
-    FlameOptimizationMode = 0
     CloudBenchmarkMode = 0
     CloudDenseExperiment = FALSE
     DiagnosticBaseCloudChurn = FALSE
@@ -2607,12 +2604,10 @@ function DiagnosticBasePrepare(Game ref as TGame,Now as integer)
             DiagnosticBaseFailed = TRUE
             exitfunction
         endif
-        if FlameOptimizationMode >= 3
-            if FlameStageSpriteBuild(Game.ProtoFlame) = FALSE
-                DiagnosticFlameError = "Flame sprite bank build failed"
-                DiagnosticBaseFailed = TRUE
-                exitfunction
-            endif
+        if FlameProductionSpriteReady = FALSE
+            DiagnosticFlameError = "Flame sprite bank build failed"
+            DiagnosticBaseFailed = TRUE
+            exitfunction
         endif
         DiagnosticFlameTimingTests()
         if DiagnosticFlameTimingFailures > 0
@@ -3001,7 +2996,6 @@ function DiagnosticFlameDenseTests()
     World.Size.Width = 100
     World.Size.Height = 100
     for k = 0 to 4
-        Particle.Enabled = TRUE
         Particle.BirthMs = 1000+k*100
         Particle.Position.x = 50
         Particle.Position.y = 50
@@ -3017,14 +3011,14 @@ function DiagnosticFlameDenseTests()
         List.Flame.Insert(Particle)
     next k
     DiagnosticFlameOptimizationCheck(FlameDenseValid(List) = TRUE)
-    FlameLifeCycleDense(List,1542)
+    FlameLifeCycle(List,1542)
     DiagnosticFlameOptimizationCheck(List.Flame.Length = 2)
     if List.Flame.Length <> 2 then exitfunction
     DiagnosticFlameOptimizationCheck(List.Flame[0].BirthMs = 1200)
     DiagnosticFlameOptimizationCheck(List.Flame[1].BirthMs = 1300)
     DiagnosticFlameOptimizationCheck(List.Flame[2].BirthMs = 1400)
     List.Flame[1].Position.x = 111
-    FlameCullDense(List,World)
+    FlameCullAll(List,World)
     DiagnosticFlameOptimizationCheck(List.Flame.Length = 1)
     if List.Flame.Length <> 1 then exitfunction
     DiagnosticFlameOptimizationCheck(List.Flame[1].BirthMs = 1400)
@@ -3044,7 +3038,7 @@ function DiagnosticFlameDenseTests()
     endif
     DiagnosticFlameOptimizationCheck(List.Flame[2].BirthMs = 1600)
     DiagnosticFlameOptimizationCheck(FlameDenseValid(List) = TRUE)
-    FlameLifeCycleDense(List,2042)
+    FlameLifeCycle(List,2042)
     DiagnosticFlameOptimizationCheck(List.Flame.Length = -1)
     DiagnosticFlameOptimizationCheck(FlameDenseValid(List) = TRUE)
 endfunction
@@ -3104,8 +3098,6 @@ function DiagnosticFlameGateSeed(Flames ref as TFlameList,Orbs ref as TOrbList)
     Flames.Flame.Length = -1
     Orbs.Orb.Length = -1
     for i = 0 to 7
-        P.Enabled = TRUE
-        if i = 6 then P.Enabled = FALSE
         P.BaseRadius = 3+i*0.25
         P.Damage = 5+Mod(i,3)
         P.DamageOrigin.OwnerKind = DAMAGE_OBJECT_SONEC
@@ -3114,7 +3106,6 @@ function DiagnosticFlameGateSeed(Flames ref as TFlameList,Orbs ref as TOrbList)
         P.DamageOrigin.SourceId = 100+i
         P.DamageOrigin.DamageType = DamageDefaultType(DAMAGE_SOURCE_FLAME)
         P.DamageOrigin.ArmorPenetration = Mod(i,3)*10
-        P.LifeCycleMax = FLAME_LIFE_MAX_STAGE
         P.HitList.Length = -1
         if i = 1 or i = 3
             H.TargetId = 1
@@ -3153,7 +3144,7 @@ function DiagnosticFlameGateSnapshot(Flames ref as TFlameList,Orbs ref as TOrbLi
             Orbs.Orb[i].Health.State = 8
             Orbs.Orb[i].Health.PendingDamageOrigin = EmptyOrigin
         endif
-        X = i*22+Mod(TickIndex*3+i*7,17)-8
+        X = i*22+Mod(TickIndex*3+i*7+Scenario*5,17)-8
         Y = Mod(i*13+TickIndex,19)-9
         if i = 5 then Y = Y+400
         A.x = X-Orbs.Orb[i].ObjectData.Radius
@@ -3167,10 +3158,9 @@ function DiagnosticFlameGateSnapshot(Flames ref as TFlameList,Orbs ref as TOrbLi
     for i = 0 to Flames.Flame.Length
         Stage = Mod(TickIndex*3+i*7,26)
         Flames.Flame[i].LifeCycle = Stage
-        Flames.Flame[i].SpriteData.Scale = 0.15+0.85*sqrt(Stage)/sqrt(FLAME_LIFE_MAX_STAGE)
         Flames.Flame[i].PreviousPosition.x = i*14+Mod(TickIndex*11+i*5,41)-20
         Flames.Flame[i].PreviousPosition.y = Mod(TickIndex+i*3,23)-11
-        if Mod(TickIndex,8) = 7 then Flames.Flame[i].PreviousPosition.y = 800
+        if Mod(TickIndex,8) = 7 or i = 6 then Flames.Flame[i].PreviousPosition.y = 800
         Flames.Flame[i].Position.x = Flames.Flame[i].PreviousPosition.x+Mod(i*11+TickIndex*7,41)-20
         Flames.Flame[i].Position.y = Flames.Flame[i].PreviousPosition.y+Mod(i*7+TickIndex*3,17)-8
         Flames.Flame[i].SweepStartMs = PreviousMs
@@ -3182,6 +3172,54 @@ function DiagnosticFlameGateSnapshot(Flames ref as TFlameList,Orbs ref as TOrbLi
             Flames.Flame[i].DamageOrigin.SourceId = 10000+Scenario*100+TickIndex
         endif
     next i
+endfunction
+
+function DiagnosticFlameOrbHits(Flame ref as TFlame,Orb ref as TOrb)
+    local A as TPosition
+    local B as TPosition
+    local Slot as integer
+    local k as integer
+    local StartMs as integer
+    local ScaleValue as float
+    local Factor as float
+    local Radius as float
+    A = Orb.ObjectData.Position
+    B = A
+    StartMs = ProjectileBoxEndMs
+    Slot = CollisionBoxPoseFind(DAMAGE_OBJECT_ORB,Orb.FlameTargetId,0)
+    if Slot >= 0
+        A.x = (ProjectileBoxPose[Slot].MinPos.x+ProjectileBoxPose[Slot].MaxPos.x)*0.5
+        A.y = (ProjectileBoxPose[Slot].MinPos.y+ProjectileBoxPose[Slot].MaxPos.y)*0.5
+        StartMs = ProjectileBoxStartMs
+    endif
+    ScaleValue = 0.15+0.85*sqrt(Flame.LifeCycle)/sqrt(FLAME_LIFE_MAX_STAGE)
+    Factor = ScaleValue/0.15
+    Radius = Flame.BaseRadius*Factor
+    if CollisionTimedCircleEntry(Flame.PreviousPosition,Flame.Position,Flame.SweepStartMs,Flame.SweepEndMs,A,B,StartMs,ProjectileBoxEndMs,Radius+Orb.ObjectData.Radius) >= 0 then exitfunction TRUE
+endfunction FALSE
+
+function DiagnosticFlameCollideOrbsReference(FlameList ref as TFlameList,OrbList ref as TOrbList,Now as integer)
+	
+	local i as integer
+	local k as integer
+	
+	for i = 0 to FlameList.Flame.Length
+			for k = 0 to OrbList.Orb.Length
+				if OrbList.Orb[k].Enabled = TRUE
+                    if DiagnosticFlameCounting = TRUE then FlameOrbPairs = FlameOrbPairs+1
+					if FlameDamageReady(FlameList.Flame[i],OrbList.Orb[k].FlameTargetId,Now) = TRUE
+                        if DiagnosticFlameCounting = TRUE then FlameOrbSweeps = FlameOrbSweeps+1
+					    if DiagnosticFlameOrbHits(FlameList.Flame[i],OrbList.Orb[k])
+					    	if FlameCanDamage(FlameList.Flame[i],OrbList.Orb[k].FlameTargetId,Now) = TRUE
+					    		DamageApplyDelayedHealth(OrbList.Orb[k].Health,FlameList.Flame[i].Damage,FlameList.Flame[i].DamageOrigin,DAMAGE_OBJECT_ORB,OrbList.Orb[k].FlameTargetId)
+					    		ColorSet(OrbList.Orb[k].SpriteData.Color,255,0,0,255)
+					    	endif
+					    endif
+					endif
+				endif
+			next k
+	next i
+	
 endfunction
 
 function DiagnosticFlameGateRun()
@@ -3214,7 +3252,6 @@ function DiagnosticFlameGateRun()
     FlameGateNoHitSteps = 0
     FlameGateNegativeHP = 0
     FlameGateFirstFailure = ""
-    SavedMode = FlameOptimizationMode
     SavedCounting = DiagnosticFlameCounting
     SavedStart = ProjectileBoxStartMs
     SavedEnd = ProjectileBoxEndMs
@@ -3240,18 +3277,16 @@ function DiagnosticFlameGateRun()
                 if Scenario = 3 then Dt = 100
                 NowMs = NowMs+Dt
                 Context = "mode "+Str(ModeIndex)+" scenario "+Str(Scenario)+" step "+Str(TickIndex)
-                FlameOptimizationMode = 0
-                DiagnosticFlameGateSnapshot(RefFlames,RefOrbs,Scenario,TickIndex,PreviousMs,NowMs)
+                DiagnosticFlameGateSnapshot(RefFlames,RefOrbs,Scenario+4*(ModeIndex-1),TickIndex,PreviousMs,NowMs)
                 DamageDiagnosticHits.Length = -1
-                FlameCollideOrbs(RefFlames,RefOrbs,NowMs)
+                DiagnosticFlameCollideOrbsReference(RefFlames,RefOrbs,NowMs)
                 RefHits.Length = -1
                 for k = 0 to DamageDiagnosticHits.Length
                     RefHits.Insert(DamageDiagnosticHits[k])
                 next k
                 FlameGateRefHits = FlameGateRefHits+RefHits.Length+1
                 if RefHits.Length < 0 then FlameGateNoHitSteps = FlameGateNoHitSteps+1
-                FlameOptimizationMode = ModeIndex
-                DiagnosticFlameGateSnapshot(OptFlames,OptOrbs,Scenario,TickIndex,PreviousMs,NowMs)
+                DiagnosticFlameGateSnapshot(OptFlames,OptOrbs,Scenario+4*(ModeIndex-1),TickIndex,PreviousMs,NowMs)
                 DamageDiagnosticHits.Length = -1
                 FlameCollideOrbs(OptFlames,OptOrbs,NowMs)
                 FlameGateOptHits = FlameGateOptHits+DamageDiagnosticHits.Length+1
@@ -3290,7 +3325,6 @@ function DiagnosticFlameGateRun()
     ProjectileBoxEndMs = SavedEnd
     FlameOrbPoses.Length = -1
     FlameOrbPoseCount = 0
-    FlameOptimizationMode = SavedMode
     DiagnosticFlameCounting = SavedCounting
 endfunction
 
@@ -3321,7 +3355,7 @@ function DiagnosticFlameGateDraw()
     DiagnosticTimerSeriesCell(120,S,12,10,18,Kind)
     S = "Checks "+Str(FlameGateChecks-FlameGateFailures)+"/"+Str(FlameGateChecks)+" | expected 1156"
     DiagnosticTimerSeriesCell(121,S,12,43,15,Kind)
-    S = "Fixed input steps "+Str(FlameGateSteps)+"/384 | REF vs COLL and LUT"
+    S = "Fixed input steps "+Str(FlameGateSteps)+"/384 | REF oracle vs production"
     DiagnosticTimerSeriesCell(122,S,12,75,13,0)
     S = "Ordered damage events REF / OPT: "+Str(FlameGateRefHits)+" / "+Str(FlameGateOptHits)
     DiagnosticTimerSeriesCell(0,S,12,106,13,0)
@@ -3333,9 +3367,9 @@ function DiagnosticFlameGateDraw()
     if FlameGateFirstFailure <> ""
         DiagnosticTimerSeriesCell(5,FlameGateFirstFailure,12,250,13,2)
     else
-        S = "Live mode "+Str(FlameOptimizationMode)+" | sprites "+Str(FlameStageSprites.Length+1)+" | fallback "+Str(FlameGateLiveFallbacks)
+        S = "Live DENSE | sprites "+Str(FlameStageSprites.Length+1)+" | fallback "+Str(FlameGateLiveFallbacks)
         Kind = 0
-        if FlameOptimizationMode <> FLAME_PRODUCTION_MODE or FlameProductionSpriteReady = FALSE or FlameStageSprites.Length <> 25 or FlameGateLiveFallbacks <> 0 then Kind = 2
+        if FlameProductionSpriteReady = FALSE or FlameStageSprites.Length <> 25 or FlameGateLiveFallbacks <> 0 then Kind = 2
         DiagnosticTimerSeriesCell(5,S,12,243,13,Kind)
         S = "Live particles "+Str(FlameGateLiveCount)+" | dense order "
         Kind = 1
@@ -3365,36 +3399,19 @@ function DiagnosticFlameResultVisible()
     if DiagnosticBaseLevel >= 4 and (DiagnosticBaseDone = TRUE or DiagnosticBaseFailed = TRUE) then exitfunction TRUE
 endfunction FALSE
 
-function DiagnosticFlameSeriesModeName(ModeIndex as integer)
-    if ModeIndex = 0 then exitfunction "REF"
-    if ModeIndex = 1 then exitfunction "COLL"
-    if ModeIndex = 2 then exitfunction "LUT"
-    if ModeIndex = 3 then exitfunction "SPR"
-endfunction "DENSE"
 
-function DiagnosticFlameSeriesWidth()
-    if FlameSeriesDenseOnly = TRUE then exitfunction 2
-endfunction 4
+
+
 
 function DiagnosticFlameSeriesFixture(Index as integer)
-    local Width as integer
     local Fixture as integer
-    Width = DiagnosticFlameSeriesWidth()
-    Fixture = 4+Floor(Index*1.0/Width)
+    Fixture = 4+Index
 endfunction Fixture
 
-function DiagnosticFlameSeriesMode(Index as integer)
-    local ModeIndex as integer
-    if FlameSeriesDenseOnly = TRUE
-        ModeIndex = 3+Mod(Index,2)
-    else
-        ModeIndex = Mod(Index,4)
-    endif
-endfunction ModeIndex
+
 
 function DiagnosticFlameSeriesConfigure(Game ref as TGame,Now as integer)
     DiagnosticBaseLevel = DiagnosticFlameSeriesFixture(FlameSeriesIndex)
-    FlameOptimizationMode = DiagnosticFlameSeriesMode(FlameSeriesIndex)
     RenderPerfResetLayers()
     DiagnosticBaseRestart(Game,Now)
 endfunction
@@ -3406,7 +3423,7 @@ function DiagnosticFlameSeriesLeave()
     CollisionPerfEnabled = FlameSeriesPreviousCollision
 endfunction
 
-function DiagnosticFlameSeriesToggle(Game ref as TGame,Now as integer,DenseOnly as integer)
+function DiagnosticFlameSeriesToggle(Game ref as TGame,Now as integer)
     if FlameSeriesState > 0
         DiagnosticFlameSeriesLeave()
         GameInit(Game,Now)
@@ -3422,7 +3439,6 @@ function DiagnosticFlameSeriesToggle(Game ref as TGame,Now as integer,DenseOnly 
     DiagnosticBasePreviousParticles = RenderParticlesHidden
     DiagnosticBasePreviousCull = RenderCloudCullDisabled
     FlameSeriesPreviousCollision = CollisionPerfEnabled
-    FlameSeriesDenseOnly = DenseOnly
     FlameSeriesState = 1
     FlameSeriesIndex = 0
     FlameSeriesCompleted = 0
@@ -3471,7 +3487,7 @@ function DiagnosticFlameSeriesUpdate(Game ref as TGame,Now as integer)
     FlameSeriesResults[k].CullAvg = DetailPerfSum[52]/DetailPerfFrames
     FlameSeriesResults[k].EmitAvg = DetailPerfSum[45]/DetailPerfFrames
     FlameSeriesCompleted = k+1
-    if FlameSeriesCompleted = DiagnosticFlameSeriesWidth()*2
+    if FlameSeriesCompleted = 2
         FlameSeriesState = 2
         Game.IsPause = TRUE
         exitfunction
@@ -3486,10 +3502,9 @@ function DiagnosticFlameSeriesDraw()
     local Y as float
     local S as string
     local Kind as integer
-    S = "FLAME A/B | "+GetDeviceBaseName()+" | "+Str(FlameSeriesCompleted)+"/"+Str(DiagnosticFlameSeriesWidth()*2)
-    if FlameSeriesDenseOnly = TRUE then S = "FLAME DENSE A/B | "+GetDeviceBaseName()+" | "+Str(FlameSeriesCompleted)+"/4"
+    S = "FLAME PRODUCTION | "+GetDeviceBaseName()+" | "+Str(FlameSeriesCompleted)+"/2"
     if FlameSeriesState = 2 then S = S+" | DONE"
-    if FlameSeriesState = 3 then S = S+" | FAILED V"+Str(DiagnosticFlameSeriesFixture(FlameSeriesIndex))+" "+DiagnosticFlameSeriesModeName(FlameOptimizationMode)
+    if FlameSeriesState = 3 then S = S+" | FAILED V"+Str(DiagnosticFlameSeriesFixture(FlameSeriesIndex))
     DiagnosticTimerSeriesCell(120,S,12,10,18,1)
     S = "Timing "+Str(DiagnosticFlameTimingCases-DiagnosticFlameTimingFailures)+"/"+Str(DiagnosticFlameTimingCases)+" | Sweep/LUT/hit tests "+Str(FlameOptimizationCases-FlameOptimizationFailures)+"/"+Str(FlameOptimizationCases)+" | 50/s, 442ms"
     DiagnosticTimerSeriesCell(121,S,12,36,12,0)
@@ -3506,8 +3521,8 @@ function DiagnosticFlameSeriesDraw()
         Row = (k+1)*9
         Y = 82+k*24
         Kind = 0
-        if Mod(k,DiagnosticFlameSeriesWidth()) > 0 then Kind = 1
-        S = "V"+Str(DiagnosticFlameSeriesFixture(k))+" "+DiagnosticFlameSeriesModeName(DiagnosticFlameSeriesMode(k))
+        Kind = 1
+        S = "V"+Str(DiagnosticFlameSeriesFixture(k))+" DENSE"
         DiagnosticTimerSeriesCell(Row,S,12,Y,12,Kind)
         S = Str(FlameSeriesResults[k].SimAvg,3)+"/"+Str(FlameSeriesResults[k].SimMax)
         DiagnosticTimerSeriesCell(Row+1,S,105,Y,12,Kind)
@@ -3523,32 +3538,19 @@ function DiagnosticFlameSeriesDraw()
         S = Str(FlameSeriesResults[k].Births)+"/"+Str(FlameSeriesResults[k].Hits)
         DiagnosticTimerSeriesCell(Row+8,S,710,Y,12,Kind)
     next k
-    if FlameSeriesDenseOnly = TRUE
-        DiagnosticTimerSeriesCell(90,"SPR: free-slot reuse | DENSE: append + stable Remove | slots count incl. inactive",12,188,12,1)
-        for k = 0 to FlameSeriesCompleted-1
-            S = "V"+Str(DiagnosticFlameSeriesFixture(k))+" "+DiagnosticFlameSeriesModeName(DiagnosticFlameSeriesMode(k))
-            S = S+" | slots avg/max "+Str(FlameSeriesResults[k].SlotsAvg,1)+"/"+Str(FlameSeriesResults[k].SlotsMax)
-            S = S+" | emit/cull "+Str(FlameSeriesResults[k].EmitAvg,3)+"/"+Str(FlameSeriesResults[k].CullAvg,3)
-            S = S+" | removes/non-head "+Str(FlameSeriesResults[k].Removes)+"/"+Str(FlameSeriesResults[k].MiddleRemoves)
-            S = S+" | sprites/fallback "+Str(FlameSeriesResults[k].Sprites)+"/"+Str(FlameSeriesResults[k].Fallbacks)
-            DiagnosticTimerSeriesCell(91+k,S,12,212+k*21,11,0)
-        next k
-        S = "Screenshot | G or F: exit | Back: menu | times in ms"
-        if FlameSeriesState = 3 then S = DiagnosticFlameError+" | completed rows retained | G/F: exit"
-        DiagnosticTimerSeriesCell(123,S,12,318,13,1)
-        exitfunction
-    endif
-    DiagnosticTimerSeriesCell(90,"REF original | COLL cached poses/broad/sweep/history | LUT + stage values | SPR + 26 sprites",12,282,11,0)
+    DiagnosticTimerSeriesCell(90,"Production DENSE | cached Orbs / stage LUT / 26 sprites | fixed 50/s",12,150,12,1)
     for k = 0 to FlameSeriesCompleted-1
-        if Mod(k,4) = 3
-            S = "V"+Str(4+Floor(k/4.0))+" SPR pairs/reject/sweep "+Str(FlameSeriesResults[k].Pairs)+"/"+Str(FlameSeriesResults[k].Rejects)+"/"+Str(FlameSeriesResults[k].Sweeps)
-            S = S+" | sprites "+Str(FlameSeriesResults[k].Sprites)+" build "+Str(FlameSeriesResults[k].BuildMs)+"ms fallback "+Str(FlameSeriesResults[k].Fallbacks)
-            DiagnosticTimerSeriesCell(91+Floor(k/4.0),S,12,304+Floor(k/4.0)*18,11,0)
-        endif
+        S = "V"+Str(DiagnosticFlameSeriesFixture(k))+" slots avg/max "+Str(FlameSeriesResults[k].SlotsAvg,1)+"/"+Str(FlameSeriesResults[k].SlotsMax)
+        S = S+" | emit/cull "+Str(FlameSeriesResults[k].EmitAvg,3)+"/"+Str(FlameSeriesResults[k].CullAvg,3)
+        DiagnosticTimerSeriesCell(91+k*2,S,12,177+k*50,12,0)
+        S = "Pairs/reject/sweep "+Str(FlameSeriesResults[k].Pairs)+"/"+Str(FlameSeriesResults[k].Rejects)+"/"+Str(FlameSeriesResults[k].Sweeps)
+        S = S+" | remove/non-head "+Str(FlameSeriesResults[k].Removes)+"/"+Str(FlameSeriesResults[k].MiddleRemoves)
+        S = S+" | sprites/fallback "+Str(FlameSeriesResults[k].Sprites)+"/"+Str(FlameSeriesResults[k].Fallbacks)
+        DiagnosticTimerSeriesCell(92+k*2,S,12,197+k*50,11,0)
     next k
-    S = "Screenshot | F: exit | Back: menu | times in ms"
-    if FlameSeriesState = 3 then S = DiagnosticFlameError+" | completed rows retained | F: exit"
-    DiagnosticTimerSeriesCell(123,S,12,350,13,1)
+    S = "Screenshot | F or G: exit | Back: menu | times in ms"
+    if FlameSeriesState = 3 then S = DiagnosticFlameError+" | completed rows retained | F/G: exit"
+    DiagnosticTimerSeriesCell(123,S,12,300,13,1)
 endfunction
 
 function DiagnosticFlameResultDraw()
@@ -3656,15 +3658,13 @@ function DiagnosticBaseUpdate(Game ref as TGame,Now as integer)
                     Game.IsPause = TRUE
                     exitfunction
                 endif
-                if FlameOptimizationMode >= 4
-                    if FlameDenseValid(Game.FlameList) = FALSE or FlameDenseRemoves <= 0
-                        DiagnosticFlameError = "Dense list order/active/remove mismatch"
-                        DiagnosticBaseFailed = TRUE
-                        Game.IsPause = TRUE
-                        exitfunction
-                    endif
+                if FlameDenseValid(Game.FlameList) = FALSE or FlameDenseRemoves <= 0
+                    DiagnosticFlameError = "Dense list order/remove mismatch"
+                    DiagnosticBaseFailed = TRUE
+                    Game.IsPause = TRUE
+                    exitfunction
                 endif
-                if FlameOptimizationMode >= 3 and (FlameStageSprites.Length <> 25 or FlameStageSpriteFallbacks <> 0)
+                if FlameStageSprites.Length <> 25 or FlameStageSpriteFallbacks <> 0
                     DiagnosticFlameError = "Sprite bank load/fallback mismatch"
                     DiagnosticBaseFailed = TRUE
                     Game.IsPause = TRUE
@@ -3715,7 +3715,7 @@ function DiagnosticNumberBankDraw()
         SetTextPosition(DiagnosticNumberBankText,8,266)
         SetTextColor(DiagnosticNumberBankText,255,220,100,255)
     endif
-    LabelText = "M bank ON | 1/P profiler | 2 geom | 3 tests | 4/5/6 blasts | 7/8 CSV | 9/0/N/C render | B stress | V base | K smoke A/B | F Flame A/B | G dense A/B | L Flame gate"
+    LabelText = "M bank ON | 1/P profiler | 2 geom | 3 tests | 4/5/6 blasts | 7/8 CSV | 9/0/N/C render | B stress | V base | K smoke A/B | F Flame production | L Flame gate"
     if DiagnosticStressLevel > 0
         StatusText = "setup"
         if DiagnosticStressReady = TRUE then StatusText = "running"
@@ -3732,7 +3732,7 @@ function DiagnosticNumberBankDraw()
         if DiagnosticBaseFailed = TRUE then StatusText = "setup FAILED"
         LabelText = "BASE "+Str(DiagnosticBaseLevel)+"/5 "+StatusText
         if DiagnosticBaseLevel >= 4 then LabelText = LabelText+" | Flame baseline | V next/off"
-        if FlameSeriesState = 1 then LabelText = "FLAME A/B "+Str(FlameSeriesIndex+1)+"/"+Str(DiagnosticFlameSeriesWidth()*2)+" V"+Str(DiagnosticBaseLevel)+" "+DiagnosticFlameSeriesModeName(FlameOptimizationMode)+" | "+StatusText+" | F abort"
+        if FlameSeriesState = 1 then LabelText = "FLAME PRODUCTION "+Str(FlameSeriesIndex+1)+"/2 V"+Str(DiagnosticBaseLevel)+" | "+StatusText+" | F abort"
         if DiagnosticBaseLevel = 1 then LabelText = LabelText+" | sky"
         if DiagnosticBaseLevel = 2
             LabelText = LabelText+" | 30 clouds | B cached bounds | K next | T series"

@@ -586,22 +586,18 @@ function FlarakRocketCollideFlames(Game ref as TGame,Now as integer)
     LastSlot = CollisionEventLoopLast(Game.FlameList.Flame.Length)
     if FirstSlot < 0 or LastSlot > Game.FlameList.Flame.Length then exitfunction
     for i = FirstSlot to LastSlot
-        if Game.FlameList.Flame[i].Enabled = TRUE and CollisionEventSourceAllowed(PROJECTILE_EVENT_FLAME_ROCKET,i)
+        if CollisionEventSourceAllowed(PROJECTILE_EVENT_FLAME_ROCKET,i)
             for k = 0 to FlarakList.Length
-                if Game.FlameList.Flame[i].Enabled = TRUE
                     Entry = FlarakRocketFlameEntry(FlarakList[k].Rocket1,Game.FlameList.Flame[i])
                     if CollisionEventAccept(PROJECTILE_EVENT_FLAME_ROCKET,i,k,1,Game.FlameList.Flame[i].SweepStartMs,Game.FlameList.Flame[i].SweepEndMs,Entry)
                         FlarakRocketInterceptSweep(FlarakList[k].Rocket1,Game,Now,Game.FlameList.Flame[i].DamageOrigin,Game.FlameList.Flame[i].SweepStartMs,Game.FlameList.Flame[i].SweepEndMs,Entry)
                         FlarakMarkFree(k)
                     endif
-                endif
-                if Game.FlameList.Flame[i].Enabled = TRUE
                     Entry = FlarakRocketFlameEntry(FlarakList[k].Rocket2,Game.FlameList.Flame[i])
                     if CollisionEventAccept(PROJECTILE_EVENT_FLAME_ROCKET,i,k,2,Game.FlameList.Flame[i].SweepStartMs,Game.FlameList.Flame[i].SweepEndMs,Entry)
                         FlarakRocketInterceptSweep(FlarakList[k].Rocket2,Game,Now,Game.FlameList.Flame[i].DamageOrigin,Game.FlameList.Flame[i].SweepStartMs,Game.FlameList.Flame[i].SweepEndMs,Entry)
                         FlarakMarkFree(k)
                     endif
-                endif
             next k
         endif
     next i

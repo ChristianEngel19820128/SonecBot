@@ -613,23 +613,20 @@ type TFlameHit
 	NextHitMs as integer
 endtype
 
-// Compact per-flame state. No generic object, effect, bullet or unused box.
-// Enabled remains only for the free-slot reference and shared debug tests.
+// Dense chronological live particles. Shared stage visual state is not stored per particle.
 type TFlame
     BirthMs as integer
-    Enabled as integer
     MoveTimer as TTime
     Position as TPosition
     PreviousPosition as TPosition
     MoveSpeed as TSpeed
-    MoveAcceleration as TSpeed
     Size as TSize
     BaseRadius as float
     SweepStartMs as integer
     SweepEndMs as integer
     LifeCycle as integer
-    LifeCycleMax as integer
-    SpriteData as TSpriteData
+    RenderPosition as TPosition
+    DrawAngle as float
     Damage as integer
     DamageOrigin as TDamageOrigin
     WeaponDepth as TWeaponDepth
@@ -637,7 +634,6 @@ type TFlame
 endtype
 
 type TFlameList
-	FirstFree as integer
 	Flame as TFlame[-1]
 endtype
 

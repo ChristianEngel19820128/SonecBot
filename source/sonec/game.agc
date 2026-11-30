@@ -186,9 +186,7 @@ function GameInit(Game ref as TGame,Now as integer)
 	BulletInit(Game.BulletList)
 	GrenadeInit(Game.GrenadeList)
 	FlameInit(Game.FlameList)
-    // Select the list policy only after clearing the previous round.
-    // F/G own their explicit reference/experimental modes; historical
-    // BASE and stress fixtures keep their original Flame reference.
+    // One dense Flame policy for every round, including diagnostics.
     FlamePrepareRound(Game.ProtoFlame)
 	PlasmaBlitzInit(Game.PlasmaBlitzList)
 	

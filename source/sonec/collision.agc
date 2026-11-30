@@ -755,23 +755,7 @@ function CollisionPositive(V as float)
     if V < 0 then exitfunction 0.0
 endfunction V
 
-function CollisionFlameOrbHits(Flame ref as TFlame,Orb ref as TOrb)
-    local A as TPosition
-    local B as TPosition
-    local Slot as integer
-    local k as integer
-    local StartMs as integer
-    A = Orb.ObjectData.Position
-    B = A
-    StartMs = ProjectileBoxEndMs
-    Slot = CollisionBoxPoseFind(DAMAGE_OBJECT_ORB,Orb.FlameTargetId,0)
-    if Slot >= 0
-        A.x = (ProjectileBoxPose[Slot].MinPos.x+ProjectileBoxPose[Slot].MaxPos.x)*0.5
-        A.y = (ProjectileBoxPose[Slot].MinPos.y+ProjectileBoxPose[Slot].MaxPos.y)*0.5
-        StartMs = ProjectileBoxStartMs
-    endif
-    if CollisionTimedCircleEntry(Flame.PreviousPosition,Flame.Position,Flame.SweepStartMs,Flame.SweepEndMs,A,B,StartMs,ProjectileBoxEndMs,FlameCollisionRadius(Flame)+Orb.ObjectData.Radius) >= 0 then exitfunction TRUE
-endfunction FALSE
+
 
 function CollisionFlameMineHits(Flame ref as TFlame,Mine ref as TMine)
     local Entry as float
@@ -858,9 +842,7 @@ function CollisionEventBombReuseAllowed(Game ref as TGame,Kind as integer,Zone a
     for k = 0 to Game.GrenadeList.Grenade.Length
         if Game.GrenadeList.Grenade[k].Enabled = TRUE then exitfunction FALSE
     next k
-    for k = 0 to Game.FlameList.Flame.Length
-        if Game.FlameList.Flame[k].Enabled = TRUE then exitfunction FALSE
-    next k
+    if Game.FlameList.Flame.Length >= 0 then exitfunction FALSE
     for k = 0 to Game.PlasmaBlitzList.PlasmaBlitz.Length
         if Game.PlasmaBlitzList.PlasmaBlitz[k].Enabled = TRUE then exitfunction FALSE
     next k

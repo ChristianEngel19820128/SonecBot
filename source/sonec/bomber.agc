@@ -348,10 +348,10 @@ function BomberBombCollideFlames(Bomber ref as TBomber,FlameList ref as TFlameLi
     LastSlot = CollisionEventLoopLast(FlameList.Flame.Length)
     if FirstSlot < 0 or LastSlot > FlameList.Flame.Length then exitfunction
     for i = FirstSlot to LastSlot
-        if FlameList.Flame[i].Enabled = TRUE and CollisionEventSourceAllowed(PROJECTILE_EVENT_FLAME_BOMB,i)
+        if CollisionEventSourceAllowed(PROJECTILE_EVENT_FLAME_BOMB,i)
             Radius = FlameCollisionRadius(FlameList.Flame[i])+BOMBER_BOMB_SHOT_RADIUS
             for k = 0 to Bomber.Bomb.Length
-                if FlameList.Flame[i].Enabled = TRUE and Bomber.Bomb[k].Enabled = TRUE
+                if Bomber.Bomb[k].Enabled = TRUE
                     Entry = CollisionTimedCircleEntry(FlameList.Flame[i].PreviousPosition,FlameList.Flame[i].Position,FlameList.Flame[i].SweepStartMs,FlameList.Flame[i].SweepEndMs,Bomber.Bomb[k].PreviousPosition,Bomber.Bomb[k].Position,Bomber.Bomb[k].SweepStartMs,Bomber.Bomb[k].LastMoveMs,Radius)
                     if CollisionEventAccept(PROJECTILE_EVENT_FLAME_BOMB,i,k,0,FlameList.Flame[i].SweepStartMs,FlameList.Flame[i].SweepEndMs,Entry)
                         HitPosition = CollisionTargetAtEntry(Bomber.Bomb[k].PreviousPosition,Bomber.Bomb[k].Position,Bomber.Bomb[k].SweepStartMs,Bomber.Bomb[k].LastMoveMs,FlameList.Flame[i].SweepStartMs,FlameList.Flame[i].SweepEndMs,Entry)
@@ -614,7 +614,7 @@ function BomberCollideWeapons(Bomber ref as TBomber,Game ref as TGame,Now as int
 
     // Flamethrower: penetrating particles damage each live body at timed intervals.
     for i = 0 to Game.FlameList.Flame.Length
-        if Bomber.Enabled = TRUE and Game.FlameList.Flame[i].Enabled = TRUE
+        if Bomber.Enabled = TRUE
             Radius = FlameCollisionRadius(Game.FlameList.Flame[i])
             NearX = Game.FlameList.Flame[i].Position.x
             NearY = Game.FlameList.Flame[i].Position.y

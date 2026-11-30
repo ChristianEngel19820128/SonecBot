@@ -303,15 +303,15 @@ repeat
         if GetKeyPressed(KEY_M) = 1 and TimerSeriesState = 0 and DiagnosticBaseLevel < 4 then DiagnosticNumberBank = 1-DiagnosticNumberBank
         if DiagnosticNumberBank = TRUE
             if FlameSeriesState > 0
-                if GetKeyPressed(KEY_F) = 1 or GetKeyPressed(KEY_G) = 1 then DiagnosticFlameSeriesToggle(Game,CurrentNow,FlameSeriesDenseOnly)
+                if GetKeyPressed(KEY_F) = 1 or GetKeyPressed(KEY_G) = 1 then DiagnosticFlameSeriesToggle(Game,CurrentNow)
             else
             if TimerSeriesState > 0
                 if GetKeyPressed(KEY_T) = 1 then DiagnosticTimerSeriesToggle(Game,CurrentNow)
             else
             if GetKeyPressed(KEY_L) = 1 and DiagnosticBaseLevel = 0 and DiagnosticStressLevel = 0 and DiagnosticGameplaySmokeMode = 0 then DiagnosticFlameGateToggle(Game)
             if FlameGateVisible = FALSE
-            if GetKeyPressed(KEY_F) = 1 then DiagnosticFlameSeriesToggle(Game,CurrentNow,FALSE)
-            if GetKeyPressed(KEY_G) = 1 and FlameSeriesState = 0 then DiagnosticFlameSeriesToggle(Game,CurrentNow,TRUE)
+            if GetKeyPressed(KEY_F) = 1 then DiagnosticFlameSeriesToggle(Game,CurrentNow)
+            if GetKeyPressed(KEY_G) = 1 and FlameSeriesState = 0 then DiagnosticFlameSeriesToggle(Game,CurrentNow)
             if GetKeyPressed(KEY_B) = 1 and FlameSeriesState = 0
                 if DiagnosticBaseLevel > 0 then DiagnosticBaseLeave()
                 DiagnosticStressCycle(Game,CurrentNow)
