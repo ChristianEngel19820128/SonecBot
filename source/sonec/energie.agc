@@ -37,7 +37,7 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function EnergieNew(Energie ref as TEnergie,ProtoEnergie ref as TProtoEnergie,World ref as TWorld,EnergieType as integer,Position as TPosition,Now)
+function EnergieNew(Energie ref as TEnergie,ProtoEnergie ref as TProtoEnergie,World ref as TWorld,EnergieType as integer,Position ref as TPosition,Now)
 	
 	Energie.Enabled = TRUE
 	TimeSet(Energie.ObjectData.MoveTimer,10,10)
@@ -84,7 +84,7 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function EnergieAdd(EnergieList ref as TEnergieList,ProtoEnergie ref as TProtoEnergie,World ref as TWorld,EnergieType as integer,Position as TPosition,Now as integer)
+function EnergieAdd(EnergieList ref as TEnergieList,ProtoEnergie ref as TProtoEnergie,World ref as TWorld,EnergieType as integer,Position ref as TPosition,Now as integer)
 	
 	local Found as integer
 	local i as integer
@@ -294,7 +294,7 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function EnergieAttract(EnergieList ref as TEnergieList,Position as TPosition,Now as integer)
+function EnergieAttract(EnergieList ref as TEnergieList,Position ref as TPosition,Now as integer)
 	
 	local i as integer
 	local Radius as float
