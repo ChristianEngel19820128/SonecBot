@@ -1405,7 +1405,7 @@ function CollisionDebugRunSelfTests()
 endfunction
 
 
-// F9 is handled in the outer gameplay input loop, including pause/countdown.
+// Self-test start is dispatched by the central debug menu.
 // Draw results explicitly after GameDraw; the manual Swap path does not
 // rely on automatic Print rendering.
 global ExplosionDebugResultText as integer
@@ -1771,7 +1771,7 @@ endfunction
 // Persistent visual indication of the alternate bank, even when neither
 // the geometry overlay nor the profiler is enabled.
 // B03: deterministic diagnostic fixture, never armed during ordinary play.
-// B in the M bank starts a fresh round and cycles light/medium/high/off.
+// Stress fixture starts a fresh round and cycles light/medium/high/off.
 global DiagnosticStressLevel as integer
 global DiagnosticStressReady as integer
 global DiagnosticStressFailed as integer
