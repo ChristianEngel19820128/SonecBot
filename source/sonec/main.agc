@@ -522,6 +522,11 @@ repeat
 			if Game.IsPause = TRUE
 				Drawtext(Pause)
 				Drawtext(PauseHintResume)
+				if DebugMenuResultActive() = TRUE
+					SetTextString(PauseHintBack,"BACKSPACE / SELECT - DEBUG MENU")
+				else
+					SetTextString(PauseHintBack,"BACKSPACE / SELECT - MAIN MENU")
+				endif
 				Drawtext(PauseHintBack)
 			endif
             endif
