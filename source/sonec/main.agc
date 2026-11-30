@@ -130,7 +130,7 @@ if GAME_DEBUG_ENABLED = 1 and Device$ = "windows" then DiagnosticCsvAllowed = TR
 #include "bomber.agc"
 #include "flarak.agc"
 #include "explosion.agc"
-#include "explosion_debug.agc"
+#include "debug.agc"
 #include "jetfire_debug.agc"
 #include "world.agc"
 #include "gui.agc"
