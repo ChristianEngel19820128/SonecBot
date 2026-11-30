@@ -1847,7 +1847,7 @@ endfunction Best
 // Exactly one selected contact modifies the path and its affected component.
 // X stays free after a top; Y stays free after a side. The next sweep uses
 // this modified segment and the remaining fraction of obstacle motion.
-function SonecResolveContact(Sonec ref as TSonec,PlateList ref as TPlateList,ChestList ref as TChestList,Best as TSonecContactCandidate,Screen as TSize)
+function SonecResolveContact(Sonec ref as TSonec,PlateList ref as TPlateList,ChestList ref as TChestList,Best ref as TSonecContactCandidate,Screen as TSize)
 	local i as integer
 	local SurfaceY as float
 	local SurfaceEndY as float
