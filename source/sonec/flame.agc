@@ -48,6 +48,9 @@ endfunction Stage
 global FlameTargetSerial as integer
 // Test-only cumulative modes. Normal play remains reference (0).
 global FlameOptimizationMode as integer
+// Mode 4 is SPR plus a chronological, dense live-particle array.
+global FlameDenseRemoves as integer
+global FlameDenseMiddleRemoves as integer
 global FlameStageReady as integer
 global FlameStageScale as float[25]
 global FlameStageRadiusFactor as float[25]
@@ -434,6 +437,10 @@ function FlameAdd(FlameList ref as TFlameList,ProtoFlame ref as TProtoFlame,Worl
 
     FlameNew(Flame,ProtoFlame,World,InheritedSpeed,Position,Angle,Radius,Now)
     Flame.WeaponDepth = Depth
+    if FlameOptimizationMode >= 4
+        FlameList.Flame.Insert(Flame)
+        exitfunction TRUE
+    endif
     Found = FALSE
     i = FlameList.FirstFree
     while Found = FALSE and i <= FlameList.Flame.Length
@@ -760,9 +767,45 @@ function FlameMoveAll(FlameList ref as TFlameList,World ref as TWorld,Now as int
 	next i
 endfunction
 
+// Only called before event collection or after all flame collision phases.
+// No swap-remove: survivors retain chronological and relative draw order.
+function FlameDenseRemove(FlameList ref as TFlameList,Index as integer)
+    if FramePerfActive = TRUE and DiagnosticBaseLevel >= 4
+        FlameDenseRemoves = FlameDenseRemoves+1
+        if Index > 0 then FlameDenseMiddleRemoves = FlameDenseMiddleRemoves+1
+    endif
+    FlameList.Flame.Remove(Index)
+endfunction
+
+function FlameDenseValid(FlameList ref as TFlameList)
+    local i as integer
+    for i = 0 to FlameList.Flame.Length
+        if FlameList.Flame[i].Enabled <> TRUE then exitfunction FALSE
+        if i > 0
+            if FlameList.Flame[i].BirthMs < FlameList.Flame[i-1].BirthMs then exitfunction FALSE
+        endif
+    next i
+endfunction TRUE
+
+function FlameCullDense(FlameList ref as TFlameList,World ref as TWorld)
+    local i as integer
+    i = 0
+    while i <= FlameList.Flame.Length
+        if FlameList.Flame[i].ObjectData.Position.y < -FlameList.Flame[i].ObjectData.Size.Height or FlameList.Flame[i].ObjectData.Position.y > World.Size.Height+FlameList.Flame[i].ObjectData.Size.Height or FlameList.Flame[i].ObjectData.Position.x > World.Size.Width+FlameList.Flame[i].ObjectData.Size.Width or FlameList.Flame[i].ObjectData.Position.x < -FlameList.Flame[i].ObjectData.Size.Width
+            FlameDenseRemove(FlameList,i)
+        else
+            i = i+1
+        endif
+    endwhile
+endfunction
+
 function FlameCullAll(FlameList ref as TFlameList,World ref as TWorld)
 
 	Local i as integer
+    if FlameOptimizationMode >= 4
+        FlameCullDense(FlameList,World)
+        exitfunction
+    endif
 	
 	for i = 0 to FlameList.Flame.Length
 		if FlameList.Flame[i].Enabled = TRUE
@@ -790,9 +833,32 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
+function FlameLifeCycleDense(FlameList ref as TFlameList,Now as integer)
+    local i as integer
+    local Stage as integer
+    i = 0
+    while i <= FlameList.Flame.Length
+        Stage = FlameAgeStage(FlameList.Flame[i].BirthMs,Now)
+        if Stage > FLAME_LIFE_MAX_STAGE
+            FlameDenseRemove(FlameList,i)
+        else
+            if Stage <> FlameList.Flame[i].EffectData.LifeCycle
+                FlameList.Flame[i].EffectData.LifeCycle = Stage
+                FlameList.Flame[i].SpriteData.Scale = FlameStageScale[Stage]
+                FlameList.Flame[i].SpriteData.Color = FlameStageColor[Stage]
+            endif
+            i = i+1
+        endif
+    endwhile
+endfunction
+
 function FlameLifeCycle(FlameList ref as TFlameList,Now as integer)
     local i as integer
     local Stage as integer
+    if FlameOptimizationMode >= 4
+        FlameLifeCycleDense(FlameList,Now)
+        exitfunction
+    endif
     for i = 0 to FlameList.Flame.Length
         if FlameList.Flame[i].Enabled = TRUE
             Stage = FlameAgeStage(FlameList.Flame[i].BirthMs,Now)
@@ -865,6 +931,7 @@ function FlameCountAll(FlameList ref as TFlameList)
 	
 	local i as integer
 	local Count as integer
+    if FlameOptimizationMode >= 4 then exitfunction FlameList.Flame.Length+1
 	
 	Count = 0
 	
