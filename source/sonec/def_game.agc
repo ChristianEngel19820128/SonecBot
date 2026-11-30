@@ -614,6 +614,7 @@ type TFlameHit
 endtype
 
 type TFlame
+    BirthMs as integer
     WeaponDepth as TWeaponDepth
 	PreviousPosition as TPosition
 	SweepStartMs as integer
@@ -630,11 +631,11 @@ endtype
 type TFlameList
 	FirstFree as integer
 	Flame as TFlame[-1]
-	CreateTimer as TTime
 endtype
 
 type TFlameGun
-	FireTimer as TTime
+    NextFireMs as integer
+    WasFiring as integer
 endtype
 
 // Phase B: shared candidate, Kind: 1 top, 2 side, 3 pass entry, 4 support exit.

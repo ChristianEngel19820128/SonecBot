@@ -25,6 +25,26 @@ endfunction
 
 // One damage interval per particle and live target identity, on virtual game time.
 #constant FLAME_DAMAGE_INTERVAL_MS 100
+#constant FLAME_FIRE_INTERVAL_MS 50
+#constant FLAME_FIRE_MAX_CATCHUP 4
+// Preserve the approximate old 60 Hz visual lifetime, not the old 10ms
+// frame-gated counter. Stage 25 is visible until the end of its own interval.
+#constant FLAME_LIFE_STAGE_MS 17
+#constant FLAME_LIFE_MAX_STAGE 25
+
+// Inclusive absolute deadline. Consume every due slot, including intentionally
+// dropped slots after a long stall, so no stale debt survives.
+function FlameDueCount(NextMs as integer,Now as integer,IntervalMs as integer)
+    local Due as integer
+    if IntervalMs <= 0 or Now < NextMs then exitfunction 0
+    Due = Floor((Now-NextMs)*1.0/IntervalMs)+1
+endfunction Due
+
+function FlameAgeStage(BirthMs as integer,Now as integer)
+    local Stage as integer
+    if Now <= BirthMs then exitfunction 0
+    Stage = Floor((Now-BirthMs)*1.0/FLAME_LIFE_STAGE_MS)
+endfunction Stage
 global FlameTargetSerial as integer
 
 function FlameNewTargetId()
@@ -65,7 +85,6 @@ endfunction TRUE
 
 function FlameInit(FlameList ref as TFlameList)
 	
-	TimeSet(FlameList.CreateTimer,10,1)
 	FlameList.Flame.Length = -1
 	FlameTargetSerial = 0
 	FlameList.FirstFree = 0
@@ -86,11 +105,10 @@ function FlameNew(Flame ref as TFlame,ProtoFlame ref as TProtoFlame,World ref as
 	TimeSet(Flame.ObjectData.MoveTimer,10,10)
 	TimeReset(Flame.ObjectData.MoveTimer,Now)
 	
-	TimeSet(Flame.EffectData.LifeCycleTimer,10,1)
-	TimeReset(Flame.EffectData.LifeCycleTimer,Now)
+	Flame.BirthMs = Now
 	
 	Flame.EffectData.LifeCycle = 0
-	Flame.EffectData.LifeCycleMax = 25
+	Flame.EffectData.LifeCycleMax = FLAME_LIFE_MAX_STAGE
 	
 	Flame.ObjectData.Position = Position
 	CalcPosition(Flame.ObjectData.Position,Angle,Radius)
@@ -143,45 +161,31 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
+// One particle per call. Callers own their virtual-time emission schedule.
 function FlameAdd(FlameList ref as TFlameList,ProtoFlame ref as TProtoFlame,World ref as TWorld,InheritedSpeed as TSpeed,Position as TPosition,Angle as float,Radius as float,Now as integer,Depth ref as TWeaponDepth)
-	
-	local Value as integer
-	local Found as integer
-	local i as integer
-	local Flame as TFlame
-	
-	Value = FALSE
-	
-	if TimeGetDelta(FlameList.CreateTimer,Now) > 0
-		
-		FlameNew(Flame,ProtoFlame,World,InheritedSpeed,Position,Angle,Radius,Now)
-        Flame.WeaponDepth = Depth
-		
-		Found = FALSE
-		i = FlameList.FirstFree
-		while Found = FALSE and i <= FlameList.Flame.Length
-			if FlameList.Flame[i].Enabled = FALSE
-				Found = TRUE
-			else
-				i = i+1
-			endif
-		endwhile
-		
-		if Found = FALSE
-			FlameList.Flame.Insert(Flame)
-			FlameList.FirstFree = FlameList.Flame.Length
-		else
-			FlameList.Flame[i] = Flame
-			FlameList.FirstFree = i+1
-		endif
-		
-		Value = TRUE
-		
-		TimeReset(FlameList.CreateTimer,Now)
-	
-	endif
-	
-endfunction Value
+    local Found as integer
+    local i as integer
+    local Flame as TFlame
+
+    FlameNew(Flame,ProtoFlame,World,InheritedSpeed,Position,Angle,Radius,Now)
+    Flame.WeaponDepth = Depth
+    Found = FALSE
+    i = FlameList.FirstFree
+    while Found = FALSE and i <= FlameList.Flame.Length
+        if FlameList.Flame[i].Enabled = FALSE
+            Found = TRUE
+        else
+            i = i+1
+        endif
+    endwhile
+    if Found = FALSE
+        FlameList.Flame.Insert(Flame)
+        FlameList.FirstFree = FlameList.Flame.Length
+    else
+        FlameList.Flame[i] = Flame
+        FlameList.FirstFree = i+1
+    endif
+endfunction TRUE
 
 //----------------------------------------------------------------------
 // 
@@ -502,29 +506,22 @@ endfunction
 //----------------------------------------------------------------------
 
 function FlameLifeCycle(FlameList ref as TFlameList,Now as integer)
-	
-	local i as integer
-	
-	for i = 0 to FlameList.Flame.Length
-		
-		if FlameList.Flame[i].Enabled = TRUE
-			if FlameList.Flame[i].EffectData.LifeCycle < FlameList.Flame[i].EffectData.LifeCycleMax
-				if TimeGetDelta(FlameList.Flame[i].EffectData.LifeCycleTimer,Now) > 0
-					FlameList.Flame[i].EffectData.LifeCycle = FlameList.Flame[i].EffectData.LifeCycle +1
-					
-					FlameList.Flame[i].SpriteData.Scale = 0.15+0.85*sqrt(FlameList.Flame[i].EffectData.LifeCycle)/sqrt(FlameList.Flame[i].EffectData.LifeCycleMax)
-					
-					ColorSet(FlameList.Flame[i].SpriteData.Color,0,255,0,255-200*FlameList.Flame[i].EffectData.LifeCycle/FlameList.Flame[i].EffectData.LifeCycleMax)
-					TimeReset(FlameList.Flame[i].EffectData.LifeCycleTimer,Now)
-				endif
-			else
-				FlameDelete(FlameList,i)
-			endif
-			
-		endif
-		
-	next i
-	
+    local i as integer
+    local Stage as integer
+    for i = 0 to FlameList.Flame.Length
+        if FlameList.Flame[i].Enabled = TRUE
+            Stage = FlameAgeStage(FlameList.Flame[i].BirthMs,Now)
+            if Stage > FLAME_LIFE_MAX_STAGE
+                FlameDelete(FlameList,i)
+            else
+                if Stage <> FlameList.Flame[i].EffectData.LifeCycle
+                    FlameList.Flame[i].EffectData.LifeCycle = Stage
+                    FlameList.Flame[i].SpriteData.Scale = 0.15+0.85*sqrt(Stage)/sqrt(FlameList.Flame[i].EffectData.LifeCycleMax)
+                    ColorSet(FlameList.Flame[i].SpriteData.Color,0,255,0,255-200*Stage/FlameList.Flame[i].EffectData.LifeCycleMax)
+                endif
+            endif
+        endif
+    next i
 endfunction
 
 //----------------------------------------------------------------------

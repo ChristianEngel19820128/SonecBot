@@ -417,8 +417,8 @@ function SonecInit(Sonec ref as TSonec,ProtoSonec ref as TProtoSonec,World ref a
 	TimeSet(Sonec.GrenadeLauncher.FireTimer,Sonec.GrenadeLauncher.FireRate,1)
 	TimeReset(Sonec.GrenadeLauncher.FireTimer,Now)
 	
-	TimeSet(Sonec.FlameGun.FireTimer,50,1)
-	TimeReset(Sonec.FlameGun.FireTimer,Now)
+	Sonec.FlameGun.NextFireMs = Now+FLAME_FIRE_INTERVAL_MS
+	Sonec.FlameGun.WasFiring = FALSE
 	
 	Sonec.PlasmaBlitzGun.FlashIndex = -1
 	Sonec.PlasmaBlitzGun.PlasmaBlitzIndex = -1
@@ -576,62 +576,79 @@ endfunction
 //----------------------------------------------------------------------
 
 function SonecFlameGunInput(Sonec ref as TSonec,FlameList ref as TFlameList,ProtoFlame ref as TProtoFlame,World ref as TWorld,Sound ref as TSound,Keys ref as TKeys,JoystickIndex as integer,Now as integer,Depth ref as TWeaponDepth)
-	
-	local Position as TPosition
-	local Angle as float
-	local Radius as float
-	local InheritedSpeed as TSpeed
-	local SourceStepRange as float
-	
-	if (InputActionState(Keys,JoystickIndex,ACTION_FIRE_FLAME) = 1 )and Sonec.Energy.State >= COSTFLAME
-		if TimeGetDelta(Sonec.FlameGun.FireTimer,Now) > 0
-			
-			if Sonec.State.LookAlignment = LOOKLEFT
-				Angle = 270
-			else
-				Angle = 90
-			endif
-			
-			Radius = 25
-			
-			Sonec.ObjectData.Angle = Angle
-			Position.x = Sonec.ObjectData.Position.x
-			
-			if Sonec.State.Duck = TRUE
-				Position.y = Sonec.ObjectData.Position.y + 4
-			else
-				Position.y = Sonec.ObjectData.Position.y - 6
-			endif
-			
-			if GetSoundInstances(Sound.MFlameSound) = 0
-				SoundPlay(Sound.MFlameSound)
-			endif
-			
-			// Sonec MoveSpeed is displacement per movement step, not per timer
-			// range. AutoSpeed uses the same step units and is only relative
-			// carrier momentum while grounded. Both timers use 10 ms / range 10.
-			SourceStepRange = Sonec.LastMoveRange
-			if SourceStepRange <= 0 then SourceStepRange = 10.0
-			InheritedSpeed = Sonec.ObjectData.MoveSpeed
-			if Sonec.GroundContactActive = TRUE
-				InheritedSpeed.x = InheritedSpeed.x + Sonec.ObjectData.AutoSpeed.x
-				InheritedSpeed.y = InheritedSpeed.y + Sonec.ObjectData.AutoSpeed.y
-			endif
-			if SourceStepRange > 0
-				InheritedSpeed.x = InheritedSpeed.x/SourceStepRange
-				InheritedSpeed.y = InheritedSpeed.y/SourceStepRange
-			else
-				InheritedSpeed.x = 0
-				InheritedSpeed.y = 0
-			endif
-			FlameAdd(FlameList,ProtoFlame,World,InheritedSpeed,Position,Angle,Radius,Now,Depth)
-			Sonec.Energy.State = Sonec.Energy.State - COSTFLAME
-			
-			TimeReset(Sonec.FlameGun.FireTimer,Now)
-			
-		endif
-	endif
-			
+    local Position as TPosition
+    local Angle as float
+    local Radius as float
+    local InheritedSpeed as TSpeed
+    local SourceStepRange as float
+    local Due as integer
+    local k as integer
+
+    // Idle/empty energy never accrues a backlog. Resume at most one
+    // immediate shot, respecting any still-pending cooldown.
+    if InputActionState(Keys,JoystickIndex,ACTION_FIRE_FLAME) <> 1 or Sonec.Energy.State < COSTFLAME
+        Sonec.FlameGun.WasFiring = FALSE
+        exitfunction
+    endif
+    if Sonec.FlameGun.WasFiring = FALSE
+        if Sonec.FlameGun.NextFireMs < Now then Sonec.FlameGun.NextFireMs = Now
+        Sonec.FlameGun.WasFiring = TRUE
+    endif
+    Due = FlameDueCount(Sonec.FlameGun.NextFireMs,Now,FLAME_FIRE_INTERVAL_MS)
+    if Due <= 0 then exitfunction
+    Sonec.FlameGun.NextFireMs = Sonec.FlameGun.NextFireMs+Due*FLAME_FIRE_INTERVAL_MS
+    if Due > FLAME_FIRE_MAX_CATCHUP then Due = FLAME_FIRE_MAX_CATCHUP
+    if Sonec.State.LookAlignment = LOOKLEFT
+    	Angle = 270
+    else
+    	Angle = 90
+    endif
+    
+    Radius = 25
+    
+    Sonec.ObjectData.Angle = Angle
+    Position.x = Sonec.ObjectData.Position.x
+    
+    if Sonec.State.Duck = TRUE
+    	Position.y = Sonec.ObjectData.Position.y + 4
+    else
+    	Position.y = Sonec.ObjectData.Position.y - 6
+    endif
+    
+    if GetSoundInstances(Sound.MFlameSound) = 0
+    	SoundPlay(Sound.MFlameSound)
+    endif
+    
+    // Sonec MoveSpeed is displacement per movement step, not per timer
+    // range. AutoSpeed uses the same step units and is only relative
+    // carrier momentum while grounded. Both timers use 10 ms / range 10.
+    SourceStepRange = Sonec.LastMoveRange
+    if SourceStepRange <= 0 then SourceStepRange = 10.0
+    InheritedSpeed = Sonec.ObjectData.MoveSpeed
+    if Sonec.GroundContactActive = TRUE
+    	InheritedSpeed.x = InheritedSpeed.x + Sonec.ObjectData.AutoSpeed.x
+    	InheritedSpeed.y = InheritedSpeed.y + Sonec.ObjectData.AutoSpeed.y
+    endif
+    if SourceStepRange > 0
+    	InheritedSpeed.x = InheritedSpeed.x/SourceStepRange
+    	InheritedSpeed.y = InheritedSpeed.y/SourceStepRange
+    else
+    	InheritedSpeed.x = 0
+    	InheritedSpeed.y = 0
+    endif
+
+    // Use the current muzzle pose/depth and actual birth time for catch-up
+    // particles. Do not fabricate historical sweeps through old targets.
+    for k = 1 to Due
+        if Sonec.Energy.State >= COSTFLAME
+            if FlameAdd(FlameList,ProtoFlame,World,InheritedSpeed,Position,Angle,Radius,Now,Depth) = TRUE
+                Sonec.Energy.State = Sonec.Energy.State-COSTFLAME
+            endif
+        else
+            Sonec.FlameGun.WasFiring = FALSE
+            exitfunction
+        endif
+    next k
 endfunction
 
 //----------------------------------------------------------------------
