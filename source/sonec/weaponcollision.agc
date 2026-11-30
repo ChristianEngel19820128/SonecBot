@@ -47,12 +47,12 @@ function WeaponDepthAllows(Depth ref as TWeaponDepth,PlateList ref as TPlateList
 endfunction TRUE
 
 // Strict overlap: merely touching a surface is not passive penetration.
-function WeaponDepthOverlaps(A0 as TPosition,A1 as TPosition,B0 as TPosition,B1 as TPosition)
+function WeaponDepthOverlaps(A0 ref as TPosition,A1 ref as TPosition,B0 ref as TPosition,B1 ref as TPosition)
     if A0.x < B1.x and A1.x > B0.x and A0.y < B1.y and A1.y > B0.y then exitfunction TRUE
 endfunction FALSE
 
 // Carrier-local bounds provide current geometry even before ChestMoveAll.
-function WeaponDepthChestOverlap(Chest ref as TChest,Plate ref as TPlate,MinPos as TPosition,MaxPos as TPosition)
+function WeaponDepthChestOverlap(Chest ref as TChest,Plate ref as TPlate,MinPos ref as TPosition,MaxPos ref as TPosition)
     local B0 as TPosition
     local B1 as TPosition
     local Overlap as integer
@@ -106,7 +106,7 @@ endfunction
 // Source-independent capture for grounded actors. The caller supplies its
 // existing movement hull. Foreign carrier overlaps are passive; same-carrier
 // foreground contacts remain eligible. Background sublayers are separate.
-function WeaponDepthCaptureGrounded(Depth ref as TWeaponDepth,PlateList ref as TPlateList,ChestList ref as TChestList,OwnPlateIndex as integer,MinPos as TPosition,MaxPos as TPosition)
+function WeaponDepthCaptureGrounded(Depth ref as TWeaponDepth,PlateList ref as TPlateList,ChestList ref as TChestList,OwnPlateIndex as integer,MinPos ref as TPosition,MaxPos ref as TPosition)
     local i as integer
     local PlateIndex as integer
     local LowerRect as TChest
