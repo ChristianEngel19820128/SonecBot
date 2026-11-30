@@ -27,7 +27,7 @@ endfunction
 #constant SHIELD_HIT_FLASH_MS 120
 global ShieldHitFlashUntil as integer
 
-function ShieldRefresh(Shield ref as TShield,World ref as TWorld,Position as TPosition,Now as integer)
+function ShieldRefresh(Shield ref as TShield,World ref as TWorld,Position ref as TPosition,Now as integer)
 	
 	if Shield.Enabled = TRUE
 		Shield.ObjectData.Position = Position
