@@ -513,9 +513,6 @@ function DroneJetfireDo(Drone ref as TDrone,JetfireList ref as TJetfireList,Prot
     local OffsetX as float
     local OffsetY as float
     local Position as TPosition
-    local Jetfire as TJetfire
-    local i as integer
-    local Found as integer
     if Drone.Enabled = TRUE and Now >= DroneNextJetMs and ProtoJetfire.AnimJetfire.Sprite.ID > 0
         for Outlet = 0 to 2
             // Match the three visible exhaust outlets of the 46x30 drone sprite.
@@ -527,25 +524,7 @@ function DroneJetfireDo(Drone ref as TDrone,JetfireList ref as TJetfireList,Prot
             // Rotate exhaust outlets around the same center as the drone art.
             Position.x = Drone.Position.x+OffsetX*cos(Tilt)-OffsetY*sin(Tilt)
             Position.y = Drone.Position.y+OffsetX*sin(Tilt)+OffsetY*cos(Tilt)
-            JetfireNew(Jetfire,ProtoJetfire,World,Position,Now)
-            // Only drone exhaust particles are smaller; Sonec's effect is unchanged.
-            Jetfire.SpriteData.Scale = DRONE_JET_PARTICLE_SCALE
-            Found = FALSE
-            i = JetfireList.FirstFree
-            while Found = FALSE and i <= JetfireList.Jetfire.Length
-                if JetfireList.Jetfire[i].Enabled = FALSE
-                    Found = TRUE
-                else
-                    i = i+1
-                endif
-            endwhile
-            if Found = FALSE
-                JetfireList.Jetfire.Insert(Jetfire)
-                JetfireList.FirstFree = JetfireList.Jetfire.Length
-            else
-                JetfireList.Jetfire[i] = Jetfire
-                JetfireList.FirstFree = i+1
-            endif
+            JetfireInsertParticleProfile(JetfireList,ProtoJetfire,World,Position,Now,0,DRONE_JET_PARTICLE_SCALE)
         next Outlet
         DroneNextJetMs = Now+DRONE_JET_INTERVAL_MS
     endif
