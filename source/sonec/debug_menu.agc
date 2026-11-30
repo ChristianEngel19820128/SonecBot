@@ -1,5 +1,5 @@
 // DBG1: modal diagnostics front end. Existing fixtures remain authoritative.
-// INSERT is outside the gameplay binding whitelist. Legacy hotkeys remain until acceptance.
+// INSERT is outside the gameplay binding whitelist; central diagnostics entry.
 global DebugMenuVisible as integer
 global DebugMenuConsumed as integer
 global DebugMenuPreviousPause as integer
@@ -27,13 +27,14 @@ endfunction Result
 function DebugMenuCount()
     local Result as integer
     Result = 1
-    if DebugMenuPage = 0 then Result = 6
+    if DebugMenuPage = 0 then Result = 7
     if DebugMenuPage = 1 then Result = 5
     if DebugMenuPage = 2 then Result = 10
     if DebugMenuPage = 3 then Result = 3
     if DebugMenuPage = 4 then Result = 10
     if DebugMenuPage = 5 then Result = 3
     if DebugMenuPage = 6 then Result = 2
+    if DebugMenuPage = 7 then Result = 3
 endfunction Result
 
 function DebugMenuId()
@@ -45,7 +46,8 @@ function DebugMenuId()
         if DebugMenuRow = 2 then Result = 3
         if DebugMenuRow = 3 then Result = 4
         if DebugMenuRow = 4 then Result = 5
-        if DebugMenuRow = 5 then Result = 99
+        if DebugMenuRow = 5 then Result = 7
+        if DebugMenuRow = 6 then Result = 99
     endif
     if DebugMenuPage = 1
         if DebugMenuRow = 0 then Result = 10
@@ -92,6 +94,11 @@ function DebugMenuId()
         if DebugMenuRow = 0 then Result = 99
         if DebugMenuRow = 1 then Result = 61
     endif
+    if DebugMenuPage = 7
+        if DebugMenuRow = 0 then Result = 53
+        if DebugMenuRow = 1 then Result = 54
+        if DebugMenuRow = 2 then Result = 55
+    endif
 endfunction Result
 
 function DebugMenuLabel(Id as integer)
@@ -102,6 +109,7 @@ function DebugMenuLabel(Id as integer)
     if Id = 3 then Result = "Self tests"
     if Id = 4 then Result = "Gameplay diagnostics"
     if Id = 5 then Result = "Data / logging"
+    if Id = 7 then Result = "Explosion tests"
     if Id = 99 then Result = "Return to test / results"
     if Id = 10 then Result = "Frame / simulation / detail profiler" + DebugMenuFlag(FramePerfEnabled)
     if Id = 11 then Result = "Hide clouds" + DebugMenuFlag(RenderCloudHidden)
@@ -134,6 +142,9 @@ function DebugMenuLabel(Id as integer)
     if Id = 50 then Result = "Damage CSV" + DebugMenuFlag(DamageTraceEnabled)
     if Id = 51 then Result = "Legacy edge / explosion CSV" + DebugMenuFlag(DebugMenuSwitchValue(Id))
     if Id = 52 then Result = "Explosion hit CSV" + DebugMenuFlag(ExplosionDebugTraceEnabled)
+    if Id = 53 then Result = "Area explosion: pick position"
+    if Id = 54 then Result = "Wave explosion: pick position"
+    if Id = 55 then Result = "Platform bomb: pick position"
     if DebugMenuPage = 6 and Id = 99 then Result = "Return to test / results"
     if DebugMenuPage = 0 and Id = 99 then Result = "Back to game"
 endfunction Result
@@ -145,7 +156,7 @@ function DebugMenuAllowed(Id as integer)
     Result = TRUE
     if Id >= 20 and Id <= 23 and Active = TRUE then Result = FALSE
     if Id >= 30 and Id <= 32 and Active = TRUE then Result = FALSE
-    if Id >= 40 and Id <= 52 and Active = TRUE then Result = FALSE
+    if Id >= 40 and Id <= 55 and Active = TRUE then Result = FALSE
     if Id = 10 and Active = TRUE then Result = FALSE
     if Id >= 11 and Id <= 14 and (DiagnosticStressLevel > 0 or DiagnosticBaseLevel >= 4 or DiagnosticGameplaySmokeMode > 0) then Result = FALSE
     if Id = 24 and (DiagnosticStressLevel > 0 or DiagnosticGameplaySmokeMode > 0) then Result = FALSE
@@ -251,7 +262,7 @@ endfunction
 
 function DebugMenuExecute(Game ref as TGame,Now as integer,Id as integer)
     if DebugMenuAllowed(Id) = FALSE then exitfunction
-    if Id >= 1 and Id <= 5
+    if (Id >= 1 and Id <= 5) or Id = 7
         DebugMenuPage = Id
         DebugMenuRow = 0
         exitfunction
@@ -360,6 +371,18 @@ function DebugMenuExecute(Game ref as TGame,Now as integer,Id as integer)
         case 52
             DiagnosticExplosionCsvToggle()
         endcase
+        case 53
+            DebugExplosionPending = 1
+            ExplosionDebugVisible = TRUE
+        endcase
+        case 54
+            DebugExplosionPending = 2
+            ExplosionDebugVisible = TRUE
+        endcase
+        case 55
+            DebugExplosionPending = 3
+            ExplosionDebugVisible = TRUE
+        endcase
         case 61
             DebugMenuStop(Game,Now)
             DebugMenuOpen(Game,2)
@@ -372,6 +395,7 @@ function DebugMenuInput(Game ref as TGame,Now as integer)
     local Id as integer
     DebugMenuConsumed = FALSE
     if GAME_DEBUG_ENABLED = 0 or Game.IsLost = TRUE
+        DebugExplosionPending = 0
         DebugMenuVisible = FALSE
         exitfunction
     endif
@@ -380,6 +404,7 @@ function DebugMenuInput(Game ref as TGame,Now as integer)
         if DebugMenuVisible = TRUE
             DebugMenuClose(Game)
         else
+            DebugExplosionPending = 0
             DebugMenuOpen(Game,0)
             if DebugMenuResultActive() = TRUE then DebugMenuPage = 2
             if DebugMenuExclusive() = TRUE then DebugMenuPage = 6
@@ -393,6 +418,7 @@ function DebugMenuInput(Game ref as TGame,Now as integer)
             DebugMenuClose(Game)
         else
             DebugMenuRow = DebugMenuPage-1
+            if DebugMenuPage = 7 then DebugMenuRow = 5
             DebugMenuPage = 0
         endif
         exitfunction
@@ -431,6 +457,7 @@ function DebugMenuDraw()
     if DebugMenuPage = 3 then S = "Self tests"
     if DebugMenuPage = 4 then S = "Gameplay diagnostics"
     if DebugMenuPage = 5 then S = "Data / logging | Windows only"
+    if DebugMenuPage = 7 then S = "One-shot explosion tests | click in running game; INSERT cancels"
     if DebugMenuPage = 6
         S = "Test results / controls"
         if DiagnosticBaseLevel > 0 then S = "Base fixture | stop starts a new round"
@@ -463,5 +490,18 @@ function DebugMenuDraw()
     next i
     DebugMenuRow = SavedRow
     DiagnosticTimerSeriesCell(123,"UP / DOWN  Navigate    LEFT OFF / RIGHT ON    ENTER  Select    BACKSPACE  Back    INSERT  Close",16,400,13,1,0)
-    DiagnosticTimerSeriesCell(124,"Switches stay here. Fixture changes may restart a round. Legacy hotkeys remain.",16,424,12,0,0)
+    DiagnosticTimerSeriesCell(124,"Switches stay here. Fixture changes may restart a round.",16,424,12,0,0)
+endfunction
+
+function DebugMenuExplosionHint(Game ref as TGame)
+    local S as string
+    S = "Area explosion"
+    if DebugExplosionPending = 2 then S = "Wave explosion"
+    if DebugExplosionPending = 3 then S = "Platform bomb"
+    if Game.IsPause = TRUE
+        S = S+" | resume, then click | INSERT cancels"
+    else
+        S = S+" | click target | INSERT cancels"
+    endif
+    DiagnosticTimerSeriesCell(126,S,vx/2,vy-36,12,1,1)
 endfunction
