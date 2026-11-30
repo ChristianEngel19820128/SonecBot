@@ -27,10 +27,13 @@ endfunction
 #constant FLAME_DAMAGE_INTERVAL_MS 100
 #constant FLAME_FIRE_INTERVAL_MS 50
 #constant FLAME_FIRE_MAX_CATCHUP 4
-// Preserve the approximate old 60 Hz visual lifetime, not the old 10ms
-// frame-gated counter. Stage 25 is visible until the end of its own interval.
-#constant FLAME_LIFE_STAGE_MS 17
+// F6: 26 visual stages; shorter life and increasing forward speed.
+#constant FLAME_LIFE_STAGE_MS 13
 #constant FLAME_LIFE_MAX_STAGE 25
+#constant FLAME_LIFE_MS 338
+#constant FLAME_FORWARD_START 0.65
+#constant FLAME_FORWARD_END 1.15
+#constant FLAME_RADIUS_FACTOR 0.80
 
 // Inclusive absolute deadline. Consume every due slot, including intentionally
 // dropped slots after a long stall, so no stale debt survives.
@@ -57,13 +60,13 @@ global FlameStageSprites as integer[-1]
 global FlameStageSpriteBuildMs as integer
 global FlameStageSpriteFallbacks as integer
 global FlameProductionSpriteReady as integer
-#constant FLAME_BRAKE_PER_REFERENCE_STEP 0.01
+
 
 function FlameStageTableInit()
     local k as integer
     for k = 0 to FLAME_LIFE_MAX_STAGE
         FlameStageScale[k] = 0.15+0.85*sqrt(k)/sqrt(FLAME_LIFE_MAX_STAGE)
-        FlameStageRadiusFactor[k] = FlameStageScale[k]/0.15
+        FlameStageRadiusFactor[k] = (FlameStageScale[k]/0.15)*FLAME_RADIUS_FACTOR
         ColorSet(FlameStageColor[k],0,255,0,255-200*k/FLAME_LIFE_MAX_STAGE)
     next k
     FlameStageReady = TRUE
@@ -370,49 +373,31 @@ endfunction
 //----------------------------------------------------------------------
 
 function FlameNew(Flame ref as TFlame,ProtoFlame ref as TProtoFlame,World ref as TWorld,InheritedSpeed as TSpeed,Position as TPosition,Angle as float,Radius as float,Now)
-		
-	Speed as TPosition
-	
     DamageOriginStart(Flame.DamageOrigin,DAMAGE_OBJECT_SONEC,0,DAMAGE_SOURCE_FLAME)
-	Flame.HitList.Length = -1
-	TimeSet(Flame.MoveTimer,10,10)
-	TimeReset(Flame.MoveTimer,Now)
-	
-	Flame.BirthMs = Now
-	
-	Flame.LifeCycle = 0
-	
-	Flame.Position = Position
-	CalcPosition(Flame.Position,Angle,Radius)
-	
-	
-	Speed.x = 0
-	Speed.y = 0
-	CalcPosition(Speed,Angle,1)
-
-	// Capture world velocity once, already converted to flame timer units.
-	Flame.MoveSpeed.x = Speed.x + InheritedSpeed.x
-	Flame.MoveSpeed.y = Speed.y + InheritedSpeed.y
-	
-	
-	
-	Flame.DrawAngle = random(0,359)
-		
-	
-	Flame.Size.Width = GetImageWidth(ProtoFlame.AnimFlame.Image.ID)*0.15
-	Flame.Size.Height = GetImageHeight(ProtoFlame.AnimFlame.Image.ID)*0.15
-
-	if Flame.Size.Width > Flame.Size.Height
-		Flame.BaseRadius = Flame.Size.Width * 0.5
-	else
-		Flame.BaseRadius = Flame.Size.Height * 0.5
-	endif
-	
-	SpritePositionCalc(Flame.RenderPosition,Flame.Position,World.Position)
-	
-	Flame.Damage = 5
-	
-	
+    Flame.HitList.Length = -1
+    Flame.BirthMs = Now
+    Flame.LifeCycle = 0
+    Flame.BirthPosition = Position
+    CalcPosition(Flame.BirthPosition,Angle,Radius)
+    Flame.Position = Flame.BirthPosition
+    Flame.PreviousPosition = Flame.Position
+    Flame.SweepStartMs = Now
+    Flame.SweepEndMs = Now
+    Flame.ForwardDirection.x = 0
+    Flame.ForwardDirection.y = 0
+    CalcPosition(Flame.ForwardDirection,Angle,1)
+    // World-space carrier velocity is constant, independent of forward acceleration.
+    Flame.InheritedSpeed = InheritedSpeed
+    Flame.DrawAngle = random(0,359)
+    Flame.Size.Width = GetImageWidth(ProtoFlame.AnimFlame.Image.ID)*0.15
+    Flame.Size.Height = GetImageHeight(ProtoFlame.AnimFlame.Image.ID)*0.15
+    if Flame.Size.Width > Flame.Size.Height
+        Flame.BaseRadius = Flame.Size.Width*0.5
+    else
+        Flame.BaseRadius = Flame.Size.Height*0.5
+    endif
+    SpritePositionCalc(Flame.RenderPosition,Flame.Position,World.Position)
+    Flame.Damage = 5
 endfunction
 
 //----------------------------------------------------------------------
@@ -438,7 +423,7 @@ endfunction TRUE
 //----------------------------------------------------------------------
 
 // Base flame radius is stored at initial scale 0.15; the sprite grows over its lifetime.
-// Use its current visual scale for collisions without changing object movement or sizes.
+// Collision LUT includes the F6 radius factor; visual scale is unchanged.
 function FlameCollisionRadius(Flame ref as TFlame)
     local Radius as float
     Radius = Flame.BaseRadius*FlameStageRadiusFactor[Flame.LifeCycle]
@@ -599,62 +584,36 @@ function FlameCollideDrone(FlameList ref as TFlameList,Drone ref as TDrone,Now a
 endfunction
 
 // The legacy drag is 0.01 per update at the 60 Hz reference.
-function FlameBrakeSpeed(Speed as float,Brake as float)
-	if Speed > 0
-		if Speed <= Brake then exitfunction 0.0
-		exitfunction Speed-Brake
-	endif
-	if Speed < 0
-		if -Speed <= Brake then exitfunction 0.0
-		exitfunction Speed+Brake
-	endif
-endfunction 0.0
+// Analytic forward distance in world pixels from the birth point.
+function FlameForwardDistance(AgeMs as integer)
+    local Age as float
+    local Distance as float
+    Age = AgeMs
+    if Age < 0 then Age = 0
+    if Age > FLAME_LIFE_MS then Age = FLAME_LIFE_MS
+    Distance = Age*(FLAME_FORWARD_START+0.5*(FLAME_FORWARD_END-FLAME_FORWARD_START)*Age/FLAME_LIFE_MS)
+endfunction Distance
 
 // Integrate linear drag over the actual elapsed range; stop at zero,
 // including when a long update would otherwise overshoot the stopping time.
-function FlameAxisDistance(OldSpeed as float,NewSpeed as float,Brake as float,StepRange as float)
-	if Brake > 0 and abs(OldSpeed) < Brake
-		StepRange = StepRange*abs(OldSpeed)/Brake
-	endif
-endfunction (OldSpeed+NewSpeed)*0.5*StepRange
+
 
 function FlameMove(Flame ref as TFlame,World ref as TWorld,Now as integer)
-	local TimerDeltaMs as integer
-	local TimerStepRange as float
-
-	local OldSpeed as TSpeed
-	local Brake as TSpeed
-	local StepRange as float
-	local ReferenceSteps as float
-
-		Flame.PreviousPosition = Flame.Position
-		// On a closed gate the displayed projectile remains at its current pose.
-		Flame.SweepStartMs = SonecDamageFrameStartMs
-		if Flame.MoveTimer.Stamp > Flame.SweepStartMs then Flame.SweepStartMs = Flame.MoveTimer.Stamp
-		Flame.SweepEndMs = Now
-		TimerDeltaMs = TimeGetDelta(Flame.MoveTimer,Now)
-		if TimerDeltaMs > 0
-			TimerStepRange = TimerDeltaMs
-			if TimerLegacyMode = TRUE then TimerStepRange = Flame.MoveTimer.CalcRange
-			Flame.SweepStartMs = Flame.MoveTimer.Stamp
-			
-			StepRange = TimerStepRange
-			ReferenceSteps = TimerDeltaMs*0.06
-			OldSpeed = Flame.MoveSpeed
-			Brake.x = FLAME_BRAKE_PER_REFERENCE_STEP*ReferenceSteps
-			Brake.y = FLAME_BRAKE_PER_REFERENCE_STEP*ReferenceSteps
-			Flame.MoveSpeed.x = FlameBrakeSpeed(OldSpeed.x,Brake.x)
-			Flame.MoveSpeed.y = FlameBrakeSpeed(OldSpeed.y,Brake.y)
-			Flame.Position.x = Flame.Position.x + FlameAxisDistance(OldSpeed.x,Flame.MoveSpeed.x,Brake.x,StepRange)
-			Flame.Position.y = Flame.Position.y + FlameAxisDistance(OldSpeed.y,Flame.MoveSpeed.y,Brake.y,StepRange)
-			
-			SpritePositionCalc(Flame.RenderPosition,Flame.Position,World.Position)
-			
-			
-			TimeReset(Flame.MoveTimer,Now)
-			
-		endif
-
+    local AgeMs as integer
+    local Distance as float
+    // Use real virtual-time endpoints; no movement gate or accumulated drift.
+    // Lifecycle removes expired particles before this phase, as before F6.
+    if Now < Flame.SweepEndMs then exitfunction
+    Flame.PreviousPosition = Flame.Position
+    Flame.SweepStartMs = Flame.SweepEndMs
+    Flame.SweepEndMs = Now
+    AgeMs = Now-Flame.BirthMs
+    if AgeMs < 0 then AgeMs = 0
+    if AgeMs > FLAME_LIFE_MS then AgeMs = FLAME_LIFE_MS
+    Distance = FlameForwardDistance(AgeMs)
+    Flame.Position.x = Flame.BirthPosition.x+Flame.InheritedSpeed.x*AgeMs+Flame.ForwardDirection.x*Distance
+    Flame.Position.y = Flame.BirthPosition.y+Flame.InheritedSpeed.y*AgeMs+Flame.ForwardDirection.y*Distance
+    SpritePositionCalc(Flame.RenderPosition,Flame.Position,World.Position)
 endfunction
 
 //----------------------------------------------------------------------

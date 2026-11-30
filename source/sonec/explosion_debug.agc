@@ -1974,7 +1974,7 @@ global DiagnosticBaseMeasuring as integer
 global DiagnosticBaseNextJet as integer
 // V4/V5: controlled Flame workload, only in diagnostic rounds.
 #constant DIAGNOSTIC_FLAME_ORBS 12
-// 50/s at 442ms life gives ~22 active particles, close to the old V4/V5 load.
+// F6 keeps 50/s; 338ms life yields ~17 active particles.
 #constant DIAGNOSTIC_FLAME_INTERVAL_MS 20
 #constant DIAGNOSTIC_FLAME_MAX_CATCHUP 12
 global DiagnosticFlameNextMs as integer
@@ -2965,7 +2965,7 @@ function DiagnosticFlameOptimizationTests()
         ColorSet(TestColor,0,255,0,255-200*k/FLAME_LIFE_MAX_STAGE)
         DiagnosticFlameOptimizationCheck(FlameStageScale[k] = ScaleValue)
         DiagnosticFlameOptimizationCheck(FlameStageColor[k].Value = TestColor.Value)
-        ScaleValue = ScaleValue/0.15
+        ScaleValue = (ScaleValue/0.15)*FLAME_RADIUS_FACTOR
         DiagnosticFlameOptimizationCheck(FlameStageRadiusFactor[k] = ScaleValue)
     next k
     TestFlame.HitList.Length = -1
@@ -2983,10 +2983,73 @@ function DiagnosticFlameOptimizationTests()
     DiagnosticFlameOptimizationCheck(TestFlame.HitList.Length = 0)
     DiagnosticFlameOptimizationCheck(TestFlame.HitList[0].NextHitMs = 1200)
     DiagnosticFlameDenseTests()
+    DiagnosticFlameMotionTests()
 endfunction
 
 // Exercise actual stable Remove, adjacent expiry and middle/world culling.
 // Nested per-particle attribution, target history and weapon depth must survive.
+// F6 actual production motion at six update rates, alternating left/right.
+function DiagnosticFlameMotionTests()
+    local Rates as integer[5]
+    local P as TFlame
+    local World as TWorld
+    local k as integer
+    local i as integer
+    local Age as integer
+    local PreviousMs as integer
+    local ExpectedDistance as float
+    local ExpectedX as float
+    local ExpectedY as float
+    local Direction as float
+    local TestDistance as float
+    Rates[0] = 20
+    Rates[1] = 30
+    Rates[2] = 60
+    Rates[3] = 75
+    Rates[4] = 120
+    Rates[5] = 144
+    ExpectedDistance = 0.65*337+0.25*337.0*337.0/338.0
+    for k = 0 to 5
+        P.BirthMs = 1000
+        P.SweepStartMs = 1000
+        P.SweepEndMs = 1000
+        P.BirthPosition.x = 100
+        P.BirthPosition.y = 200
+        P.Position = P.BirthPosition
+        Direction = 1
+        if Mod(k,2) = 1 then Direction = -1
+        P.ForwardDirection.x = Direction
+        P.ForwardDirection.y = 0
+        P.InheritedSpeed.x = 0.2
+        P.InheritedSpeed.y = -0.1
+        for i = 1 to 50
+            Age = Floor(i*1000.0/Rates[k])
+            if Age >= 337 then exit
+            FlameMove(P,World,1000+Age)
+        next i
+        PreviousMs = P.SweepEndMs
+        FlameMove(P,World,1337)
+        ExpectedX = 100+0.2*337+Direction*ExpectedDistance
+        ExpectedY = 200-0.1*337
+        DiagnosticFlameOptimizationCheck(abs(P.Position.x-ExpectedX) < 0.001)
+        DiagnosticFlameOptimizationCheck(abs(P.Position.y-ExpectedY) < 0.001)
+        DiagnosticFlameOptimizationCheck(P.SweepEndMs = 1337)
+        DiagnosticFlameOptimizationCheck(P.SweepStartMs = PreviousMs)
+        FlameMove(P,World,1337)
+        DiagnosticFlameOptimizationCheck(P.PreviousPosition.x = P.Position.x and P.PreviousPosition.y = P.Position.y)
+        DiagnosticFlameOptimizationCheck(P.SweepStartMs = 1337 and P.SweepEndMs = 1337)
+    next k
+    TestDistance = FlameForwardDistance(0)
+    DiagnosticFlameOptimizationCheck(TestDistance = 0)
+    TestDistance = FlameForwardDistance(338)
+    DiagnosticFlameOptimizationCheck(abs(TestDistance-304.2) < 0.001)
+    P.BaseRadius = 10
+    P.LifeCycle = 0
+    DiagnosticFlameOptimizationCheck(abs(FlameCollisionRadius(P)-8.0) < 0.001)
+    P.LifeCycle = 25
+    DiagnosticFlameOptimizationCheck(abs(FlameCollisionRadius(P)-53.333333) < 0.001)
+endfunction
+
 function DiagnosticFlameDenseTests()
     local List as TFlameList
     local Particle as TFlame
@@ -3012,7 +3075,7 @@ function DiagnosticFlameDenseTests()
         List.Flame.Insert(Particle)
     next k
     DiagnosticFlameOptimizationCheck(FlameDenseValid(List) = TRUE)
-    FlameLifeCycle(List,1542)
+    FlameLifeCycle(List,1100+FLAME_LIFE_MS)
     DiagnosticFlameOptimizationCheck(List.Flame.Length = 2)
     if List.Flame.Length <> 2 then exitfunction
     DiagnosticFlameOptimizationCheck(List.Flame[0].BirthMs = 1200)
@@ -3039,7 +3102,7 @@ function DiagnosticFlameDenseTests()
     endif
     DiagnosticFlameOptimizationCheck(List.Flame[2].BirthMs = 1600)
     DiagnosticFlameOptimizationCheck(FlameDenseValid(List) = TRUE)
-    FlameLifeCycle(List,2042)
+    FlameLifeCycle(List,1600+FLAME_LIFE_MS)
     DiagnosticFlameOptimizationCheck(List.Flame.Length = -1)
     DiagnosticFlameOptimizationCheck(FlameDenseValid(List) = TRUE)
 endfunction
@@ -3194,7 +3257,7 @@ function DiagnosticFlameOrbHits(Flame ref as TFlame,Orb ref as TOrb)
         StartMs = ProjectileBoxStartMs
     endif
     ScaleValue = 0.15+0.85*sqrt(Flame.LifeCycle)/sqrt(FLAME_LIFE_MAX_STAGE)
-    Factor = ScaleValue/0.15
+    Factor = (ScaleValue/0.15)*FLAME_RADIUS_FACTOR
     Radius = Flame.BaseRadius*Factor
     if CollisionTimedCircleEntry(Flame.PreviousPosition,Flame.Position,Flame.SweepStartMs,Flame.SweepEndMs,A,B,StartMs,ProjectileBoxEndMs,Radius+Orb.ObjectData.Radius) >= 0 then exitfunction TRUE
 endfunction FALSE
@@ -3506,7 +3569,7 @@ function DiagnosticFlameSeriesDraw()
     if FlameSeriesState = 2 then S = S+" | DONE"
     if FlameSeriesState = 3 then S = S+" | FAILED V"+Str(DiagnosticFlameSeriesFixture(FlameSeriesIndex))
     DiagnosticTimerSeriesCell(120,S,12,10,18,1)
-    S = "Timing "+Str(DiagnosticFlameTimingCases-DiagnosticFlameTimingFailures)+"/"+Str(DiagnosticFlameTimingCases)+" | Sweep/LUT/hit tests "+Str(FlameOptimizationCases-FlameOptimizationFailures)+"/"+Str(FlameOptimizationCases)+" | 50/s, 442ms"
+    S = "Timing "+Str(DiagnosticFlameTimingCases-DiagnosticFlameTimingFailures)+"/"+Str(DiagnosticFlameTimingCases)+" | Sweep/LUT/hit tests "+Str(FlameOptimizationCases-FlameOptimizationFailures)+"/"+Str(FlameOptimizationCases)+" | 50/s, "+Str(FLAME_LIFE_MS)+"ms | F6"
     DiagnosticTimerSeriesCell(121,S,12,36,12,0)
     DiagnosticTimerSeriesCell(0,"Fixture",12,60,12,1)
     DiagnosticTimerSeriesCell(1,"Sim a/m",105,60,12,1)
@@ -3609,7 +3672,7 @@ function DiagnosticFlameResultDraw()
         S = ">34/50ms "+Str(FramePerfSlow34)+"/"+Str(FramePerfSlow50)
         DiagnosticTimerSeriesCell(111,S,420,250,13,0)
     endif
-    S = "Timing self-tests "+Str(DiagnosticFlameTimingCases-DiagnosticFlameTimingFailures)+"/"+Str(DiagnosticFlameTimingCases)+" | 50/s | 442ms life"
+    S = "Timing self-tests "+Str(DiagnosticFlameTimingCases-DiagnosticFlameTimingFailures)+"/"+Str(DiagnosticFlameTimingCases)+" | 50/s | "+Str(FLAME_LIFE_MS)+"ms life"
     DiagnosticTimerSeriesCell(113,S,12,310,13,0)
     DiagnosticTimerSeriesCell(112,"Screenshot | V: next fixture / off | Back: menu",12,330,13,1)
 endfunction

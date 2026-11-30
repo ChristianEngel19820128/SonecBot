@@ -616,10 +616,11 @@ endtype
 // Dense chronological live particles. Shared stage visual state is not stored per particle.
 type TFlame
     BirthMs as integer
-    MoveTimer as TTime
+    BirthPosition as TPosition
     Position as TPosition
     PreviousPosition as TPosition
-    MoveSpeed as TSpeed
+    ForwardDirection as TPosition
+    InheritedSpeed as TSpeed
     Size as TSize
     BaseRadius as float
     SweepStartMs as integer
