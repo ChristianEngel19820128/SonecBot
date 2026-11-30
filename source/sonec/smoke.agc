@@ -521,7 +521,7 @@ function SmokePoolDirectStepInit(Particle ref as TSmokeParticle)
     if Particle.StepNextAngle < Particle.CacheNextFraction then Particle.CacheNextFraction = Particle.StepNextAngle
 endfunction
 
-function SmokeInsertParticle(Position as TPosition,CarrierY as float,Now as integer)
+function SmokeInsertParticle(Position ref as TPosition,CarrierY as float,Now as integer)
     local P as TSmokeParticle
     local i as integer
     if SmokeLoadedCount <= 0 then exitfunction
@@ -572,7 +572,7 @@ endfunction
 // Submit the source's current world position each active game tick.
 // Density affects only particle count. Fractional credit smoothly ramps
 // emission; no backlog burst after an interrupted or slow frame.
-function SmokeAdd(Emitter ref as TSmokeEmitter,Position as TPosition,Density as integer,CarrierY as float,Now as integer)
+function SmokeAdd(Emitter ref as TSmokeEmitter,Position ref as TPosition,Density as integer,CarrierY as float,Now as integer)
     local Ramp as float
     local ParticleCount as integer
     local i as integer
