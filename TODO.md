@@ -49,4 +49,5 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 
 - [x] DBG1: developer acceptance 12/12 on 483487f; B03 28/28, B03e 72/72.
 - [x] DBG1b: developer acceptance 8/8 on f54ba19; mandatory HUD alignment, centered pause hint, inline OFF/ON, result Back routing.
-- [ ] DBG1c: legacy diagnostic shortcuts removed, one-shot pointer explosion tests in central menu, status HUD retained. Compile/Windows/HTML5 acceptance pending; then REF1/2.
+- [x] DBG1c: developer acceptance 10/10 on 88d1311; B03 28/28, B03e 72/72. Legacy shortcuts removed, one-shot explosion tests confirmed.
+- [ ] REF2a: 4 read-only UDT inputs converted to ref (3 profile, 1 contact candidate); developer compile/regression and PHP rescan pending. Expected 162 remaining candidates; REF2b math/collision next.
