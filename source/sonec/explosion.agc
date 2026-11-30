@@ -286,7 +286,7 @@ function ExplosionMeasureSave(Explosion ref as TExplosion)
 	endif
 endfunction
 
-function ExplosionNew(Explosion ref as TExplosion,ProtoExplosion ref as TProtoExplosion,Game ref as TGame,ExplosionType as integer,Position ref as TPosition,Now as integer,Profile as TExplosionProfile)
+function ExplosionNew(Explosion ref as TExplosion,ProtoExplosion ref as TProtoExplosion,Game ref as TGame,ExplosionType as integer,Position ref as TPosition,Now as integer,Profile ref as TExplosionProfile)
 
     if FramePerfActive = TRUE
         DetailPerfStart(8)
@@ -421,7 +421,7 @@ endfunction
 //----------------------------------------------------------------------
 
 // Snapshot profile values independently of the original owner.
-function ExplosionApplyProfile(E ref as TExplosion,P as TExplosionProfile)
+function ExplosionApplyProfile(E ref as TExplosion,P ref as TExplosionProfile)
     E.Profile = P
     E.BulletData.Damage = P.Damage
     E.BulletData.DamageOrigin.DamageType = P.DamageType
@@ -544,7 +544,7 @@ function ExplosionAddAttributed(ExplosionList ref as TExplosionList,ProtoExplosi
     ExplosionInsert(ExplosionList,Explosion)
 endfunction
 
-function ExplosionAddProfile(Game ref as TGame,Graphic as integer,Position ref as TPosition,Now as integer,Origin ref as TDamageOrigin,P as TExplosionProfile)
+function ExplosionAddProfile(Game ref as TGame,Graphic as integer,Position ref as TPosition,Now as integer,Origin ref as TDamageOrigin,P ref as TExplosionProfile)
     local E as TExplosion
     ExplosionNew(E,Game.ProtoExplosion,Game,Graphic,Position,Now,P)
     E.BulletData.DamageOrigin.OwnerKind = Origin.OwnerKind
