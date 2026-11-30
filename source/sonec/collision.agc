@@ -3,7 +3,7 @@
 // 
 //----------------------------------------------------------------------
 
-function BoxInBox(Box1P1 as TPosition,Box1P2 as TPosition,Box2P1 as TPosition,Box2P2 as TPosition)
+function BoxInBox(Box1P1 ref as TPosition,Box1P2 ref as TPosition,Box2P1 ref as TPosition,Box2P2 ref as TPosition)
 
 	local Value as integer
 	
@@ -29,7 +29,7 @@ endfunction Value
 
 // Pure geometry: earliest segment entry, -1 = miss, 0 = initial overlap.
 // Expand a target AABB by projectile half extents (swept AABB).
-function CollisionBoxSweepEntry(StartPos as TPosition,EndPos as TPosition,BoxMin as TPosition,BoxMax as TPosition,HalfW as float,HalfH as float)
+function CollisionBoxSweepEntry(StartPos ref as TPosition,EndPos ref as TPosition,BoxMin ref as TPosition,BoxMax ref as TPosition,HalfW as float,HalfH as float)
     local Dx as float
     local Dy as float
     local MinX as float
@@ -80,7 +80,7 @@ endfunction -1.0
 
 // Exact segment-circle entry, including a circle entered before an endpoint
 // whose closest approach would lie beyond the segment.
-function CollisionCircleSweepEntry(StartPos as TPosition,EndPos as TPosition,Center as TPosition,Radius as float)
+function CollisionCircleSweepEntry(StartPos ref as TPosition,EndPos ref as TPosition,Center ref as TPosition,Radius as float)
     local X as float
     local Y as float
     local Dx as float
@@ -107,7 +107,7 @@ endfunction -1.0
 
 // Relative segment against a horizontal capsule (half-length 0 = circle).
 // Strict preserves the established enemy-bullet exclusion of pure tangency.
-function CollisionRelativeSweepEntry(ShotStart as TPosition,ShotEnd as TPosition,TargetStart as TPosition,TargetEnd as TPosition,Radius as float,HalfLength as float,Strict as integer)
+function CollisionRelativeSweepEntry(ShotStart ref as TPosition,ShotEnd ref as TPosition,TargetStart ref as TPosition,TargetEnd ref as TPosition,Radius as float,HalfLength as float,Strict as integer)
     local P0 as TPosition
     local P1 as TPosition
     local Center as TPosition
@@ -162,7 +162,7 @@ endfunction -1.0
 // Conservative radius broad phase: distance between independent swept
 // center AABBs, not just the current endpoints. No sqrt or time divisions.
 // A miss cannot remove a true circle contact for any common time interval.
-function CollisionBroadRadiusPossible(A0 as TPosition,A1 as TPosition,B0 as TPosition,B1 as TPosition,R as float)
+function CollisionBroadRadiusPossible(A0 ref as TPosition,A1 ref as TPosition,B0 ref as TPosition,B1 ref as TPosition,R as float)
     local AL as TPosition
     local AH as TPosition
     local BL as TPosition
@@ -194,7 +194,7 @@ endfunction TRUE
 
 // Relative circles, restricted to the common time interval. Entry is a
 // fraction of the original A segment. Instantaneous paths test only now.
-function CollisionTimedCircleEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1 as integer,B0 as TPosition,B1 as TPosition,BT0 as integer,BT1 as integer,Radius as float)
+function CollisionTimedCircleEntry(A0 ref as TPosition,A1 ref as TPosition,AT0 as integer,AT1 as integer,B0 ref as TPosition,B1 ref as TPosition,BT0 as integer,BT1 as integer,Radius as float)
     local FromMs as integer
     local ToMs as integer
     local U0 as float
@@ -239,7 +239,7 @@ endfunction U0+(U1-U0)*Entry
 
 // Sample the active plasma rectangle at its current pose. Never test
 // an incoming object's path before the discharge was created.
-function CollisionTimedAreaEntry(StartPos as TPosition,EndPos as TPosition,StartMs as integer,EndMs as integer,AreaStartMs as integer,MinPos as TPosition,MaxPos as TPosition,Radius as float)
+function CollisionTimedAreaEntry(StartPos ref as TPosition,EndPos ref as TPosition,StartMs as integer,EndMs as integer,AreaStartMs as integer,MinPos ref as TPosition,MaxPos ref as TPosition,Radius as float)
     local P as TPosition
     local T as float
     local Entry as float
@@ -254,13 +254,13 @@ endfunction T+(1.0-T)*Entry
 
 
 // Resolve the same normalized entry used by the sweep, in world space.
-function CollisionPositionAt(A as TPosition,B as TPosition,Fraction as float)
+function CollisionPositionAt(A ref as TPosition,B ref as TPosition,Fraction as float)
     local P as TPosition
     P.x = A.x+(B.x-A.x)*Fraction
     P.y = A.y+(B.y-A.y)*Fraction
 endfunction P
 
-function CollisionPositionAtTime(A as TPosition,B as TPosition,StartMs as integer,EndMs as integer,ContactMs as float)
+function CollisionPositionAtTime(A ref as TPosition,B ref as TPosition,StartMs as integer,EndMs as integer,ContactMs as float)
     local Fraction as float
     local P as TPosition
     Fraction = 1
@@ -289,13 +289,13 @@ function CollisionResolveCircleContact(A0 as TPosition,A1 as TPosition,AT0 as in
     endif
 endfunction
 
-function CollisionMineEntry(A0 as TPosition,A1 as TPosition,AT0 as integer,AT1 as integer,Radius as float,Mine ref as TMine)
+function CollisionMineEntry(A0 ref as TPosition,A1 ref as TPosition,AT0 as integer,AT1 as integer,Radius as float,Mine ref as TMine)
     local Entry as float
     Entry = CollisionTimedCircleEntry(A0,A1,AT0,AT1,Mine.PreviousPosition,Mine.ObjectData.Position,Mine.SweepStartMs,Mine.SweepEndMs,Radius+Mine.ObjectData.Radius)
 endfunction Entry
 
 // Convert a source sweep fraction into the target position at that time.
-function CollisionTargetAtEntry(B0 as TPosition,B1 as TPosition,BT0 as integer,BT1 as integer,AT0 as integer,AT1 as integer,Entry as float)
+function CollisionTargetAtEntry(B0 ref as TPosition,B1 ref as TPosition,BT0 as integer,BT1 as integer,AT0 as integer,AT1 as integer,Entry as float)
     local P as TPosition
     P = CollisionPositionAtTime(B0,B1,BT0,BT1,AT0+(AT1-AT0)*Entry)
 endfunction P
