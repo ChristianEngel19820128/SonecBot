@@ -69,11 +69,13 @@ endfunction
 
 // Insert one visual particle without changing the shared creation timer.
 // The gated JetfireAdd wrapper remains the normal gameplay emission.
-function JetfireInsertParticle(JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Position as TPosition,Now as integer)
+function JetfireInsertParticleProfile(JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Position as TPosition,Now as integer,Angle as float,Scale as float)
 	local Found as integer
 	local i as integer
 	local Jetfire as TJetfire
 	JetfireNew(Jetfire,ProtoJetfire,World,Position,Now)
+	Jetfire.SpriteData.Angle = Angle
+	Jetfire.SpriteData.Scale = Scale
 	
 	Found = FALSE
 	i = JetfireList.FirstFree
@@ -93,6 +95,10 @@ function JetfireInsertParticle(JetfireList ref as TJetfireList,ProtoJetfire ref 
 		JetfireList.FirstFree = i+1
 	endif
 	
+endfunction
+
+function JetfireInsertParticle(JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Position as TPosition,Now as integer)
+	JetfireInsertParticleProfile(JetfireList,ProtoJetfire,World,Position,Now,0,1)
 endfunction
 
 function JetfireAdd(JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Position as TPosition,Now as integer)
