@@ -511,7 +511,9 @@ function FlameCollideOrbsReference(FlameList ref as TFlameList,OrbList ref as TO
 			FlameRadius = FlameCollisionRadius(FlameList.Flame[i])
 			for k = 0 to OrbList.Orb.Length
 				if OrbList.Orb[k].Enabled = TRUE
+                    if DiagnosticFlameCounting = TRUE then FlameOrbPairs = FlameOrbPairs+1
 					if FlameDamageReady(FlameList.Flame[i],OrbList.Orb[k].FlameTargetId,Now) = TRUE
+                        if DiagnosticFlameCounting = TRUE then FlameOrbSweeps = FlameOrbSweeps+1
 					    if CollisionFlameOrbHits(FlameList.Flame[i],OrbList.Orb[k])
 					    	if FlameCanDamage(FlameList.Flame[i],OrbList.Orb[k].FlameTargetId,Now) = TRUE
 					    		DamageApplyDelayedHealth(OrbList.Orb[k].Health,FlameList.Flame[i].BulletData.Damage,FlameList.Flame[i].BulletData.DamageOrigin,DAMAGE_OBJECT_ORB,OrbList.Orb[k].FlameTargetId)

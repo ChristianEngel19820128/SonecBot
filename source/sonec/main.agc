@@ -278,7 +278,7 @@ repeat
 	// 5 tower A/B, 6 platform A/B, 7 drone A/B, 8 Flak bullet HUD.
 	// 9 toggles Flarak/Flak collision proposals; 0 toggles B01 damage CSV.
 	if Game.IsLost = FALSE and GAME_DEBUG_ENABLED = 1
-        if Device$ = "windows" and TimerSeriesState = 0
+        if Device$ = "windows" and TimerSeriesState = 0 and FlameSeriesState = 0
             if GetRawKeyPressed(120) = 1
                 if GetKeyState(KEY_SHIFT) = 1
                     DiagnosticLegacyCsvToggle()
@@ -299,14 +299,18 @@ repeat
         if GetKeyPressed(KEY_P) = 1 and DiagnosticBaseLevel = 0 and TimerSeriesState = 0 then FramePerfToggle()
         if GetKeyPressed(KEY_M) = 1 and TimerSeriesState = 0 and DiagnosticBaseLevel < 4 then DiagnosticNumberBank = 1-DiagnosticNumberBank
         if DiagnosticNumberBank = TRUE
+            if FlameSeriesState > 0
+                if GetKeyPressed(KEY_F) = 1 then DiagnosticFlameSeriesToggle(Game,CurrentNow)
+            else
             if TimerSeriesState > 0
                 if GetKeyPressed(KEY_T) = 1 then DiagnosticTimerSeriesToggle(Game,CurrentNow)
             else
-            if GetKeyPressed(KEY_B) = 1
+            if GetKeyPressed(KEY_F) = 1 then DiagnosticFlameSeriesToggle(Game,CurrentNow)
+            if GetKeyPressed(KEY_B) = 1 and FlameSeriesState = 0
                 if DiagnosticBaseLevel > 0 then DiagnosticBaseLeave()
                 DiagnosticStressCycle(Game,CurrentNow)
             endif
-            if GetKeyPressed(KEY_V) = 1 then DiagnosticBaseCycle(Game,CurrentNow)
+            if GetKeyPressed(KEY_V) = 1 and FlameSeriesState = 0 then DiagnosticBaseCycle(Game,CurrentNow)
             if GetKeyPressed(KEY_H) = 1 then DiagnosticBaseCloudChurnToggle(Game,CurrentNow)
             if GetKeyPressed(KEY_K) = 1
                 if DiagnosticBaseLevel = 3
@@ -321,14 +325,15 @@ repeat
             endif
             if GetKeyPressed(KEY_1) = 1 and DiagnosticBaseLevel = 0 then FramePerfToggle()
             if GetKeyPressed(KEY_2) = 1 then ExplosionDebugVisible = 1-ExplosionDebugVisible
-            if GetKeyPressed(KEY_3) = 1 then ExplosionDebugStartSelfTests()
-            if GetKeyPressed(KEY_7) = 1 then DiagnosticLegacyCsvToggle()
-            if GetKeyPressed(KEY_8) = 1 then DiagnosticExplosionCsvToggle()
+            if GetKeyPressed(KEY_3) = 1 and FlameSeriesState = 0 then ExplosionDebugStartSelfTests()
+            if GetKeyPressed(KEY_7) = 1 and FlameSeriesState = 0 then DiagnosticLegacyCsvToggle()
+            if GetKeyPressed(KEY_8) = 1 and FlameSeriesState = 0 then DiagnosticExplosionCsvToggle()
             if GetKeyPressed(KEY_9) = 1 then DiagnosticBaseRenderToggle(Game,CurrentNow,0)
             if GetKeyPressed(KEY_0) = 1 then DiagnosticBaseRenderToggle(Game,CurrentNow,1)
             if GetKeyPressed(KEY_N) = 1 then DiagnosticBaseRenderToggle(Game,CurrentNow,2)
             if GetKeyPressed(KEY_C) = 1 then DiagnosticBaseRenderToggle(Game,CurrentNow,3)
-            if GetKeyPressed(KEY_T) = 1 then DiagnosticTimerSeriesToggle(Game,CurrentNow)
+            if GetKeyPressed(KEY_T) = 1 and FlameSeriesState = 0 then DiagnosticTimerSeriesToggle(Game,CurrentNow)
+            endif
             endif
         else
 		if GetKeyPressed(KEY_0) = 1 then DamageTraceToggle()
@@ -412,6 +417,7 @@ repeat
         DiagnosticBaseUpdate(Game,CurrentNow)
     endif
     if TimerSeriesState = 1 then DiagnosticTimerSeriesUpdate(Game,CurrentNow)
+    if FlameSeriesState = 1 then DiagnosticFlameSeriesUpdate(Game,CurrentNow)
     FramePerfBegin(Game.IsLost,Game.IsPause,CurrentNow,Game.TouchdownUntilMs)
 	if Game.IsLost = TRUE
         // Browsers require a user gesture before audio can begin.
@@ -494,6 +500,8 @@ repeat
 
 	if Game.IsLost = TRUE
         if TimerSeriesState > 0 then DiagnosticTimerSeriesLeave()
+        if FlameSeriesState > 0 then DiagnosticFlameSeriesLeave()
+        if FlameStageSprites.Length >= 0 then FlameStageSpriteClear()
         // Release owned cloud sprites on entry to the menu, not on the next start.
         if CloudIndividualIDs.Length >= 0 then CloudIndividualClear()
 		if GetVirtualWidth() = vx and GetVirtualHeight() = vy
