@@ -670,7 +670,7 @@ endfunction Value
 // Radial interval of a target footprint intersects the swept annulus.
 // Include the previous inner boundary so fast expansion cannot skip stationary targets.
 // Snapshot actual target shapes before movement; instance identity excludes reused slots.
-function ExplosionPoseSave(Kind as integer,Id as integer,Zone as integer,A as TPosition,B as TPosition,R as float)
+function ExplosionPoseSave(Kind as integer,Id as integer,Zone as integer,A ref as TPosition,B ref as TPosition,R as float)
     local P as TExplosionPose
     P.Kind = Kind
     P.TargetId = Id
@@ -758,7 +758,7 @@ endfunction
 // Interpolate the footprint and wave at the same instant. Subdivide by
 // relative travel, not frame count. Radial swept interval per substep also
 // handles a zero-width front crossing between samples.
-function ExplosionWaveShape(E ref as TExplosion,A as TPosition,B as TPosition,R as float)
+function ExplosionWaveShape(E ref as TExplosion,A ref as TPosition,B ref as TPosition,R as float)
     local k as integer
     local n as integer
     local Slot as integer
@@ -909,7 +909,7 @@ function ExplosionPointHits(E ref as TExplosion,P ref as TPosition)
     Allowed = ExplosionDamageAllowed(E,P)
 endfunction Allowed
 
-function ExplosionBoxHits(E ref as TExplosion,MinPos as TPosition,MaxPos as TPosition)
+function ExplosionBoxHits(E ref as TExplosion,MinPos ref as TPosition,MaxPos ref as TPosition)
     local P as TPosition
     local X as float
     local Y as float
@@ -956,7 +956,7 @@ function ExplosionBoxHits(E ref as TExplosion,MinPos as TPosition,MaxPos as TPos
     until Y > BottomY
 endfunction FALSE
 
-function ExplosionCircleHits(E ref as TExplosion,C as TPosition,R as float)
+function ExplosionCircleHits(E ref as TExplosion,C ref as TPosition,R as float)
     local D as float
     local P as TPosition
     local X as float
