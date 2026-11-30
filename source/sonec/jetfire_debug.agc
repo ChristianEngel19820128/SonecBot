@@ -30,6 +30,8 @@ global JetBenchFrame as integer
 global JetBenchLastReal as integer
 global JetBenchDroneNext as integer
 global JetBenchError as string
+global JetBenchChecks as integer
+global JetBenchFailures as integer
 global JetBenchRows as TJetBenchRow[5]
 global JetBenchList as TJetfireList
 global JetBenchProto as TProtoJetfire
@@ -110,6 +112,7 @@ function JetBenchToggle(Game ref as TGame)
         exitfunction
     endif
     SetSpriteVisible(JetBenchProto.AnimJetfire.Sprite.ID,0)
+    JetBenchSelfTests()
     JetBenchPrepare(Game)
     JetBenchState = 1
 endfunction
@@ -140,6 +143,14 @@ function JetBenchStep(Game ref as TGame,Row ref as TJetBenchRow)
     local i as integer
     local Pos as TPosition
     local Travel as float
+    Fuel = 0
+    Events = 0
+    SB = 0
+    DB = 0
+    BB = 0
+    RB = 0
+    RE = 0
+    Errors = 0
     NowMs = 1000+Floor(JetBenchFrame*1000.0/Row.Rate)
     RealMs = GetMilliseconds()
     FrameDelta = RealMs-JetBenchLastReal
@@ -272,7 +283,7 @@ function JetBenchDraw(Game ref as TGame)
         S = "Events "+Str(JetBenchRows[JetBenchCase].Events)+" | errors "+Str(JetBenchRows[JetBenchCase].Errors)
         DiagnosticTimerSeriesCell(122,S,12,52,12,0)
     else
-        DiagnosticTimerSeriesCell(120,"JETFIRE J0 | reference | R return",12,8,16,1)
+        DiagnosticTimerSeriesCell(120,"JETFIRE J0/J1 | checks "+Str(JetBenchChecks-JetBenchFailures)+"/"+Str(JetBenchChecks)+" | R return",12,8,16,1)
         if JetBenchError <> ""
             DiagnosticTimerSeriesCell(121,JetBenchError,12,32,14,2)
             exitfunction
@@ -292,4 +303,64 @@ function JetBenchDraw(Game ref as TGame)
         next i
         DiagnosticTimerSeriesCell(122,"CPU emit includes counter scans; draw is submission, not GPU. Frame interval includes swap.",12,276,11,0)
     endif
+endfunction
+
+function JetBenchCheck(Condition as integer)
+    JetBenchChecks = JetBenchChecks+1
+    if Condition = FALSE then JetBenchFailures = JetBenchFailures+1
+endfunction
+
+function JetBenchSelfTests()
+    local List as TJetfireList
+    local RefParticle as TJetfire
+    local Pos as TPosition
+    local World as TWorld
+    local Angle as float
+    local Scale as float
+    local i as integer
+    local Slot as integer
+    local ExpectedFirst as integer
+    JetBenchChecks = 0
+    JetBenchFailures = 0
+    JetfireInit(List)
+    World.Position.y = 42
+    for i = 0 to 11
+        Pos.x = 12.25+i*3
+        Pos.y = 100.5-i*2
+        Angle = 0
+        Scale = 1
+        if Mod(i,3) = 1
+            Angle = -90
+            Scale = 0.6
+        endif
+        if Mod(i,3) = 2
+            Angle = 37
+            Scale = 0.37
+        endif
+        Slot = i
+        if i >= 8
+            Slot = (i-8)*2
+            JetfireDelete(List,Slot)
+        endif
+        JetfireNew(RefParticle,JetBenchProto,World,Pos,1000+i)
+        RefParticle.SpriteData.Angle = Angle
+        RefParticle.SpriteData.Scale = Scale
+        JetfireInsertParticleProfile(List,JetBenchProto,World,Pos,1000+i,Angle,Scale)
+        JetBenchCheck(List.Jetfire[Slot].Enabled = TRUE)
+        JetBenchCheck(List.Jetfire[Slot].ObjectData.Position.x = RefParticle.ObjectData.Position.x and List.Jetfire[Slot].ObjectData.Position.y = RefParticle.ObjectData.Position.y)
+        JetBenchCheck(List.Jetfire[Slot].SpriteData.Position.x = RefParticle.SpriteData.Position.x and List.Jetfire[Slot].SpriteData.Position.y = RefParticle.SpriteData.Position.y)
+        JetBenchCheck(List.Jetfire[Slot].ObjectData.Size.Width = RefParticle.ObjectData.Size.Width and List.Jetfire[Slot].ObjectData.Size.Height = RefParticle.ObjectData.Size.Height)
+        JetBenchCheck(List.Jetfire[Slot].SpriteData.Scale = Scale and List.Jetfire[Slot].SpriteData.Angle = Angle)
+        JetBenchCheck(List.Jetfire[Slot].SpriteData.Color.Alpha = 255 and List.Jetfire[Slot].SpriteData.Center = TRUE)
+        JetBenchCheck(List.Jetfire[Slot].EffectData.LifeCycle = 0 and List.Jetfire[Slot].EffectData.LifeCycleMax = 10)
+        JetBenchCheck(List.Jetfire[Slot].EffectData.LifeCycleTimer.Stamp = 1000+i and List.Jetfire[Slot].EffectData.LifeCycleTimer.Span = 10)
+        JetBenchCheck(List.Jetfire[Slot].ObjectData.MoveTimer.Stamp = 1000+i and List.Jetfire[Slot].ObjectData.MoveTimer.Span = 10)
+        ExpectedFirst = Slot
+        if i >= 8 then ExpectedFirst = Slot+1
+        JetBenchCheck(List.FirstFree = ExpectedFirst)
+        JetBenchCheck(List.CreateTimer.Stamp = 0)
+    next i
+    JetBenchCheck(List.Jetfire.Length = 7)
+    i = JetfireCountAll(List)
+    JetBenchCheck(i = 8)
 endfunction
