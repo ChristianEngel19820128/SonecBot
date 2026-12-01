@@ -29,6 +29,8 @@ Ein Dokumenteintrag oder eine Idee ist für sich noch kein Implementierungsauftr
 
 - Funktion mit geeigneten vorläufigen Parametern herstellen und abnehmen; endgültiges Balancing getrennt. Entwickler kann reine Parameteränderungen selbst testen und einchecken.
 - Routineberichte kompakt halten; ausführliche Erklärungen bei Designentscheidungen und schwierigen Analysen.
+- AGK Tier 1: keine direkten Funktionsaufrufe in Rückgabeausdrücken von `endfunction` oder `exitfunction`; zuerst in einer typisierten lokalen Variablen auswerten, dann diese zurückgeben. Neue/geänderte Funktionen vor Commit darauf prüfen (konservative Projektregel; beobachteter Compilerfehler bei `endfunction GetSpriteVisible(SpriteID)`).
+- Manuelles Sprite-Rendering: Sprite beim `DrawSprite` sichtbar halten; nur bei zusätzlichem automatischem `Render`/`Sync` danach gegebenenfalls ausblenden. Bei unserem manuellen `Swap`-Pfad kein unnötiges Ausblenden. Sichtbarkeit und tatsächliche Darstellung separat prüfen.
 
 ## 3. Befunde und Bugberichte
 
@@ -109,4 +111,4 @@ Das ist eine Chatkonvention, keine Aufgabe zum Einbau eines Testformulars ins Sp
 - Öffentliche Release-/itch.io-Texte in englischem Markdown vorbereiten; 💚 bleibt die vereinbarte Kennzeichnung. Secret-URL-Tokens nicht in öffentliche Dokumentation schreiben.
 - AGK-Besonderheiten mit Quelle, Bedingungen und Evidenzgrad im passenden Fachabschnitt knapp festhalten. Erst den laufenden Arbeitsschritt abschließen.
 - Beiträge zur [AGK Knowledge Base](https://github.com/ChristianEngel19820128/agk-knowledge-base) separat entscheiden, vorhandene Themen prüfen und Quellprojektverhalten von bewiesenem Engine-Verhalten trennen.
-- Ein interessanter Befund allein erlaubt keine Änderungen in der Knowledge Base oder anderen Repositories.
+- Ein interessanter Befund allein erlaubt keine Änderungen in der Knowledge Base oder anderen Repositories. Bei jeder Implementierung, Fehlerkorrektur und Entwicklerabnahme auf übertragbare AGK-Erkenntnisse achten; Kandidaten mit Quellrevision, Evidenzgrad und offenen Tests vormerken und bei ausdrücklicher Freigabe in die Knowledge-Base-TODO übertragen, statt sie nur im Spielprojekt abzulegen. Keine ungeprüfte Verallgemeinerung oder eigenmächtige Artikelveröffentlichung.

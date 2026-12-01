@@ -426,9 +426,11 @@ endfunction
 
 // Check actual pool ownership, scale mapping, exact alpha, and rebuild.
 function JetBenchSpriteVisible(SpriteID as integer)
+    local Result as integer
     if SpriteID <= 0 then exitfunction FALSE
     if GetSpriteExists(SpriteID) = 0 then exitfunction FALSE
-endfunction GetSpriteVisible(SpriteID)
+    Result = GetSpriteVisible(SpriteID)
+endfunction Result
 
 function JetBenchSpriteTests(Game ref as TGame)
     local Profile as integer
