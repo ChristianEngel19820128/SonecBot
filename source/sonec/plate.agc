@@ -167,7 +167,7 @@ function PlatePlacementBest(S ref as TPlatePlacement)
     PlatePlacementGap(S,CursorX,S.MaxX)
 endfunction S.BestX
 
-function ProtoPlateLoad(ProtoPlate ref as TProtoPlate,File as TFilePath)
+function ProtoPlateLoad(ProtoPlate ref as TProtoPlate,File ref as TFilePath)
 	
 	local i as integer
 	
