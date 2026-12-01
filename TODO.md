@@ -42,7 +42,7 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 
 - [x] F7 implemented: independent TFlameEmitter clocks and explicit origin/policy; M+G 1/4/8 emitters at 20/s, 3/3, 1193 optimization tests, 81 timing, M+L 1156, normal fire and B03/B03e. Unsupported factions visual-only, no new enemy damage. Developer acceptance 12/12 on e974709, see HANDOFF.
 
-- [ ] Jetfire J0–J7: J0/J1/J2a/J2b/J3/J4/J5 accepted; J6 integration acceptance current, J7 scale-aware density, rotation removal and visual review last. See TECHNICAL.md.
+- [ ] Jetfire J0–J7: J0/J1/J2a/J2b/J3/J4/J5/J6 accepted; J7.1 rotation-only implementation pending runtime acceptance, then isolated timing and scale-aware density. See TECHNICAL.md.
 
 - [x] DBG0: debug.agc active; developer compile and diagnostic spot checks successful; inactive explosion_debug.agc removed. Full diagnostic suite regression not separately reported.
 - [x] REF0–REF4 complete: 165/166 converted; one intentional Bomber Impact copy, 60/60 package checks and REF3 comparison. See TECHNICAL.md.
@@ -62,4 +62,4 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 - [x] REF4: independent 53-file signature scan matches developer PHP: 892 functions, 137 types, 1469 REF, 1 intentional value, 0 parser hints.
 - [x] Community PHP analyzer PHP1–PHP8: SonecBot developer acceptance 10/10 on d9ec480. Further real-project validation pending community feedback; pause analyzer work.
 - [x] Jetfire J2a: developer acceptance 9/9 on 566f499, 175/175 self tests and B03/B03e PASS.
-- [ ] Jetfire J6: production integration acceptance on unchanged J4 code; J5 matched HTML5 comparison accepted (232/232 and 400/400, aggregate CPU phase means -26.4%, see TECHNICAL.md). Then J7 rotation-only removal with geometry preserved and matched timing first; separately measure scale-dependent spacing/per-outlet remainder and investigate high-speed Sonec trail gap. Discuss debug file consolidation separately after J7.
+- [ ] Jetfire J7.1: rotation-only implemented on J6 accepted baseline bfd2650; compile, 402 expected self-test checks, all four streams/turning geometry and B03/B03e. J7.2 matched timing before J7.3 scale-aware spacing, per-outlet remainder and high-speed Sonec gap. Debug consolidation and separate vertical render culling audit later.

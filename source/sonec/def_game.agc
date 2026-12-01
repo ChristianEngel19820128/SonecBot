@@ -208,7 +208,6 @@ endtype
 // J3: visual-only particle; no object/sprite/effect timers or flags.
 type TJetfire
     Position as TPosition
-    Angle as float
     Scale as float
     BirthMs as integer
     Stage as integer

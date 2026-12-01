@@ -277,13 +277,13 @@ function JetBenchDraw(Game ref as TGame)
     endif
     if JetBenchState = 1
         JetBenchStep(Game,JetBenchRows[JetBenchCase])
-        S = "Jetfire J4 | case "+Str(JetBenchCase+1)+"/6 | virtual "+Str(JetBenchFrame*1.0/JetBenchRows[JetBenchCase].Rate,1)+"/65s | INSERT: stop"
+        S = "Jetfire J7.1 | case "+Str(JetBenchCase+1)+"/6 | virtual "+Str(JetBenchFrame*1.0/JetBenchRows[JetBenchCase].Rate,1)+"/65s | INSERT: stop"
         DiagnosticTimerSeriesCell(120,S,12,10,16,1,0)
         DiagnosticTimerSeriesCell(121,"Fixed input frames | 5s warmup + 60s sample | display rate unchanged",12,34,12,0,0)
         S = "Events "+Str(JetBenchRows[JetBenchCase].Events)+" | errors "+Str(JetBenchRows[JetBenchCase].Errors)
         DiagnosticTimerSeriesCell(122,S,12,52,12,0,0)
     else
-        DiagnosticTimerSeriesCell(120,"JETFIRE J4 | checks "+Str(JetBenchChecks-JetBenchFailures)+"/"+Str(JetBenchChecks)+" | INSERT / BACK: debug menu",12,8,16,1,0)
+        DiagnosticTimerSeriesCell(120,"JETFIRE J7.1 | checks "+Str(JetBenchChecks-JetBenchFailures)+"/"+Str(JetBenchChecks)+" | INSERT / BACK: debug menu",12,8,16,1,0)
         if JetBenchError <> ""
             DiagnosticTimerSeriesCell(121,JetBenchError,12,32,14,2,0)
             exitfunction
@@ -321,7 +321,6 @@ function JetBenchSelfTests(Game ref as TGame)
     local Data as TSpriteData
     local Pos as TPosition
     local World as TWorld
-    local Angle as float
     local Scale as float
     local i as integer
     local Age as integer
@@ -333,26 +332,23 @@ function JetBenchSelfTests(Game ref as TGame)
     for i = 0 to 11
         Pos.x = 12.25+i*3
         Pos.y = 100.5-i*2
-        Angle = 0
         Scale = 1
         if Mod(i,3) = 1
-            Angle = -90
             Scale = 0.6
         endif
         if Mod(i,3) = 2
-            Angle = 37
             Scale = 0.37
         endif
-        JetfireInsertParticleProfile(List,JetBenchProto,World,Pos,1000+i,Angle,Scale)
+        JetfireInsertParticleProfile(List,JetBenchProto,World,Pos,1000+i,Scale)
         JetBenchCheck(List.Jetfire.Length = i)
         JetBenchCheck(List.Jetfire[i].Position.x = Pos.x and List.Jetfire[i].Position.y = Pos.y)
-        JetBenchCheck(List.Jetfire[i].Scale = Scale and List.Jetfire[i].Angle = Angle)
+        JetBenchCheck(List.Jetfire[i].Scale = Scale)
         JetBenchCheck(List.Jetfire[i].BirthMs = 1000+i)
         JetBenchCheck(List.Jetfire[i].Stage = 0 and List.Jetfire[i].Alpha = 255)
         JetBenchCheck(JetfireCountAll(List) = i+1)
         JetfireDrawData(List.Jetfire[i],World,Data)
         JetBenchCheck(Data.Position.x = Pos.x and Data.Position.y = Pos.y-42)
-        JetBenchCheck(Data.Scale = Scale and Data.Angle = Angle)
+        JetBenchCheck(Data.Scale = Scale and Data.Angle = 0)
         JetBenchCheck(Data.Center = TRUE and Data.OffsetOn = FALSE)
         JetBenchCheck(Data.Color.Red = 255 and Data.Color.Green = 255 and Data.Color.Blue = 255 and Data.Color.Alpha = 255 and Data.Color.Value = MakeColor(255,255,255,255))
         World.Position.y = 84
@@ -432,6 +428,15 @@ function JetBenchSpriteVisible(SpriteID as integer)
     Result = GetSpriteVisible(SpriteID)
 endfunction Result
 
+function JetBenchSpriteAngleZero(SpriteID as integer)
+    local Angle as float
+    if SpriteID <= 0 then exitfunction FALSE
+    if GetSpriteExists(SpriteID) = 0 then exitfunction FALSE
+    Angle = GetSpriteAngle(SpriteID)
+    local Result as integer
+    Result = abs(Angle) < 0.001
+endfunction Result
+
 function JetBenchSpriteTests(Game ref as TGame)
     local Profile as integer
     local Stage as integer
@@ -477,13 +482,15 @@ function JetBenchSpriteTests(Game ref as TGame)
     JetBenchCheck(JetfireStageSpriteBuild(JetBenchProto) = TRUE)
     JetBenchCheck(JetBenchProto.StageSprites.Length = 32)
     JetfireInit(List)
-    JetfireInsertParticleProfile(List,JetBenchProto,World,Pos,1000,37,0.5)
+    JetfireInsertParticleProfile(List,JetBenchProto,World,Pos,1000,0.5)
     JetfireDrawAll(List,JetBenchProto,World)
     JetBenchCheck(JetBenchProto.StageFallbacks = 1)
+    JetBenchCheck(JetBenchSpriteAngleZero(JetBenchProto.AnimJetfire.Sprite.ID) = TRUE)
     JetfireInit(List)
-    JetfireInsertParticleProfile(List,JetBenchProto,World,Pos,1000,37,0.37)
+    JetfireInsertParticleProfile(List,JetBenchProto,World,Pos,1000,0.37)
     JetfireDrawAll(List,JetBenchProto,World)
     JetBenchCheck(JetBenchProto.StageFallbacks = 1)
+    JetBenchCheck(JetBenchSpriteAngleZero(JetfireStageSpriteID(JetBenchProto,0.37,0)) = TRUE)
     JetBenchProto.StageFallbacks = 0
 endfunction
 
@@ -650,7 +657,7 @@ function JetBenchClockTests(Game ref as TGame)
     JetBenchCheck(abs(Sample.x-17.0) < 0.001)
     JetBenchCheck(abs(JetfireEmitterAngle(Emitter,10,0.5)-360.0) < 0.001)
     JetfireInit(List)
-    JetfireInsertScheduled(List,JetBenchProto,World,Sample,1017,1050,0,1)
+    JetfireInsertScheduled(List,JetBenchProto,World,Sample,1017,1050,1)
     JetBenchCheck(List.Jetfire[0].Stage = 2 and List.Jetfire[0].Alpha = 143)
     JetfireEmitterSave(Emitter,Pos,10,1050)
     Due = JetfireEmitterStep(Emitter,Pos,1050,60)

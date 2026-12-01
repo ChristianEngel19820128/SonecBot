@@ -118,7 +118,7 @@ function DebugMenuLabel(Id as integer)
     if Id = 14 then Result = "Disable cloud culling" + DebugMenuFlag(RenderCloudCullDisabled)
     if Id = 20 then Result = "Flame production (V4/V5)"
     if Id = 21 then Result = "Flame multi-emitter (V6/V7/V8)"
-    if Id = 22 then Result = "Jetfire J4 timing series"
+    if Id = 22 then Result = "Jetfire J7.1 timing series"
     if Id = 23 then Result = "Timer A/B series"
     if Id = 24 then Result = "Base fixture: next / start"
     if Id = 25 then Result = "Stress fixture: next / start"
@@ -463,7 +463,7 @@ function DebugMenuDraw()
         S = "Test results / controls"
         if DiagnosticBaseLevel > 0 then S = "Base fixture | stop starts a new round"
         if DiagnosticStressLevel > 0 then S = "Stress fixture | stop starts a new round"
-        if JetBenchState > 0 then S = "Jetfire J4 timing series"
+        if JetBenchState > 0 then S = "Jetfire J7.1 timing series"
         if JetBenchState = 3 then S = "Jetfire self-test results"
         if FlameGateVisible = TRUE then S = "Flame deterministic damage gate"
         if TimerSeriesState > 0 then S = "Timer A/B series | stop starts a new round"

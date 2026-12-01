@@ -123,7 +123,7 @@ function BomberJetfireDo(Bomber ref as TBomber,ProtoBomber ref as TProtoBomber,J
             for j = 1 to Count
                 Position.x = Bomber.LastJetX+(OutletX-EngineX)+(EngineX-Bomber.LastJetX)*j/Count
                 Position.y = OutletY
-                JetfireInsertScheduled(JetfireList,ProtoJetfire,World,Position,Birth,Now,-90,BOMBER_JET_PARTICLE_SCALE)
+                JetfireInsertScheduled(JetfireList,ProtoJetfire,World,Position,Birth,Now,BOMBER_JET_PARTICLE_SCALE)
             next j
         next Outlet
         Bomber.LastJetX = EngineX

@@ -538,7 +538,7 @@ function DroneJetfireDo(Drone ref as TDrone,JetfireList ref as TJetfireList,Prot
             if Outlet = 1 then OffsetY = 10
             Position.x = Sample.x+OffsetX*TiltCos-OffsetY*TiltSin
             Position.y = Sample.y+OffsetX*TiltSin+OffsetY*TiltCos
-            JetfireInsertScheduled(JetfireList,ProtoJetfire,World,Position,Birth,Now,0,DRONE_JET_PARTICLE_SCALE)
+            JetfireInsertScheduled(JetfireList,ProtoJetfire,World,Position,Birth,Now,DRONE_JET_PARTICLE_SCALE)
         next Outlet
     next EventIndex
     JetfireEmitterSave(Drone.JetEmitter,Drone.Position,Tilt,Now)

@@ -39,7 +39,7 @@ function JetfireStageSpriteClear(ProtoJetfire ref as TProtoJetfire)
     ProtoJetfire.StageFallbacks = 0
 endfunction
 
-// Owned sprite states share the loaded image. No image copies or angle quantization.
+// Owned sprite states share the loaded image; particle orientation is fixed.
 function JetfireStageSpriteBuild(ProtoJetfire ref as TProtoJetfire)
     local Profile as integer
     local Stage as integer
@@ -60,6 +60,7 @@ function JetfireStageSpriteBuild(ProtoJetfire ref as TProtoJetfire)
             // Manual DrawSprite still needs a visible sprite (same as Flame).
             SetSpriteVisible(SpriteID,1)
             SetSpriteScaleByOffset(SpriteID,Scale,Scale)
+            SetSpriteAngle(SpriteID,0)
             SetSpriteOffset(SpriteID,GetSpriteWidth(SpriteID)*0.5,GetSpriteHeight(SpriteID)*0.5)
             SetSpriteColor(SpriteID,255,255,255,JetfireAlphaTable[Stage])
         next Stage
@@ -205,9 +206,8 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function JetfireNew(Jetfire ref as TJetfire,Position ref as TPosition,Birth as integer,Angle as float,Scale as float)
+function JetfireNew(Jetfire ref as TJetfire,Position ref as TPosition,Birth as integer,Scale as float)
     Jetfire.Position = Position
-    Jetfire.Angle = Angle
     Jetfire.Scale = Scale
     Jetfire.BirthMs = Birth
     Jetfire.Stage = 0
@@ -220,20 +220,20 @@ endfunction
 
 // Insert one visual particle. Scheduled births receive the correct alpha
 // immediately, even when inserted after this frame's lifecycle pass.
-function JetfireInsertScheduled(JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Position ref as TPosition,Birth as integer,Now as integer,Angle as float,Scale as float)
+function JetfireInsertScheduled(JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Position ref as TPosition,Birth as integer,Now as integer,Scale as float)
     local Jetfire as TJetfire
-    JetfireNew(Jetfire,Position,Birth,Angle,Scale)
+    JetfireNew(Jetfire,Position,Birth,Scale)
     if JetfireApplyAge(Jetfire,Now) = TRUE
         JetfireList.Jetfire.Insert(Jetfire)
     endif
 endfunction
 
-function JetfireInsertParticleProfile(JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Position ref as TPosition,Now as integer,Angle as float,Scale as float)
-    JetfireInsertScheduled(JetfireList,ProtoJetfire,World,Position,Now,Now,Angle,Scale)
+function JetfireInsertParticleProfile(JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Position ref as TPosition,Now as integer,Scale as float)
+    JetfireInsertScheduled(JetfireList,ProtoJetfire,World,Position,Now,Now,Scale)
 endfunction
 
 function JetfireInsertParticle(JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Position ref as TPosition,Now as integer)
-	JetfireInsertParticleProfile(JetfireList,ProtoJetfire,World,Position,Now,0,1)
+	JetfireInsertParticleProfile(JetfireList,ProtoJetfire,World,Position,Now,1)
 endfunction
 
 
@@ -290,10 +290,10 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-// Exact J3 fallback for missing pool or a nonstandard scale.
+// Fixed-orientation fallback for missing pool or a nonstandard scale.
 function JetfireDrawData(Jetfire ref as TJetfire,World ref as TWorld,Data ref as TSpriteData)
     SpritePositionCalc(Data.Position,Jetfire.Position,World.Position)
-    Data.Angle = Jetfire.Angle
+    Data.Angle = 0
     Data.Scale = Jetfire.Scale
     Data.Center = TRUE
     Data.OffsetOn = FALSE
@@ -314,7 +314,6 @@ function JetfireDrawAll(JetfireList ref as TJetfireList,ProtoJetfire ref as TPro
     for i = 0 to JetfireList.Jetfire.Length
         SpriteID = JetfireStageSpriteID(ProtoJetfire,JetfireList.Jetfire[i].Scale,JetfireList.Jetfire[i].Stage)
         if SpriteID > 0
-            SetSpriteAngle(SpriteID,JetfireList.Jetfire[i].Angle)
             SetSpritePositionByOffset(SpriteID,JetfireList.Jetfire[i].Position.x,JetfireList.Jetfire[i].Position.y-World.Position.y)
             DrawSprite(SpriteID)
         else

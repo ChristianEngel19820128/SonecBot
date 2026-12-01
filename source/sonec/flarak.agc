@@ -450,7 +450,7 @@ function FlarakRocketResolve(Rocket ref as TFlarakTestRocket,Game ref as TGame,J
             JetBackDistance = FLARAK_TEST_JET_TAIL_DISTANCE+JetOutlet*FLARAK_TEST_JET_BACK_SPACING
             JetPosition.x = Sample.x-AngleSin*JetBackDistance
             JetPosition.y = Sample.y+AngleCos*JetBackDistance
-            JetfireInsertScheduled(JetfireList,ProtoJetfire,World,JetPosition,Birth,NowMs,SampleAngle,FLARAK_TEST_JET_SCALE)
+            JetfireInsertScheduled(JetfireList,ProtoJetfire,World,JetPosition,Birth,NowMs,FLARAK_TEST_JET_SCALE)
         next JetOutlet
     next EventIndex
     JetfireEmitterSave(Rocket.JetEmitter,Position,Rocket.Angle,NowMs)

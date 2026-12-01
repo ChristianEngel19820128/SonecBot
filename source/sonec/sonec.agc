@@ -557,7 +557,7 @@ function SonecJetfireAdd(Sonec ref as TSonec,JetfireList ref as TJetfireList,Pro
         Fraction = JetfireEmitterFraction(Sonec.JetVisualEmitter,Birth,Now)
         JetfireEmitterPosition(Sonec.JetVisualEmitter,Position,Fraction,Sample)
         // The regular endpoint and spatial fill share the same scheduled birth.
-        JetfireInsertScheduled(JetfireList,ProtoJetfire,World,Sample,Birth,Now,0,1)
+        JetfireInsertScheduled(JetfireList,ProtoJetfire,World,Sample,Birth,Now,1)
         if Sonec.JetstreamPreviousValid = TRUE and Birth-Sonec.JetstreamPreviousMs <= SONEC_JETSTREAM_MAX_GAP_MS
             DeltaX = Sample.x-Sonec.JetstreamPreviousPosition.x
             DeltaY = Sample.y-Sonec.JetstreamPreviousPosition.y
@@ -568,7 +568,7 @@ function SonecJetfireAdd(Sonec ref as TSonec,JetfireList ref as TJetfireList,Pro
                 Fraction = i*1.0/Count
                 ExtraPosition.x = Sonec.JetstreamPreviousPosition.x+DeltaX*Fraction
                 ExtraPosition.y = Sonec.JetstreamPreviousPosition.y+DeltaY*Fraction
-                JetfireInsertScheduled(JetfireList,ProtoJetfire,World,ExtraPosition,Birth,Now,0,1)
+                JetfireInsertScheduled(JetfireList,ProtoJetfire,World,ExtraPosition,Birth,Now,1)
             next i
         endif
         Sonec.JetstreamPreviousPosition = Sample
