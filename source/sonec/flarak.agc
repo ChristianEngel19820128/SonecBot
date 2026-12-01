@@ -471,7 +471,7 @@ function FlarakRocketIntercept(Rocket ref as TFlarakTestRocket,Game ref as TGame
     FlarakRocketInterceptAt(Rocket,Game,Now,Origin,Impact)
 endfunction
 
-function FlarakRocketInterceptAt(Rocket ref as TFlarakTestRocket,Game ref as TGame,Now as integer,Origin ref as TDamageOrigin,Impact as TPosition)
+function FlarakRocketInterceptAt(Rocket ref as TFlarakTestRocket,Game ref as TGame,Now as integer,Origin ref as TDamageOrigin,Impact ref as TPosition)
     if Rocket.Active = FALSE then exitfunction
     Rocket.Active = FALSE
     Rocket.Attached = FALSE
