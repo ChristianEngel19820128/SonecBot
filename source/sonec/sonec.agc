@@ -102,7 +102,7 @@ function SonecDamageBegin(Now as integer)
     SonecDamageSegments.Length = Count-1
 endfunction
 
-function SonecDamageRecord(Sonec ref as TSonec,StartPos as TPosition,EndPos as TPosition,FromT as float,ToT as float)
+function SonecDamageRecord(Sonec ref as TSonec,StartPos ref as TPosition,EndPos ref as TPosition,FromT as float,ToT as float)
     local Segment as TSonecDamageSegment
     if ToT <= FromT or SonecDamageFrameEndMs <= SonecDamageFrameStartMs then exitfunction
     Segment.FrameStartMs = SonecDamageFrameStartMs
@@ -120,7 +120,7 @@ endfunction
 
 // CircleIndex -1 = diagnostic legacy circle; 0/1 = shared body circles.
 // Return the earliest entry fraction on the original shot interval.
-function SonecDamageSweepEntry(Sonec ref as TSonec,ShotStart as TPosition,ShotEnd as TPosition,StartMs as integer,EndMs as integer,CircleIndex as integer,ExtraRadius as float,HalfLength as float,Strict as integer)
+function SonecDamageSweepEntry(Sonec ref as TSonec,ShotStart ref as TPosition,ShotEnd ref as TPosition,StartMs as integer,EndMs as integer,CircleIndex as integer,ExtraRadius as float,HalfLength as float,Strict as integer)
     local i as integer
     local Duration as float
     local SegmentStart as float
@@ -282,7 +282,7 @@ function SonecVisualUpdate(Sonec ref as TSonec,Now as integer)
 	endif
 endfunction
 
-function SonecInit(Sonec ref as TSonec,ProtoSonec ref as TProtoSonec,World ref as TWorld,Screen as TSize,Now as integer)
+function SonecInit(Sonec ref as TSonec,ProtoSonec ref as TProtoSonec,World ref as TWorld,Screen ref as TSize,Now as integer)
 
 	TimeSet(Sonec.AnimationData.AnimTimer,50,1)
 	TimeReset(Sonec.AnimationData.AnimTimer,Now)
@@ -488,7 +488,7 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function SonecJetfireAdd(Sonec ref as TSonec,JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Position as TPosition,Now as integer)
+function SonecJetfireAdd(Sonec ref as TSonec,JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Position ref as TPosition,Now as integer)
 	local DeltaX as float
 	local DeltaY as float
 	local Distance as float
@@ -535,7 +535,7 @@ endfunction
 //----------------------------------------------------------------------
 
 // Common muzzle pose for the continuous plasma and attached visual effects.
-function SonecRefreshWeaponPose(Sonec ref as TSonec,Position ref as TPosition)
+function SonecRefreshWeaponPose(Sonec ref as TSonec,Position ref ref as TPosition)
     local Angle as float
     Position = Sonec.ObjectData.Position
     if Sonec.State.Duck = TRUE
@@ -1003,7 +1003,7 @@ function SonecTrackUpInput(Sonec ref as TSonec,UpHeld as integer,UpPressed as in
 	endif
 endfunction
 
-function SonecInputVerticalState(Sonec ref as TSonec,JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Position as TPosition,Now as integer)
+function SonecInputVerticalState(Sonec ref as TSonec,JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Position ref as TPosition,Now as integer)
 	// A pending jump must be integrated before the jetpack may engage.
 	// Only the original ground-jump press has an additional hold delay.
 	if Sonec.State.Jump = TRUE then exitfunction
@@ -1172,7 +1172,7 @@ endfunction
 
 // Phase A3: A valid landing updates support and depth-plane association.
 // Eligibility and timing remain with the existing collision callers.
-function SonecSetGroundContact(Sonec ref as TSonec,SurfaceType as integer,SurfaceIndex as integer,PlateIndex as integer,Carry as TSpeed)
+function SonecSetGroundContact(Sonec ref as TSonec,SurfaceType as integer,SurfaceIndex as integer,PlateIndex as integer,Carry ref as TSpeed)
 	// Convert world momentum to support-relative momentum at the contact.
 	// The current residual X path is already world space: do not add carry twice.
 	if Sonec.GroundContactActive = FALSE
@@ -1457,7 +1457,7 @@ endfunction
 
 // Clamp the combined proposal, not the own path before support carry.
 // Do not erase an own velocity that already points away from the boundary.
-function SonecClampCombinedPath(Sonec ref as TSonec,Screen as TSize)
+function SonecClampCombinedPath(Sonec ref as TSonec,Screen ref as TSize)
 	local HalfWidth as float
 	HalfWidth = Sonec.ObjectData.Size.Width*0.5
 	if Sonec.CollisionMoveEnd.x < HalfWidth
@@ -1847,7 +1847,7 @@ endfunction Best
 // Exactly one selected contact modifies the path and its affected component.
 // X stays free after a top; Y stays free after a side. The next sweep uses
 // this modified segment and the remaining fraction of obstacle motion.
-function SonecResolveContact(Sonec ref as TSonec,PlateList ref as TPlateList,ChestList ref as TChestList,Best ref as TSonecContactCandidate,Screen as TSize)
+function SonecResolveContact(Sonec ref as TSonec,PlateList ref as TPlateList,ChestList ref as TChestList,Best ref as TSonecContactCandidate,Screen ref as TSize)
 	local i as integer
 	local SurfaceY as float
 	local SurfaceEndY as float
@@ -1951,7 +1951,7 @@ function SonecResolveContact(Sonec ref as TSonec,PlateList ref as TPlateList,Che
 	endif
 endfunction
 
-function SonecCollidePlate(Sonec ref as TSonec,PlateList ref as TPlateList,ChestList ref as TChestList,World ref as TWorld,Screen as TSize)
+function SonecCollidePlate(Sonec ref as TSonec,PlateList ref as TPlateList,ChestList ref as TChestList,World ref as TWorld,Screen ref as TSize)
 	local OriginalStart as TPosition
 	local OriginalEnd as TPosition
 	local Best as TSonecContactCandidate
@@ -2471,7 +2471,7 @@ endfunction Best
 //----------------------------------------------------------------------
 
 // Legacy edge animation and impulse are retained; Phase F owns redesign.
-function SonecFinishChestEdge(Sonec ref as TSonec,ChestList ref as TChestList,Screen as TSize)
+function SonecFinishChestEdge(Sonec ref as TSonec,ChestList ref as TChestList,Screen ref as TSize)
 	local i as integer
 	local HopEvent as integer
 	local Direction as integer
@@ -2536,7 +2536,7 @@ function SonecFinishChestEdge(Sonec ref as TSonec,ChestList ref as TChestList,Sc
 endfunction
 
 // Called at the selected top event, before resolving residual motion.
-function SonecChestLandingEffects(Sonec ref as TSonec,ChestList ref as TChestList,i as integer,Screen as TSize)
+function SonecChestLandingEffects(Sonec ref as TSonec,ChestList ref as TChestList,i as integer,Screen ref as TSize)
 	local ChestX as float
 	local Width as float
 	local Margin as float
@@ -2817,7 +2817,7 @@ function SonecMoveHoverBrake(Sonec ref as TSonec)
 endfunction
 
 // Movement phase extracted without changing its original order or conditions.
-function SonecMoveWorldBounds(Sonec ref as TSonec,World ref as TWorld,Screen as TSize)
+function SonecMoveWorldBounds(Sonec ref as TSonec,World ref as TWorld,Screen ref as TSize)
 	// Initial off-world descent is allowed; the resolved contact path
 	// releases SpawnEntering after the whole body has entered the world.
         if Sonec.SpawnEntering = FALSE and Sonec.ObjectData.Position.y < Sonec.ObjectData.Size.Height*0.5
@@ -2843,7 +2843,7 @@ function SonecMoveWorldBounds(Sonec ref as TSonec,World ref as TWorld,Screen as 
 endfunction
 
 // Movement phase extracted without changing its original order or conditions.
-function SonecMoveCamera(Sonec ref as TSonec,World ref as TWorld,Screen as TSize)
+function SonecMoveCamera(Sonec ref as TSonec,World ref as TWorld,Screen ref as TSize)
 	if World.Position.y > SONEC_CAMERA_EDGE_MARGIN
 		if Sonec.SpriteData.Position.y < Screen.Height * SONEC_CAMERA_UPPER_FRACTION
 			World.Position.y = World.Position.y + (Sonec.SpriteData.Position.y - Screen.Height * SONEC_CAMERA_UPPER_FRACTION)
@@ -2865,7 +2865,7 @@ endfunction
 // The later collision pass may resolve that path and update support state.
 // Phase D: ground MoveSpeed is support-relative, air MoveSpeed is world momentum.
 // AutoSpeed is signed carrier momentum; actual carry uses position snapshots.
-function SonecMove(Sonec ref as TSonec,ChestList ref as TChestList,World ref as TWorld,Screen as TSize,Now as integer)
+function SonecMove(Sonec ref as TSonec,ChestList ref as TChestList,World ref as TWorld,Screen ref as TSize,Now as integer)
 	local OwnProposalX as float
 	local TimerDeltaMs as integer
 	
