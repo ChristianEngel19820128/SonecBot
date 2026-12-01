@@ -111,7 +111,7 @@ function CloudProductionBind(Cloud ref as TCloud,ProtoCloud ref as TProtoCloud,S
     SetSpriteColor(SpriteID,Cloud.SpriteData.Color.Red,Cloud.SpriteData.Color.Green,Cloud.SpriteData.Color.Blue,Cloud.SpriteData.Color.Alpha)
 endfunction
 
-function ProtoCloudLoad(ProtoCloud ref as TProtoCloud,File as TFilePath)
+function ProtoCloudLoad(ProtoCloud ref as TProtoCloud,File ref as TFilePath)
 	
 	local i as integer
 	
