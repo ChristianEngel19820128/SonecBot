@@ -56,4 +56,5 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 - [x] REF2d: developer acceptance 10/10 on 1b0166c; PHP 59 value parameters, 0 parser hints; Jetfire 134/134, Flame and B03/B03e PASS.
 - [x] REF2e: developer acceptance 11/11 on 52d66d6; PHP 21 value parameters, 0 parser hints; all listed regression checks PASS.
 - [x] REF2f: developer acceptance 8/8 on a20e401; PHP 2 by-value / 0 parser hints, Windows/HTML5 startup and resource/sound/restart/regression checks PASS.
-- [ ] PHP structure audit: developer reload/confirm second summary row, recursive type depths and multidimensional array declarations; then REF2g review of Bomber Impact and SonecContactChooseEarlier.Best.
+- [x] PHP structure audit: developer browser test successful; depth 7, 102 nested types, 2 two-dimensional arrays, 0 parser hints.
+- [ ] REF2g: review Bomber Impact and SonecContactChooseEarlier.Best; agree on smallest semantically safe change before implementation.
