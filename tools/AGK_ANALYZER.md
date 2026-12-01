@@ -41,6 +41,6 @@ Official AGK array reference: https://appgamekit.com/documentation/guides/arrays
 
 ## Validation status
 
-PHP 8.4 syntax and 34 assertions across two synthetic projects passed, plus three path-rejection checks. PHP HTTP JSON response and seven browser HTML/JS checks passed; the generated HTML was inspected in Chromium. Full SonecBot and other real AGK projects still need developer validation before community distribution. PHP 7.4 compatibility is intended, not separately executed. No measured RAM or performance improvements are claimed by the analyzer.
+PHP 8.4 syntax and 34 assertions across two synthetic projects passed, plus three path-rejection checks. PHP HTTP JSON response and seven browser HTML/JS checks passed; the generated HTML was inspected in Chromium. SonecBot developer validation passed 10/10 on d9ec480 (2026-12-01), including the full inventory, memory calculator and JSON output. Validation on other real AGK projects remains pending community feedback. PHP 7.4 compatibility is intended, not separately executed. No measured RAM or performance improvements are claimed by the analyzer.
 
-This preview does not authorize a public release or license change.
+The developer plans to share the repository link and an example PDF with the community for feedback. No license change is implied.
