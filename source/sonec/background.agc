@@ -21,7 +21,7 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function BackgroundInit(Background ref as TBackground,Screen as TSize)
+function BackgroundInit(Background ref as TBackground,Screen ref as TSize)
 
 	Background.ObjectData.Position.x = 0
 	Background.ObjectData.Position.y = 0
