@@ -58,4 +58,4 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 - [x] REF2f: developer acceptance 8/8 on a20e401; PHP 2 by-value / 0 parser hints, Windows/HTML5 startup and resource/sound/restart/regression checks PASS.
 - [x] PHP structure audit: developer browser test successful; depth 7, 102 nested types, 2 two-dimensional arrays, 0 parser hints.
 - [x] REF2g: developer acceptance 8/8 on a2c717b; PHP 1469 REF / 1 intentional by-value / 0 parser hints; all contact checks PASS.
-- [ ] REF3: matched HTML5 benchmarks before REF (88d1311) vs after REF (a2c717b); compare workload and phase timings, then REF4.
+- [ ] REF3: Jetfire before/after 6/6 complete and matched; new Flame F7 3/3 complete; only reference Flame multi-emitter (V6/V7/V8) on test/ref3-before pending. Then final comparison and REF4.
