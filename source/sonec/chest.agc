@@ -17,7 +17,7 @@ function ChestRestoreColor(Chest ref as TChest)
 	endif
 endfunction
 
-function ProtoChestLoad(ProtoChest ref as TProtoChest,File as TFilePath)
+function ProtoChestLoad(ProtoChest ref as TProtoChest,File ref as TFilePath)
 	
 	if FilePathSetAndCheck(File) = TRUE
 		
