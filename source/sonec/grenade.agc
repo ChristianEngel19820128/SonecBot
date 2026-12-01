@@ -9,7 +9,7 @@
 // 
 //----------------------------------------------------------------------
 
-function ProtoGrenadeLoad(ProtoGrenade ref as TProtoGrenade,File as TFilePath)
+function ProtoGrenadeLoad(ProtoGrenade ref as TProtoGrenade,File ref as TFilePath)
 	
 	local i as integer
 	
