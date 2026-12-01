@@ -57,7 +57,8 @@ function JetfireStageSpriteBuild(ProtoJetfire ref as TProtoJetfire)
                 exitfunction FALSE
             endif
             ProtoJetfire.StageSprites.Insert(SpriteID)
-            SetSpriteVisible(SpriteID,0)
+            // Manual DrawSprite still needs a visible sprite (same as Flame).
+            SetSpriteVisible(SpriteID,1)
             SetSpriteScaleByOffset(SpriteID,Scale,Scale)
             SetSpriteOffset(SpriteID,GetSpriteWidth(SpriteID)*0.5,GetSpriteHeight(SpriteID)*0.5)
             SetSpriteColor(SpriteID,255,255,255,JetfireAlphaTable[Stage])

@@ -62,4 +62,4 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 - [x] REF4: independent 53-file signature scan matches developer PHP: 892 functions, 137 types, 1469 REF, 1 intentional value, 0 parser hints.
 - [x] Community PHP analyzer PHP1–PHP8: SonecBot developer acceptance 10/10 on d9ec480. Further real-project validation pending community feedback; pause analyzer work.
 - [x] Jetfire J2a: developer acceptance 9/9 on 566f499, 175/175 self tests and B03/B03e PASS.
-- [ ] Jetfire J4: alpha LUT and 33 shared sprites implemented; J3 accepted 9/9, 240/240 on d27778a. J4 compile, 331/331 short checks, visual/pause/restart and B03/B03e pending. Then J5/J6, J7 density (especially bomber) and Sonec stream start offset.
+- [ ] Jetfire J4 visibility fix: developer reported 4/10, 331/331 and no visible streams on f6632ce; pool sprites now explicitly visible, production and benchmark visibility checks added (400 expected). Recompile, short checks, verify all four streams and restart. J5 blocked until visual acceptance; J7 density and Sonec offset remain deferred.

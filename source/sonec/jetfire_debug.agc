@@ -107,7 +107,7 @@ function JetBenchToggle(Game ref as TGame)
         JetBenchError = "Benchmark sprite creation failed"
         exitfunction
     endif
-    SetSpriteVisible(JetBenchProto.AnimJetfire.Sprite.ID,0)
+    SetSpriteVisible(JetBenchProto.AnimJetfire.Sprite.ID,1)
     if JetfireStageSpriteBuild(JetBenchProto) = FALSE
         JetBenchError = "Jetfire stage sprite build failed"
         exitfunction
@@ -421,11 +421,16 @@ function JetBenchSelfTests(Game ref as TGame)
     JetfireLifeCycle(List,1500)
     JetBenchCheck(JetfireCountAll(List) = 0)
     JetBenchClockTests(Game)
-    JetBenchSpriteTests()
+    JetBenchSpriteTests(Game)
 endfunction
 
 // Check actual pool ownership, scale mapping, exact alpha, and rebuild.
-function JetBenchSpriteTests()
+function JetBenchSpriteVisible(SpriteID as integer)
+    if SpriteID <= 0 then exitfunction FALSE
+    if GetSpriteExists(SpriteID) = 0 then exitfunction FALSE
+endfunction GetSpriteVisible(SpriteID)
+
+function JetBenchSpriteTests(Game ref as TGame)
     local Profile as integer
     local Stage as integer
     local i as integer
@@ -442,11 +447,16 @@ function JetBenchSpriteTests()
         ExpectedAlpha = Floor(ExpectedAlpha*0.75)
     next Stage
     JetBenchCheck(JetBenchProto.StageSprites.Length = 32)
+    JetBenchCheck(Game.ProtoJetfire.StageSprites.Length = 32)
+    JetBenchCheck(JetBenchSpriteVisible(JetBenchProto.AnimJetfire.Sprite.ID) = TRUE)
+    JetBenchCheck(JetBenchSpriteVisible(Game.ProtoJetfire.AnimJetfire.Sprite.ID) = TRUE)
     for Profile = 0 to 2
         Scale = JetfireProfileScale(Profile)
         JetBenchCheck(JetfireProfileIndex(Scale) = Profile)
         for Stage = 0 to 10
             SpriteID = JetfireStageSpriteID(JetBenchProto,Scale,Stage)
+            JetBenchCheck(JetBenchSpriteVisible(SpriteID) = TRUE)
+            JetBenchCheck(JetBenchSpriteVisible(JetfireStageSpriteID(Game.ProtoJetfire,Scale,Stage)) = TRUE)
             JetBenchCheck(SpriteID > 0 and SpriteID = JetBenchProto.StageSprites[Profile*11+Stage])
             if SpriteID > 0
                 JetBenchCheck(GetSpriteExists(SpriteID) = 1)
