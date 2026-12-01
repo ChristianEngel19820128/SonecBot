@@ -39,7 +39,7 @@
 // 
 //----------------------------------------------------------------------
 
-function ProtoWalkerLoad(ProtoWalker ref as TProtoWalker,File as TFilePath)
+function ProtoWalkerLoad(ProtoWalker ref as TProtoWalker,File ref as TFilePath)
 	
 	if FilePathSetAndCheck(File) = TRUE
 		
