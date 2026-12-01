@@ -50,7 +50,7 @@ Der Draft-Test vom 18.11. belegt keine Auslieferung späterer Alpha-Änderungen.
 
 - **Grundversion abgeschlossen:** Entwickler bestätigt beide Stellungen vollständig funktionsfähig, einschließlich abschießbarer Raketen (früheres TODO, vor Bereinigung 759298e).
 - Stationäre Luftabwehr mit sichtbarer Aktivierung, Ausrichtung und Doppelraketen; Flak als Variante mit Viererschuss-Salve und explosiven Geschossen.
-- Gelegentlich fehlende Direkttreffer des Granatwerfers bleiben separater Fehlerverdacht; keine erneute pauschale Öffnung der Gegnerabnahme.
+- Offene konkrete Fehler ausschließlich in KNOWNBUGS.md führen.
 - Massenraketenwerfer und missionsabhängige Luftunterstützung bleiben spätere Erweiterungen.
 
 ### Bomber
@@ -83,7 +83,7 @@ Legacy-Grafiken (`rakstellung.png`, `spacejet.png`, `falle.bmp`) sind Vorlagen, 
 
 - Verbindliche Anforderungen und technische Abnahmen A–G2d: [SONEC_MOVEMENT_SPEC.md](docs/SONEC_MOVEMENT_SPEC.md). Gemeinsamer Kontaktresolver, Trägerbewegung, lokale Tiefenfreigabe, Fuß-/Kistenkanten, Mini-Hop, Sprung-/Jetpack-Steuerung und Rückstoß implementiert und im vereinbarten Umfang funktional abgenommen.
 - G1 `093c173` technisch bestanden; Nacharbeit G2a `a41162c` 8/8, G2b `6c53fac` 11/11, G2c `d87a2f6` 13/13 und G2d-1 `3e6e07c` 8/8 bestanden. G2d-2 Entwickler-Balancing `ffe2e39` und Jetstream `4cba3e3` 7/7 bestanden; Abstand in `43f4a35` feinjustiert. Entwickler betrachtet Ziele als erreicht, Assistent stimmt zu. Keine weitere aktive Bewegungsaufgabe; Langzeitbeobachtung, weitere lokale Parameterfeinjustierung und übergreifende HTML5-/Meilensteintests bleiben möglich. Keine gesonderte Langzeitmessung oder vollständige Einzelmatrix behauptet.
-- Energieüberschuss/Overload und Gegnergefährlichkeit im nachgelagerten Balancing; Flammenwerfer/Siloschutz in [KNOWNBUGS.md](KNOWNBUGS.md). Gemeinsame Jetstream-Erzeugung als unverbindliche Backlog-Idee.
+- Energieüberschuss/Overload und Gegnergefährlichkeit im nachgelagerten Balancing.
 
 ## 4. Arbeitsblock B – Erfahrung, Ressourcen und Gefahr
 
@@ -153,6 +153,10 @@ Avatar/Sprachausgabe und umfangreiche Grafikpolitur sind keine Voraussetzung. Wa
 
 ## 7. Themenchats, offene Details und Abschluss
 
+HTML5-UX: zweiter Hinweis nach positiv geprüfter Gamepad-Aktivierung (30.11.2026); bestehende erste Meldung erhalten, Windows unverändert. Wortlaut/Dauer bei Umsetzung abstimmen.
+
+Ausnahme vom Größenrichtwert: vorhandene fachliche Releaseentscheidungen bleiben bei O2 erhalten; historische Einzelabnahmen bei späterer gezielter Pflege weiter kürzen.
+
 | Arbeitsblock | Zweck und Abgrenzung |
 | --- | --- |
 | A – Objekte | Minen, Drohne, Flarak, Bomber und Jumppod einzeln spezifizieren, implementieren und prüfen. |
@@ -170,6 +174,6 @@ Gefahrenzulassung, Erholungsrhythmus, tatsächlicher Ressourcengewinn und Muniti
 Bekannte Qualitätsfragen erhalten eine ausdrückliche Entscheidung bzw. dokumentierte Grenze; der integrierte Alpha-Build wird auf der Zielplattform geprüft.
 Diese Kriterien sind Prüfaufträge für die Umsetzung, keine bereits bestandene Alpha-Abnahme. itch.io bleibt Draft/Secret URL bis zu einer gesonderten Entscheidung.
 
-**Nächster Schritt:** Arbeitsblock B einschließlich früh priorisierter Walker-Körperteil-Trefferzonen fachlich abstimmen. Bug-Chat im vereinbarten Umfang endgültig abgeschlossen: B1–B3.4, Waffen-Tiefenfreigabe (18/18, 8d3c8a1), Landefreigabe tieferer Plattformen (6/6, 5bfba31) und präventive Recycling-Korrektur (6/6, 985bde4) lokal abgenommen. 155/155 lokale Testpunkte in 13 Implementierungspaketen. [KNOWNBUGS.md](KNOWNBUGS.md) ohne offene registrierte Befunde im vereinbarten Umfang; keine vollständige Fehlerfreiheits- oder Releaseabnahme. Keine weiteren Rauchänderungen. Neue Bewegungs- und Polishing-Ideen in BACKLOG.md, Menü-Paintball freiwillige Abwechslung ohne Releaseblocker.
+**Nächster Schritt:** laufende Performanceoptimierung vor B04 abschließen bzw. verbleibende Grenzen gemeinsam entscheiden. B01–B03 funktional abgenommen; Performancefreigabe offen. Details: [PERFORMANCE](docs/PERFORMANCE.md). B04 Walker folgt; keine Änderung des Releaseumfangs.
 
 Spätere Varianten und Ideen stehen in [BACKLOG.md](BACKLOG.md). Frühere Langfassungen liegen im [Archiv](docs/archive/README.md); sie werden nur für konkrete historische Fragen gelesen.

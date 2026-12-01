@@ -44,3 +44,18 @@ Official AGK array reference: https://appgamekit.com/documentation/guides/arrays
 PHP 8.4 syntax and 34 assertions across two synthetic projects passed, plus three path-rejection checks. PHP HTTP JSON response and seven browser HTML/JS checks passed; the generated HTML was inspected in Chromium. SonecBot developer validation passed 10/10 on d9ec480 (2026-12-01), including the full inventory, memory calculator and JSON output. Validation on other real AGK projects remains pending community feedback. PHP 7.4 compatibility is intended, not separately executed. No measured RAM or performance improvements are claimed by the analyzer.
 
 The developer plans to share the repository link and an example PDF with the community for feedback. No license change is implied.
+
+## Open community feedback (separate tool workstream)
+
+Collected 2026-12-02. Proposed backlog only; analyzer implementation remains paused pending more feedback. First external report represents a small procedural project, unlike SonecBot.
+
+- [ ] PHP9 (high): Verify AGK comment syntax, including backtick and REMSTART/REMEND; avoid commented-code findings, preserve line numbers, add regression fixtures.
+- [ ] PHP10 (high): Explain each metric, its relevance, whether action is warranted, practical next steps and limitations, with AGK examples. Users reported uncertainty about incomplete globals and how to use results.
+- [ ] PHP11 (high): Project-specific summary; distinguish information, optional optimization and potential correctness issues. Support procedural and modular projects; no arbitrary quality scores or unmeasured speed claims.
+- [ ] PHP12 (high): Rename incomplete globals to incomplete memory estimates; show variable, file, line, known bytes and reason (e.g. strings, unresolved bounds/types, arithmetic limits). Separate unrecognized declarations; nominal payload is not actual RAM.
+- [ ] PHP13 (medium): Investigate implicit variables and declaration coverage; distinguish inferred symbols from recognized declarations; avoid double counting or unsupported RAM claims.
+- [ ] PHP14 (medium): Differentiate main game loop from inner loops, startup vs repeated work where identifiable; review duplicate timer/math queries and invariants without assuming measured bottlenecks.
+- [ ] PHP15 (medium): Review forward array removal, index adjustments and inclusive Length vs Length-1; flag candidates, not proven bugs, unless context warrants. No auto-edits.
+- [ ] PHP16 (low): Optional print-friendly summary/detail layout, contrast, widths and page breaks. Existing compact browser print is usable; external print settings also matter.
+
+Future validation: retain PHP1–PHP8 accepted behavior; test new rules with synthetic fixtures, SonecBot and an independent procedural project if source/permission available. Keep local read-only analysis and explicit heuristic limitations. Further feedback may change scope/priorities. No implementation authorized by this backlog.
