@@ -54,4 +54,5 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 - [x] REF2b: developer acceptance 8/8 on 084bdcd; PHP 119 by-value / 0 parser hints; B03/B03e and Flame damage/order regressions PASS.
 - [x] REF2c: developer acceptance 9/9 on 7d865c6; PHP 86 value parameters, 0 parser hints; all collision and Flame regressions PASS.
 - [x] REF2d: developer acceptance 10/10 on 1b0166c; PHP 59 value parameters, 0 parser hints; Jetfire 134/134, Flame and B03/B03e PASS.
-- [ ] REF2e: 38 read-only position/size/speed inputs converted across 12 files, intentional Bomber Impact value retained. Final exact signature-only comparison passed. Expected 21 remaining candidates; developer compile/PHP/regression pending. REF2f file paths next.
+- [x] REF2e: developer acceptance 11/11 on 52d66d6; PHP 21 value parameters, 0 parser hints; all listed regression checks PASS.
+- [ ] REF2f: 19 TFilePath inputs converted across 18 files; 77 call occurrences scanned; exact signature-only comparison passed. Expected 2 intentional value parameters; developer compile/PHP/startup checks pending. REF2g exception review next.
