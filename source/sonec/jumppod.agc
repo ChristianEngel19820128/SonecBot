@@ -280,7 +280,7 @@ function JumppodHandleUpperContact(SurfaceIndex as integer)
     JumppodList[i].ActiveUntil = JumppodNowMs+JUMPPOD_FRAME2_MS
 endfunction TRUE
 
-function JumppodDrawPlate(PlateIndex as integer,World ref as TWorld,PlayerPosition as TPosition)
+function JumppodDrawPlate(PlateIndex as integer,World ref as TWorld,PlayerPosition ref as TPosition)
     local i as integer
     local SpriteID as integer
     local LampPosition as TPosition
@@ -411,7 +411,7 @@ function JumppodBulletEntry(Bullet ref as TBullet,Pod ref as TJumppod)
     if Other >= 0 and (Entry < 0 or Other < Entry) then Entry = Other
 endfunction Entry
 
-function JumppodNearestPoint(Rect ref as TChest,Center as TPosition)
+function JumppodNearestPoint(Rect ref as TChest,Center ref as TPosition)
     local P as TPosition
     P = Center
     if P.x < Rect.CollisionData.Position1.x then P.x = Rect.CollisionData.Position1.x
@@ -420,7 +420,7 @@ function JumppodNearestPoint(Rect ref as TChest,Center as TPosition)
     if P.y > Rect.CollisionData.Position2.y then P.y = Rect.CollisionData.Position2.y
 endfunction P
 
-function JumppodCircleHits(Pod ref as TJumppod,Center as TPosition,Radius as float)
+function JumppodCircleHits(Pod ref as TJumppod,Center ref as TPosition,Radius as float)
     local P as TPosition
     P = JumppodNearestPoint(Pod.Lower,Center)
     if CalcRadius(Center,P) <= Radius then exitfunction TRUE
@@ -428,7 +428,7 @@ function JumppodCircleHits(Pod ref as TJumppod,Center as TPosition,Radius as flo
     if CalcRadius(Center,P) <= Radius then exitfunction TRUE
 endfunction FALSE
 
-function JumppodBoxHits(Pod ref as TJumppod,MinPos as TPosition,MaxPos as TPosition)
+function JumppodBoxHits(Pod ref as TJumppod,MinPos ref as TPosition,MaxPos ref as TPosition)
     if BoxInBox(MinPos,MaxPos,Pod.Lower.CollisionData.Position1,Pod.Lower.CollisionData.Position2) then exitfunction TRUE
     if BoxInBox(MinPos,MaxPos,Pod.Upper.CollisionData.Position1,Pod.Upper.CollisionData.Position2) then exitfunction TRUE
 endfunction FALSE
