@@ -3,7 +3,7 @@
 // 
 //----------------------------------------------------------------------
 
-function WorldInit(World ref as TWorld,ProtoBackground ref as TProtoBackground,Screen as TSize)
+function WorldInit(World ref as TWorld,ProtoBackground ref as TProtoBackground,Screen ref as TSize)
 	
 	World.Size.Width = Screen.Width
 	World.Size.Height = GetSpriteHeight(ProtoBackground.AnimSky.Sprite.ID)
