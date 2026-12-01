@@ -61,4 +61,5 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 - [x] REF3: all four HTML5 series complete; Jetfire matched workload and Flame comparable fixture, additional Flame reference run shows near-identical performance to develop; no causal speedup established.
 - [x] REF4: independent 53-file signature scan matches developer PHP: 892 functions, 137 types, 1469 REF, 1 intentional value, 0 parser hints.
 - [x] Community PHP analyzer PHP1–PHP8: SonecBot developer acceptance 10/10 on d9ec480. Further real-project validation pending community feedback; pause analyzer work.
-- [ ] Jetfire J2a: fixed 183ms visual lifetime implemented; developer compile, 175/175 short checks, gameplay visuals, pause/restart and B03/B03e pending. J2b cadence/fuel after acceptance.
+- [x] Jetfire J2a: developer acceptance 9/9 on 566f499, 175/175 self tests and B03/B03e PASS.
+- [ ] Jetfire J2b: agree fixed cadence/fuel calibration against 60Hz reference before implementation, then J3 compact dense.
