@@ -3,7 +3,7 @@
 // 
 //----------------------------------------------------------------------
 
-function ProtoFlameLoad(ProtoFlame ref as TProtoFlame,File as TFilePath)
+function ProtoFlameLoad(ProtoFlame ref as TProtoFlame,File ref as TFilePath)
 	
 	local i as integer
 	
