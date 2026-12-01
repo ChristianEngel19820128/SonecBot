@@ -2,7 +2,6 @@
 // Horizontal patrol inside screen/world X bounds, fixed world-space flight height.
 // Three user-provided 46x30 colored images: left, center (turn), right.
 
-#constant DRONE_JET_INTERVAL_MS 30
 #constant DRONE_JET_PARTICLE_SCALE 0.6
 #constant DRONE_FLIGHT_TILT_DEGREES 10
 #constant DRONE_HEALTH_MAX 100
@@ -36,7 +35,6 @@
 #constant DRONE_BOB_DEGREES_PER_MS 0.12
 
 // Temporary standalone spawn scheduler; Chat B will replace its call site.
-global DroneNextJetMs as integer
 global DroneHitFlashUntilMs as integer
 global DroneDeathEffectPending as integer
 global DroneDeathPosition as TPosition
@@ -144,7 +142,7 @@ function DroneInit(Drone ref as TDrone,Screen ref as TSize,World ref as TWorld,N
     Drone.Health.StateMax = DRONE_HEALTH_MAX
     Drone.Health.State = DRONE_HEALTH_MAX
     DroneHitFlashUntilMs = 0
-    DroneNextJetMs = Now
+    JetfireEmitterReset(Drone.JetEmitter)
     DroneNextAutoSpawnMs = Now+random(DRONE_AUTO_SPAWN_MIN_MS,DRONE_AUTO_SPAWN_MAX_MS)
     Drone.Direction = MOVELEFT
     Drone.IsTurning = FALSE
@@ -251,6 +249,7 @@ function DroneSpawn(Drone ref as TDrone,Screen ref as TSize,World ref as TWorld,
                 Drone.Position.y = SpawnY
                 DroneBaseY = SpawnY
                 Drone.Direction = ChosenSide
+                JetfireEmitterReset(Drone.JetEmitter)
                 Drone.Enabled = TRUE
                 Drone.FlameTargetId = FlameNewTargetId()
                 Success = TRUE
@@ -505,29 +504,44 @@ function DroneVisualTilt(Drone ref as TDrone)
     endif
 endfunction Angle
 
-// D6: three exhaust streams use Sonec's existing jetfire sprites and lifecycle.
-// Separate emission clock avoids competing with Sonec's shared JetfireAdd timer.
+// Three exhaust streams share the visual particle list, but own their clock.
 function DroneJetfireDo(Drone ref as TDrone,JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Now as integer)
     local Outlet as integer
     local Tilt as float
+    local SampleTilt as float
+    local TiltCos as float
+    local TiltSin as float
     local OffsetX as float
     local OffsetY as float
     local Position as TPosition
-    if Drone.Enabled = TRUE and Now >= DroneNextJetMs and ProtoJetfire.AnimJetfire.Sprite.ID > 0
+    local Sample as TPosition
+    local Count as integer
+    local EventIndex as integer
+    local Birth as integer
+    local Fraction as float
+    if Drone.Enabled = FALSE or ProtoJetfire.AnimJetfire.Sprite.ID <= 0
+        JetfireEmitterReset(Drone.JetEmitter)
+        exitfunction
+    endif
+    Tilt = DroneVisualTilt(Drone)
+    Count = JetfireEmitterStep(Drone.JetEmitter,Drone.Position,Now,JETFIRE_ENEMY_RATE)
+    for EventIndex = 1 to Count
+        Birth = JetfireClockBirth(Drone.JetEmitter.Clock,Now,JETFIRE_ENEMY_RATE,EventIndex,Count)
+        Fraction = JetfireEmitterFraction(Drone.JetEmitter,Birth,Now)
+        JetfireEmitterPosition(Drone.JetEmitter,Drone.Position,Fraction,Sample)
+        SampleTilt = JetfireEmitterAngle(Drone.JetEmitter,Tilt,Fraction)
+        TiltCos = cos(SampleTilt)
+        TiltSin = sin(SampleTilt)
         for Outlet = 0 to 2
-            // Match the three visible exhaust outlets of the 46x30 drone sprite.
-            // The center outlet extends slightly farther downward.
             OffsetX = (Outlet-1)*8
             OffsetY = 8
             if Outlet = 1 then OffsetY = 10
-            Tilt = DroneVisualTilt(Drone)
-            // Rotate exhaust outlets around the same center as the drone art.
-            Position.x = Drone.Position.x+OffsetX*cos(Tilt)-OffsetY*sin(Tilt)
-            Position.y = Drone.Position.y+OffsetX*sin(Tilt)+OffsetY*cos(Tilt)
-            JetfireInsertParticleProfile(JetfireList,ProtoJetfire,World,Position,Now,0,DRONE_JET_PARTICLE_SCALE)
+            Position.x = Sample.x+OffsetX*TiltCos-OffsetY*TiltSin
+            Position.y = Sample.y+OffsetX*TiltSin+OffsetY*TiltCos
+            JetfireInsertScheduled(JetfireList,ProtoJetfire,World,Position,Birth,Now,0,DRONE_JET_PARTICLE_SCALE)
         next Outlet
-        DroneNextJetMs = Now+DRONE_JET_INTERVAL_MS
-    endif
+    next EventIndex
+    JetfireEmitterSave(Drone.JetEmitter,Drone.Position,Tilt,Now)
 endfunction
 
 function DroneDraw(Drone ref as TDrone,ProtoDrone ref as TProtoDrone,World ref as TWorld)

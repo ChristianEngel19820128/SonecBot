@@ -28,7 +28,6 @@ global JetBenchPause as integer
 global JetBenchCase as integer
 global JetBenchFrame as integer
 global JetBenchLastReal as integer
-global JetBenchDroneNext as integer
 global JetBenchError as string
 global JetBenchChecks as integer
 global JetBenchFailures as integer
@@ -61,16 +60,12 @@ function JetBenchPrepare(Game ref as TGame)
     JetBenchDrone = EmptyDrone
     JetBenchDrone.Enabled = TRUE
     JetBenchDrone.Direction = MOVERIGHT
-    JetBenchDroneNext = 1000
     JetBenchBomber = EmptyBomber
     JetBenchBomber.Enabled = TRUE
-    JetBenchBomber.NextJetMs = 1000
     JetBenchBomber.Position.x = Game.Screen.Width*0.68
-    JetBenchBomber.LastJetX = JetBenchBomber.Position.x+GetSpriteWidth(Game.ProtoBomber.Body.Sprite.ID)*0.5-BOMBER_JET_UPPER_X_FROM_RIGHT
     for i = 0 to 7
         JetBenchRocket[i] = EmptyRocket
         JetBenchRocket[i].Active = TRUE
-        JetBenchRocket[i].NextJetMs = 1000
     next i
     JetBenchFrame = 0
     JetBenchLastReal = GetMilliseconds()
@@ -112,7 +107,7 @@ function JetBenchToggle(Game ref as TGame)
         exitfunction
     endif
     SetSpriteVisible(JetBenchProto.AnimJetfire.Sprite.ID,0)
-    JetBenchSelfTests()
+    JetBenchSelfTests(Game)
     if JetBenchFailures > 0
         JetBenchError = "Jetfire self-test failed; series stopped"
         exitfunction
@@ -141,7 +136,7 @@ function JetBenchStep(Game ref as TGame,Row ref as TJetBenchRow)
     local RE as integer
     local Errors as integer
     local Rockets as integer
-    local SavedDroneNext as integer
+    local Due as integer
     local SavedScan as integer
     local SavedCharge as integer
     local i as integer
@@ -171,48 +166,33 @@ function JetBenchStep(Game ref as TGame,Row ref as TJetBenchRow)
         Fuel = Old-JetBenchSonec.Energy.State
         After = JetfireCountAll(JetBenchList)
         SB = After-Before
-        if Fuel > 0
-            Events = Events+1
-            if Fuel <> COSTJETFIRE or SB < 1 or SB > SONEC_JETSTREAM_MAX_PER_EMISSION then Errors = Errors+1
-        else
-            if SB <> 0 then Errors = Errors+1
-        endif
+        Due = JetBenchSonec.JetVisualEmitter.Clock.LastCount
+        Events = Events+Due
+        if Fuel <> Due*COSTJETFIRE or SB < Due or SB > Due*SONEC_JETSTREAM_MAX_PER_EMISSION then Errors = Errors+1
         Before = After
-        SavedDroneNext = DroneNextJetMs
         SavedScan = DroneScanActive
         SavedCharge = DroneChargeActive
-        DroneNextJetMs = JetBenchDroneNext
         DroneScanActive = FALSE
         DroneChargeActive = FALSE
         JetBenchDrone.Position.x = Game.Screen.Width*0.38+Travel
         JetBenchDrone.Position.y = 118
-        Old = DroneNextJetMs
         DroneJetfireDo(JetBenchDrone,JetBenchList,JetBenchProto,JetBenchWorld,NowMs)
-        JetBenchDroneNext = DroneNextJetMs
-        DroneNextJetMs = SavedDroneNext
         DroneScanActive = SavedScan
         DroneChargeActive = SavedCharge
         After = JetfireCountAll(JetBenchList)
         DB = After-Before
-        if JetBenchDroneNext <> Old
-            Events = Events+1
-            if DB <> 3 then Errors = Errors+1
-        else
-            if DB <> 0 then Errors = Errors+1
-        endif
+        Due = JetBenchDrone.JetEmitter.Clock.LastCount
+        Events = Events+Due
+        if DB <> Due*3 then Errors = Errors+1
         Before = After
         JetBenchBomber.Position.x = Game.Screen.Width*0.68-Travel
         JetBenchBomber.Position.y = 145
-        Old = JetBenchBomber.NextJetMs
         BomberJetfireDo(JetBenchBomber,Game.ProtoBomber,JetBenchList,JetBenchProto,JetBenchWorld,NowMs)
         After = JetfireCountAll(JetBenchList)
         BB = After-Before
-        if JetBenchBomber.NextJetMs <> Old
-            Events = Events+1
-            if BB < 4 or BB > 32 or Mod(BB,2) <> 0 then Errors = Errors+1
-        else
-            if BB <> 0 then Errors = Errors+1
-        endif
+        Due = JetBenchBomber.JetEmitter.Clock.LastCount
+        Events = Events+Due
+        if BB < Due*4 or BB > Due*32 or Mod(BB,2) <> 0 then Errors = Errors+1
     endif
     EmitMs = GetMilliseconds()-StartMs
     StartMs = GetMilliseconds()
@@ -227,9 +207,8 @@ function JetBenchStep(Game ref as TGame,Row ref as TJetBenchRow)
         JetBenchRocket[i].PosX = Game.Screen.Width*(i+1)/(Rockets+1.0)
         JetBenchRocket[i].PosY = 175+Travel*0.15
         JetBenchRocket[i].Angle = 30+i*15
-        Old = JetBenchRocket[i].NextJetMs
         FlarakRocketResolve(JetBenchRocket[i],Game,JetBenchList,JetBenchProto,JetBenchWorld,NowMs)
-        if JetBenchRocket[i].NextJetMs <> Old then RE = RE+1
+        RE = RE+JetBenchRocket[i].JetEmitter.Clock.LastCount
     next i
     After = JetfireCountAll(JetBenchList)
     RB = After-Before
@@ -260,6 +239,17 @@ function JetBenchStep(Game ref as TGame,Row ref as TJetBenchRow)
         Row.FrameMs = Row.FrameMs+FrameDelta
         if FrameDelta > Row.FrameMax then Row.FrameMax = FrameDelta
     endif
+    // Measured interval is exactly 60 virtual seconds. Verify total workload.
+    if JetBenchFrame = 65*Row.Rate-1
+        if Row.RocketBirths <> Rockets*60*JETFIRE_ENEMY_RATE*4 then Row.Errors = Row.Errors+1
+        if JetBenchCase >= 3
+            if Row.Fuel <> 60*JETFIRE_SONEC_RATE*COSTJETFIRE then Row.Errors = Row.Errors+1
+            if Row.DroneBirths <> 60*JETFIRE_ENEMY_RATE*3 then Row.Errors = Row.Errors+1
+            if Row.Events <> 60*(JETFIRE_SONEC_RATE+3*JETFIRE_ENEMY_RATE) then Row.Errors = Row.Errors+1
+        else
+            if Row.Events <> Rockets*60*JETFIRE_ENEMY_RATE then Row.Errors = Row.Errors+1
+        endif
+    endif
     JetBenchFrame = JetBenchFrame+1
 endfunction
 
@@ -281,20 +271,20 @@ function JetBenchDraw(Game ref as TGame)
     endif
     if JetBenchState = 1
         JetBenchStep(Game,JetBenchRows[JetBenchCase])
-        S = "Jetfire J2a | case "+Str(JetBenchCase+1)+"/6 | virtual "+Str(JetBenchFrame*1.0/JetBenchRows[JetBenchCase].Rate,1)+"/65s | INSERT: stop"
+        S = "Jetfire J2b | case "+Str(JetBenchCase+1)+"/6 | virtual "+Str(JetBenchFrame*1.0/JetBenchRows[JetBenchCase].Rate,1)+"/65s | INSERT: stop"
         DiagnosticTimerSeriesCell(120,S,12,10,16,1,0)
         DiagnosticTimerSeriesCell(121,"Fixed input frames | 5s warmup + 60s sample | display rate unchanged",12,34,12,0,0)
         S = "Events "+Str(JetBenchRows[JetBenchCase].Events)+" | errors "+Str(JetBenchRows[JetBenchCase].Errors)
         DiagnosticTimerSeriesCell(122,S,12,52,12,0,0)
     else
-        DiagnosticTimerSeriesCell(120,"JETFIRE J2a | checks "+Str(JetBenchChecks-JetBenchFailures)+"/"+Str(JetBenchChecks)+" | INSERT / BACK: debug menu",12,8,16,1,0)
+        DiagnosticTimerSeriesCell(120,"JETFIRE J2b | checks "+Str(JetBenchChecks-JetBenchFailures)+"/"+Str(JetBenchChecks)+" | INSERT / BACK: debug menu",12,8,16,1,0)
         if JetBenchError <> ""
             DiagnosticTimerSeriesCell(121,JetBenchError,12,32,14,2,0)
             exitfunction
         endif
         if JetBenchState = 3
-            DiagnosticTimerSeriesCell(121,"Self tests only | fixed 183ms visual lifetime | no timed series",12,32,14,0,0)
-            DiagnosticTimerSeriesCell(122,"Constructor, reuse, exact stages, alpha, skipped frames and expiry",12,56,12,0,0)
+            DiagnosticTimerSeriesCell(121,"Self tests only | fixed lifetime, emission and fuel | no timed series",12,32,14,0,0)
+            DiagnosticTimerSeriesCell(122,"60/30 events/s | 20-144Hz | duplicate, empty, stall, pose and restart",12,56,12,0,0)
             exitfunction
         endif
         DiagnosticTimerSeriesCell(121,"Virtual Hz | events / births S/D/B/R | gross fuel | active mean/max/slots | errors",12,30,11,0,0)
@@ -319,7 +309,7 @@ function JetBenchCheck(Condition as integer)
     if Condition = FALSE then JetBenchFailures = JetBenchFailures+1
 endfunction
 
-function JetBenchSelfTests()
+function JetBenchSelfTests(Game ref as TGame)
     local List as TJetfireList
     local RefParticle as TJetfire
     local Pos as TPosition
@@ -406,4 +396,213 @@ function JetBenchSelfTests()
     JetBenchCheck(List.Jetfire[0].EffectData.LifeCycle = 10 and List.Jetfire[0].SpriteData.Color.Alpha = 13)
     JetfireLifeCycle(List,1500)
     JetBenchCheck(List.Jetfire[0].Enabled = FALSE)
+    JetBenchClockTests(Game)
+endfunction
+
+// Fast actual AGK emission checks: all four profiles, inclusive 1s endpoints,
+// and duplicate input calls. No timed render series or live gameplay mutation.
+function JetBenchClockTests(Game ref as TGame)
+    local List as TJetfireList
+    local World as TWorld
+    local Player as TSonec
+    local Drone as TDrone
+    local Bomber as TBomber
+    local Rocket as TFlarakTestRocket
+    local Emitter as TJetfireEmitter
+    local MissingProto as TProtoJetfire
+    local Pos as TPosition
+    local Sample as TPosition
+    local Rate as integer
+    local CaseIndex as integer
+    local i as integer
+    local NowMs as integer
+    local Before as integer
+    local After as integer
+    local FuelBefore as integer
+    local DuplicateErrors as integer
+    local SonecEvents as integer
+    local DroneEvents as integer
+    local BomberEvents as integer
+    local RocketEvents as integer
+    local SonecBirths as integer
+    local DroneBirths as integer
+    local BomberBirths as integer
+    local RocketBirths as integer
+    local SavedScan as integer
+    local SavedCharge as integer
+    local Due as integer
+    local Birth as integer
+    local Fraction as float
+    local Total as integer
+    SavedScan = DroneScanActive
+    SavedCharge = DroneChargeActive
+    DroneScanActive = FALSE
+    DroneChargeActive = FALSE
+    Drone.Enabled = TRUE
+    Drone.Direction = MOVERIGHT
+    Bomber.Enabled = TRUE
+    Rocket.Active = TRUE
+    Rocket.Angle = 30
+    for CaseIndex = 0 to 5
+        Rate = 20
+        if CaseIndex = 1 then Rate = 30
+        if CaseIndex = 2 then Rate = 60
+        if CaseIndex = 3 then Rate = 75
+        if CaseIndex = 4 then Rate = 120
+        if CaseIndex = 5 then Rate = 144
+        JetfireInit(List)
+        SonecJetfireStop(Player)
+        JetfireEmitterReset(Drone.JetEmitter)
+        JetfireEmitterReset(Bomber.JetEmitter)
+        JetfireEmitterReset(Rocket.JetEmitter)
+        Player.Energy.State = 10000
+        SonecEvents = 0
+        DroneEvents = 0
+        BomberEvents = 0
+        RocketEvents = 0
+        SonecBirths = 0
+        DroneBirths = 0
+        BomberBirths = 0
+        RocketBirths = 0
+        DuplicateErrors = 0
+        for i = 0 to Rate
+            NowMs = 1000+Floor(i*1000.0/Rate)
+            Pos.x = 10+(NowMs-1000)*0.1
+            Pos.y = 95
+            Player.ObjectData.Position.x = Pos.x+12
+            Before = JetfireCountAll(List)
+            SonecJetfireAdd(Player,List,JetBenchProto,World,Pos,NowMs)
+            After = JetfireCountAll(List)
+            SonecBirths = SonecBirths+After-Before
+            SonecEvents = SonecEvents+Player.JetVisualEmitter.Clock.LastCount
+            FuelBefore = Player.Energy.State
+            SonecJetfireAdd(Player,List,JetBenchProto,World,Pos,NowMs)
+            Before = JetfireCountAll(List)
+            if Player.Energy.State <> FuelBefore or Before <> After then DuplicateErrors = DuplicateErrors+1
+            Drone.Position.x = Pos.x
+            Drone.Position.y = 118
+            DroneJetfireDo(Drone,List,JetBenchProto,World,NowMs)
+            After = JetfireCountAll(List)
+            DroneBirths = DroneBirths+After-Before
+            DroneEvents = DroneEvents+Drone.JetEmitter.Clock.LastCount
+            Before = After
+            Bomber.Position.x = 1000-(NowMs-1000)*0.1
+            Bomber.Position.y = 145
+            BomberJetfireDo(Bomber,Game.ProtoBomber,List,JetBenchProto,World,NowMs)
+            After = JetfireCountAll(List)
+            BomberBirths = BomberBirths+After-Before
+            BomberEvents = BomberEvents+Bomber.JetEmitter.Clock.LastCount
+            JetfireLifeCycle(List,NowMs)
+            Before = JetfireCountAll(List)
+            Rocket.PosX = Pos.x
+            Rocket.PosY = 175
+            FlarakRocketResolve(Rocket,Game,List,JetBenchProto,World,NowMs)
+            After = JetfireCountAll(List)
+            RocketBirths = RocketBirths+After-Before
+            RocketEvents = RocketEvents+Rocket.JetEmitter.Clock.LastCount
+        next i
+        JetBenchCheck(Player.Energy.State = 10000-61*COSTJETFIRE)
+        JetBenchCheck(DuplicateErrors = 0)
+        JetBenchCheck(SonecEvents = 61 and SonecBirths = 61)
+        JetBenchCheck(DroneEvents = 31 and DroneBirths = 93)
+        JetBenchCheck(BomberEvents = 31 and BomberBirths = 124)
+        JetBenchCheck(RocketEvents = 31 and RocketBirths = 124)
+    next CaseIndex
+    DroneScanActive = SavedScan
+    DroneChargeActive = SavedCharge
+
+    JetfireInit(List)
+    SonecJetfireStop(Player)
+    Player.Energy.State = 3
+    SonecJetfireAdd(Player,List,JetBenchProto,World,Pos,4000)
+    SonecJetfireAdd(Player,List,JetBenchProto,World,Pos,4000)
+    JetBenchCheck(Player.Energy.State = 1 and JetfireCountAll(List) = 1)
+    SonecJetfireAdd(Player,List,JetBenchProto,World,Pos,4017)
+    JetBenchCheck(Player.Energy.State = 1 and Player.JetFuelClock.Active = FALSE)
+    SonecJetfireStop(Player)
+    Player.Energy.State = 5
+    SonecJetfireAdd(Player,List,JetBenchProto,World,Pos,5000)
+    SonecJetfireAdd(Player,List,JetBenchProto,World,Pos,5100)
+    JetBenchCheck(Player.Energy.State = 1 and Player.JetVisualEmitter.Clock.LastCount = 1)
+
+    JetfireInit(List)
+    SonecJetfireStop(Player)
+    Player.Energy.State = 100
+    SonecJetfireAdd(Player,List,JetBenchProto,World,Pos,6000)
+    SonecJetfireAdd(Player,List,JetBenchProto,World,Pos,6300)
+    JetBenchCheck(Player.Energy.State = 86 and Player.JetVisualEmitter.Clock.LastCount = 1)
+    JetBenchCheck(Player.JetstreamPreviousMs = 6300)
+    SonecJetfireStop(Player)
+    SonecJetfireAdd(Player,List,JetBenchProto,World,Pos,8000)
+    JetBenchCheck(Player.Energy.State = 84 and Player.JetVisualEmitter.Clock.LastCount = 1)
+    Pos.x = Pos.x+200
+    Player.ObjectData.Position.x = Pos.x+12
+    Before = JetfireCountAll(List)
+    SonecJetfireAdd(Player,List,JetBenchProto,World,Pos,8034)
+    JetBenchCheck(Player.Energy.State = 80 and JetfireCountAll(List)-Before = 1)
+    Player.ObjectData.Position.x = Pos.x-12
+    Before = JetfireCountAll(List)
+    SonecJetfireAdd(Player,List,JetBenchProto,World,Pos,8050)
+    JetBenchCheck(Player.Energy.State = 78 and JetfireCountAll(List)-Before = 1)
+
+    // Interpolate scheduled births and the shortest angular path.
+    Pos.x = 0
+    Pos.y = 0
+    JetfireEmitterReset(Emitter)
+    Due = JetfireEmitterStep(Emitter,Pos,1000,60)
+    JetBenchCheck(Due = 1)
+    JetfireEmitterSave(Emitter,Pos,350,1000)
+    Pos.x = 50
+    Due = JetfireEmitterStep(Emitter,Pos,1050,60)
+    JetBenchCheck(Due = 3)
+    Birth = JetfireClockBirth(Emitter.Clock,1050,60,1,Due)
+    JetBenchCheck(Birth = 1017)
+    Fraction = JetfireEmitterFraction(Emitter,Birth,1050)
+    JetfireEmitterPosition(Emitter,Pos,Fraction,Sample)
+    JetBenchCheck(abs(Sample.x-17.0) < 0.001)
+    JetBenchCheck(abs(JetfireEmitterAngle(Emitter,10,0.5)-360.0) < 0.001)
+    JetfireInit(List)
+    JetfireInsertScheduled(List,JetBenchProto,World,Sample,1017,1050,0,1)
+    JetBenchCheck(List.Jetfire[0].EffectData.LifeCycle = 2 and List.Jetfire[0].SpriteData.Color.Alpha = 143)
+    JetfireEmitterSave(Emitter,Pos,10,1050)
+    Due = JetfireEmitterStep(Emitter,Pos,1050,60)
+    JetBenchCheck(Due = 0)
+    JetfireEmitterReset(Emitter)
+    Due = JetfireEmitterStep(Emitter,Pos,9000,60)
+    JetBenchCheck(Due = 1 and Emitter.Clock.Credit = 0)
+
+    // Visual resources do not decide gameplay fuel cost.
+    JetfireInit(List)
+    SonecJetfireStop(Player)
+    Player.Energy.State = 100
+    SonecJetfireAdd(Player,List,MissingProto,World,Pos,9000)
+    SonecJetfireAdd(Player,List,MissingProto,World,Pos,9100)
+    JetBenchCheck(Player.Energy.State = 86 and JetfireCountAll(List) = 0)
+
+    // Extra spatial samples cost no fuel and do not duplicate endpoints.
+    JetfireInit(List)
+    SonecJetfireStop(Player)
+    Player.Energy.State = 100
+    Pos.x = 0
+    Player.ObjectData.Position.x = 12
+    SonecJetfireAdd(Player,List,JetBenchProto,World,Pos,10000)
+    Pos.x = 12
+    Player.ObjectData.Position.x = 24
+    SonecJetfireAdd(Player,List,JetBenchProto,World,Pos,10017)
+    JetBenchCheck(Player.Energy.State = 96 and JetfireCountAll(List) = 4)
+    JetBenchCheck(abs(List.Jetfire[1].ObjectData.Position.x-12.0) < 0.001 and abs(List.Jetfire[2].ObjectData.Position.x-4.0) < 0.001 and abs(List.Jetfire[3].ObjectData.Position.x-8.0) < 0.001)
+
+    for CaseIndex = 0 to 1
+        Rate = 60
+        if CaseIndex = 1 then Rate = 30
+        JetfireClockReset(Emitter.Clock)
+        Total = JetfireClockStep(Emitter.Clock,1000,Rate)
+        for i = 0 to 19
+            Due = JetfireClockStep(Emitter.Clock,1000+i*50+13,Rate)
+            Total = Total+Due
+            Due = JetfireClockStep(Emitter.Clock,1000+(i+1)*50,Rate)
+            Total = Total+Due
+        next i
+        JetBenchCheck(Total = Rate+1 and Emitter.Clock.Credit = 0)
+    next CaseIndex
 endfunction

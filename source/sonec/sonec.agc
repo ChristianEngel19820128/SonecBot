@@ -318,7 +318,7 @@ function SonecInit(Sonec ref as TSonec,ProtoSonec ref as TProtoSonec,World ref a
 	Sonec.UpJumpHoldPending = FALSE
 	Sonec.AirThrustDirection = 0
 	Sonec.JetstreamRequested = FALSE
-	Sonec.JetstreamPreviousValid = FALSE
+	SonecJetfireStop(Sonec)
 	Sonec.JetstreamPreviousMs = Now
 	Sonec.JetstreamPreviousNozzleX = 0
 	Sonec.DebugTopTrace = ""
@@ -488,46 +488,95 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function SonecJetfireAdd(Sonec ref as TSonec,JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Position ref as TPosition,Now as integer)
-	local DeltaX as float
-	local DeltaY as float
-	local Distance as float
-	local NozzleX as float
-	local Count as integer
-	local i as integer
-	local Fraction as float
-	local ExtraPosition as TPosition
+// Fuel and visual clocks are independent. Visual fill never bills energy.
+function SonecJetfireStop(Sonec ref as TSonec)
+    JetfireClockReset(Sonec.JetFuelClock)
+    JetfireEmitterReset(Sonec.JetVisualEmitter)
+    Sonec.JetstreamPreviousValid = FALSE
+endfunction
 
-	if Sonec.Energy.State >= COSTJETFIRE
-		Sonec.JetstreamRequested = TRUE
-		// Keep the existing gated particle and its exact energy charge.
-		if JetfireAdd(JetfireList,ProtoJetfire,World,Position,Now) = TRUE
-			Sonec.Energy.State = Sonec.Energy.State - COSTJETFIRE
-			NozzleX = Position.x-Sonec.ObjectData.Position.x
-			if Sonec.JetstreamPreviousValid = TRUE and Now-Sonec.JetstreamPreviousMs <= SONEC_JETSTREAM_MAX_GAP_MS
-				// A facing change moves the nozzle; do not draw across the body.
-				if abs(NozzleX-Sonec.JetstreamPreviousNozzleX) < 0.01 and SONEC_JETSTREAM_SPACING > 0 and SONEC_JETSTREAM_MAX_PER_EMISSION > 1
-					DeltaX = Position.x-Sonec.JetstreamPreviousPosition.x
-					DeltaY = Position.y-Sonec.JetstreamPreviousPosition.y
-					Distance = sqrt(DeltaX*DeltaX+DeltaY*DeltaY)
-					Count = ceil(Distance/SONEC_JETSTREAM_SPACING)
-					if Count > SONEC_JETSTREAM_MAX_PER_EMISSION then Count = SONEC_JETSTREAM_MAX_PER_EMISSION
-					// The regular particle is already at the endpoint. Fill
-					// intermediate world positions, never emit duplicate endpoints.
-					for i = 1 to Count-1
-						Fraction = i*1.0/Count
-						ExtraPosition.x = Sonec.JetstreamPreviousPosition.x+DeltaX*Fraction
-						ExtraPosition.y = Sonec.JetstreamPreviousPosition.y+DeltaY*Fraction
-						JetfireInsertParticle(JetfireList,ProtoJetfire,World,ExtraPosition,Now)
-					next i
-				endif
-			endif
-			Sonec.JetstreamPreviousPosition = Position
-			Sonec.JetstreamPreviousMs = Now
-			Sonec.JetstreamPreviousNozzleX = NozzleX
-			Sonec.JetstreamPreviousValid = TRUE
-		endif
-	endif
+function SonecJetfireFuel(Sonec ref as TSonec,Now as integer)
+    local Due as integer
+    local Paid as integer
+    if Sonec.Energy.State < COSTJETFIRE
+        JetfireClockReset(Sonec.JetFuelClock)
+        exitfunction 0
+    endif
+    // Charge at most 100ms of a long active stall; discard older debt.
+    if Sonec.JetFuelClock.Active = TRUE and Now-Sonec.JetFuelClock.LastMs > JETFIRE_MAX_CATCHUP_MS
+        Sonec.JetFuelClock.LastMs = Now-JETFIRE_MAX_CATCHUP_MS
+        Sonec.JetFuelClock.Credit = 0
+    endif
+    Due = JetfireClockStep(Sonec.JetFuelClock,Now,JETFIRE_SONEC_RATE)
+    Paid = Floor(Sonec.Energy.State*1.0/COSTJETFIRE)
+    if Paid > Due then Paid = Due
+    Sonec.Energy.State = Sonec.Energy.State-Paid*COSTJETFIRE
+endfunction Paid
+
+function SonecJetfireAdd(Sonec ref as TSonec,JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Position ref as TPosition,Now as integer)
+    local DeltaX as float
+    local DeltaY as float
+    local Distance as float
+    local NozzleX as float
+    local Count as integer
+    local Due as integer
+    local Paid as integer
+    local i as integer
+    local EventIndex as integer
+    local Birth as integer
+    local Fraction as float
+    local Sample as TPosition
+    local ExtraPosition as TPosition
+    // Vertical and horizontal thrust can both request the same sample.
+    if Sonec.JetFuelClock.Active = TRUE and Sonec.JetFuelClock.LastMs = Now
+        Sonec.JetstreamRequested = TRUE
+        exitfunction
+    endif
+    if Sonec.Energy.State < COSTJETFIRE
+        SonecJetfireStop(Sonec)
+        exitfunction
+    endif
+    Sonec.JetstreamRequested = TRUE
+    Paid = SonecJetfireFuel(Sonec,Now)
+    if ProtoJetfire.AnimJetfire.Sprite.ID <= 0
+        JetfireEmitterReset(Sonec.JetVisualEmitter)
+        Sonec.JetstreamPreviousValid = FALSE
+        exitfunction
+    endif
+    NozzleX = Position.x-Sonec.ObjectData.Position.x
+    if Sonec.JetVisualEmitter.PreviousValid = TRUE
+        if abs(NozzleX-Sonec.JetVisualEmitter.PreviousAngle) >= 0.01 then JetfireEmitterReset(Sonec.JetVisualEmitter)
+    endif
+    Due = JetfireEmitterStep(Sonec.JetVisualEmitter,Position,Now,JETFIRE_SONEC_RATE)
+    if Sonec.JetVisualEmitter.PreviousValid = FALSE then Sonec.JetstreamPreviousValid = FALSE
+    // If fuel ran out during catch-up, do not draw more paid-time samples.
+    if Paid < Sonec.JetFuelClock.LastCount and Due > Paid then Due = Paid
+    Sonec.JetVisualEmitter.Clock.LastCount = Due
+    for EventIndex = 1 to Due
+        Birth = JetfireClockBirth(Sonec.JetVisualEmitter.Clock,Now,JETFIRE_SONEC_RATE,EventIndex,Due)
+        Fraction = JetfireEmitterFraction(Sonec.JetVisualEmitter,Birth,Now)
+        JetfireEmitterPosition(Sonec.JetVisualEmitter,Position,Fraction,Sample)
+        // The regular endpoint and spatial fill share the same scheduled birth.
+        JetfireInsertScheduled(JetfireList,ProtoJetfire,World,Sample,Birth,Now,0,1)
+        if Sonec.JetstreamPreviousValid = TRUE and Birth-Sonec.JetstreamPreviousMs <= SONEC_JETSTREAM_MAX_GAP_MS
+            DeltaX = Sample.x-Sonec.JetstreamPreviousPosition.x
+            DeltaY = Sample.y-Sonec.JetstreamPreviousPosition.y
+            Distance = sqrt(DeltaX*DeltaX+DeltaY*DeltaY)
+            Count = ceil(Distance/SONEC_JETSTREAM_SPACING)
+            if Count > SONEC_JETSTREAM_MAX_PER_EMISSION then Count = SONEC_JETSTREAM_MAX_PER_EMISSION
+            for i = 1 to Count-1
+                Fraction = i*1.0/Count
+                ExtraPosition.x = Sonec.JetstreamPreviousPosition.x+DeltaX*Fraction
+                ExtraPosition.y = Sonec.JetstreamPreviousPosition.y+DeltaY*Fraction
+                JetfireInsertScheduled(JetfireList,ProtoJetfire,World,ExtraPosition,Birth,Now,0,1)
+            next i
+        endif
+        Sonec.JetstreamPreviousPosition = Sample
+        Sonec.JetstreamPreviousMs = Birth
+        Sonec.JetstreamPreviousNozzleX = NozzleX
+        Sonec.JetstreamPreviousValid = TRUE
+    next EventIndex
+    JetfireEmitterSave(Sonec.JetVisualEmitter,Position,NozzleX,Now)
 endfunction
 
 //----------------------------------------------------------------------
@@ -1140,7 +1189,7 @@ function SonecInput(Sonec ref as TSonec,JetfireList ref as TJetfireList,ProtoJet
 		endif
 
 		// Never bridge a non-powered interval with new trail particles.
-		if Sonec.JetstreamRequested = FALSE then Sonec.JetstreamPreviousValid = FALSE
+		if Sonec.JetstreamRequested = FALSE then SonecJetfireStop(Sonec)
 		TimeReset(Sonec.InputTimer,Now)
 	endif
 	
@@ -1183,6 +1232,7 @@ function SonecSetGroundContact(Sonec ref as TSonec,SurfaceType as integer,Surfac
 	Sonec.NormalJumpActive = FALSE
 	Sonec.JumpCorrectionDirection = 0
 	Sonec.AirThrustDirection = 0
+	SonecJetfireStop(Sonec)
 	// A real landing ends the current flight. Held Up is evaluated again
 	// by the existing input path, with its normal activation energy rule.
 	Sonec.State.Fly = FALSE

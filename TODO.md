@@ -62,4 +62,4 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 - [x] REF4: independent 53-file signature scan matches developer PHP: 892 functions, 137 types, 1469 REF, 1 intentional value, 0 parser hints.
 - [x] Community PHP analyzer PHP1–PHP8: SonecBot developer acceptance 10/10 on d9ec480. Further real-project validation pending community feedback; pause analyzer work.
 - [x] Jetfire J2a: developer acceptance 9/9 on 566f499, 175/175 self tests and B03/B03e PASS.
-- [ ] Jetfire J2b: agree fixed cadence/fuel calibration against 60Hz reference before implementation, then J3 compact dense.
+- [ ] Jetfire J2b: fixed 60/30Hz emission clocks and independent nominal 120 energy/s implemented; developer compile, 232/232 short tests, fuel/visual/gameplay/pause and B03/B03e regression pending. Then J3 compact dense.

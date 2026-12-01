@@ -210,6 +210,22 @@ type TJetfire
 	EffectData as TEffectData
 endtype
 
+// J2b: fixed-point emission credit (1000 units per event).
+type TJetfireClock
+    Active as integer
+    LastMs as integer
+    Credit as integer
+    LastCount as integer
+endtype
+
+type TJetfireEmitter
+    Clock as TJetfireClock
+    PreviousValid as integer
+    PreviousMs as integer
+    PreviousPosition as TPosition
+    PreviousAngle as float
+endtype
+
 type TJetfireList
 	FirstFree as integer
 	Jetfire as TJetfire[-1]
@@ -699,6 +715,8 @@ type TSonec
 	UpJumpHoldPending as integer
 	AirThrustDirection as integer
 	JetstreamRequested as integer
+	JetFuelClock as TJetfireClock
+	JetVisualEmitter as TJetfireEmitter
 	JetstreamPreviousValid as integer
 	JetstreamPreviousPosition as TPosition
 	JetstreamPreviousMs as integer
@@ -1066,6 +1084,7 @@ type TProtoDrone
 endtype
 
 type TDrone
+    JetEmitter as TJetfireEmitter
 	FlameTargetId as integer
     Health as THealth
     Enabled as integer
@@ -1104,7 +1123,7 @@ type TBomber
     NextWarningMs as integer
     SpawnAtMs as integer
     LastMoveMs as integer
-    NextJetMs as integer
+    JetEmitter as TJetfireEmitter
     LastJetX as float
     Position as TPosition
     SpriteData as TSpriteData

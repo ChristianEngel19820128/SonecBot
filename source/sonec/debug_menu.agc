@@ -118,7 +118,7 @@ function DebugMenuLabel(Id as integer)
     if Id = 14 then Result = "Disable cloud culling" + DebugMenuFlag(RenderCloudCullDisabled)
     if Id = 20 then Result = "Flame production (V4/V5)"
     if Id = 21 then Result = "Flame multi-emitter (V6/V7/V8)"
-    if Id = 22 then Result = "Jetfire J2a timing series"
+    if Id = 22 then Result = "Jetfire J2b timing series"
     if Id = 23 then Result = "Timer A/B series"
     if Id = 24 then Result = "Base fixture: next / start"
     if Id = 25 then Result = "Stress fixture: next / start"
@@ -128,7 +128,7 @@ function DebugMenuLabel(Id as integer)
     if Id = 61 then Result = "Stop test / return to debug benchmarks"
     if Id = 30 then Result = "B03 / B03e self tests"
     if Id = 31 then Result = "Flame deterministic damage gate"
-    if Id = 32 then Result = "Jetfire constructor / lifetime checks"
+    if Id = 32 then Result = "Jetfire lifetime / emission / fuel checks"
     if Id = 40 then Result = "Explosion geometry" + DebugMenuFlag(ExplosionDebugVisible)
     if Id = 41 then Result = "Sonec collision geometry" + DebugMenuFlag(SonecCollisionDebugVisible)
     if Id = 42 then Result = "Walker diagnostics" + DebugMenuFlag(WalkerDebugEnabled)
@@ -463,7 +463,7 @@ function DebugMenuDraw()
         S = "Test results / controls"
         if DiagnosticBaseLevel > 0 then S = "Base fixture | stop starts a new round"
         if DiagnosticStressLevel > 0 then S = "Stress fixture | stop starts a new round"
-        if JetBenchState > 0 then S = "Jetfire J2a timing series"
+        if JetBenchState > 0 then S = "Jetfire J2b timing series"
         if JetBenchState = 3 then S = "Jetfire self-test results"
         if FlameGateVisible = TRUE then S = "Flame deterministic damage gate"
         if TimerSeriesState > 0 then S = "Timer A/B series | stop starts a new round"

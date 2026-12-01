@@ -7,7 +7,6 @@
 #constant BOMBER_SPAWN_EXTRA_SCREEN_FRACTION1 15
 #constant BOMBER_SPAWN_EXTRA_SCREEN_FRACTION2 55
 #constant BOMBER_VIEW_MARGIN_Y 16
-#constant BOMBER_JET_INTERVAL_MS 20
 #constant BOMBER_JET_PARTICLE_SCALE 1.0
 #constant BOMBER_JET_SPACING_PX 4.0
 // Experimental two-outlet exhaust; offsets measured from the 176x64 sprite center.
@@ -54,7 +53,7 @@ function BomberInit(Bomber ref as TBomber,Now as integer)
     Bomber.NextWarningMs = Now+random(BOMBER_TEST_WAIT_MIN_MS,BOMBER_TEST_WAIT_MAX_MS)
     Bomber.SpawnAtMs = 0
     Bomber.LastMoveMs = Now
-    Bomber.NextJetMs = Now
+    JetfireEmitterReset(Bomber.JetEmitter)
     Bomber.LastJetX = 0
     Bomber.BombCount = 0
     Bomber.NextBombAtMs = 0
@@ -82,47 +81,54 @@ function BomberInit(Bomber ref as TBomber,Now as integer)
     ColorSet(Bomber.SpriteData.Color,80,232,80,255)
 endfunction
 
-// Dedicated emitter timer: Sonec and drone retain their own jetfire cadence.
-// Particles use the shared existing list/lifecycle, but not its add timer.
+// Two outlets share this bomber's independent emission clock.
 function BomberJetfireDo(Bomber ref as TBomber,ProtoBomber ref as TProtoBomber,JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Now as integer)
     local Position as TPosition
+    local Sample as TPosition
     local j as integer
     local Outlet as integer
     local Count as integer
+    local Due as integer
+    local EventIndex as integer
+    local Birth as integer
+    local Fraction as float
+    local NozzleOffset as float
     local EngineX as float
     local OutletX as float
     local OutletY as float
     local Distance as float
-
-    if Bomber.Enabled = TRUE and Now >= Bomber.NextJetMs and ProtoJetfire.AnimJetfire.Sprite.ID > 0
-        // Reference point: upper nozzle at the right edge of the sprite.
-        // Two trails share the same travel interpolation and emission timer.
-        EngineX = Bomber.Position.x+GetSpriteWidth(ProtoBomber.Body.Sprite.ID)*0.5-BOMBER_JET_UPPER_X_FROM_RIGHT
+    if Bomber.Enabled = FALSE or ProtoJetfire.AnimJetfire.Sprite.ID <= 0
+        JetfireEmitterReset(Bomber.JetEmitter)
+        exitfunction
+    endif
+    NozzleOffset = GetSpriteWidth(ProtoBomber.Body.Sprite.ID)*0.5-BOMBER_JET_UPPER_X_FROM_RIGHT
+    Due = JetfireEmitterStep(Bomber.JetEmitter,Bomber.Position,Now,JETFIRE_ENEMY_RATE)
+    if Bomber.JetEmitter.PreviousValid = FALSE then Bomber.LastJetX = Bomber.Position.x+NozzleOffset
+    for EventIndex = 1 to Due
+        Birth = JetfireClockBirth(Bomber.JetEmitter.Clock,Now,JETFIRE_ENEMY_RATE,EventIndex,Due)
+        Fraction = JetfireEmitterFraction(Bomber.JetEmitter,Birth,Now)
+        JetfireEmitterPosition(Bomber.JetEmitter,Bomber.Position,Fraction,Sample)
+        EngineX = Sample.x+NozzleOffset
         Distance = Bomber.LastJetX-EngineX
         Count = 2
-        if Distance > BOMBER_JET_SPACING_PX*2
-            Count = Floor(Distance/BOMBER_JET_SPACING_PX)+1
-        endif
+        if Distance > BOMBER_JET_SPACING_PX*2 then Count = Floor(Distance/BOMBER_JET_SPACING_PX)+1
         if Count > 16 then Count = 16
-
         for Outlet = 0 to 1
             OutletX = EngineX
-            OutletY = Bomber.Position.y+BOMBER_JET_UPPER_Y_FROM_CENTER
+            OutletY = Sample.y+BOMBER_JET_UPPER_Y_FROM_CENTER
             if Outlet = 1
                 OutletX = EngineX+BOMBER_JET_UPPER_X_FROM_RIGHT-BOMBER_JET_LOWER_X_FROM_RIGHT
-                OutletY = Bomber.Position.y+BOMBER_JET_LOWER_Y_FROM_CENTER
+                OutletY = Sample.y+BOMBER_JET_LOWER_Y_FROM_CENTER
             endif
             for j = 1 to Count
                 Position.x = Bomber.LastJetX+(OutletX-EngineX)+(EngineX-Bomber.LastJetX)*j/Count
-                // JetfireNew uses center positioning; nozzle offsets are sprite-center based.
                 Position.y = OutletY
-                JetfireInsertParticleProfile(JetfireList,ProtoJetfire,World,Position,Now,-90,BOMBER_JET_PARTICLE_SCALE)
+                JetfireInsertScheduled(JetfireList,ProtoJetfire,World,Position,Birth,Now,-90,BOMBER_JET_PARTICLE_SCALE)
             next j
         next Outlet
-
         Bomber.LastJetX = EngineX
-        Bomber.NextJetMs = Now+BOMBER_JET_INTERVAL_MS
-    endif
+    next EventIndex
+    JetfireEmitterSave(Bomber.JetEmitter,Bomber.Position,0,Now)
 endfunction
 
 function BomberDo(Bomber ref as TBomber,ProtoBomber ref as TProtoBomber,Warning ref as TWarning,JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Screen ref as TSize,Now as integer)
@@ -174,7 +180,7 @@ function BomberDo(Bomber ref as TBomber,ProtoBomber ref as TProtoBomber,Warning 
     if Bomber.Phase = 1 and Now >= Bomber.SpawnAtMs
         Bomber.Position.x = Screen.Width+HalfWidth+BOMBER_ENTRY_MARGIN_X+Screen.Width*0.01*random(BOMBER_SPAWN_EXTRA_SCREEN_FRACTION1,BOMBER_SPAWN_EXTRA_SCREEN_FRACTION2)
         Bomber.LastMoveMs = Now
-        Bomber.NextJetMs = Now
+        JetfireEmitterReset(Bomber.JetEmitter)
         Bomber.LastJetX = Bomber.Position.x+GetSpriteWidth(ProtoBomber.Body.Sprite.ID)*0.5-BOMBER_JET_UPPER_X_FROM_RIGHT
         Bomber.Enabled = TRUE
         Bomber.FlameTargetId = FlameNewTargetId()

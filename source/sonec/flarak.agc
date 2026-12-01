@@ -52,7 +52,6 @@
 // Perpendicular offset per rocket (8 px between their center lines).
 #constant FLARAK_TEST_ROCKET_LANE_OFFSET 3
 #constant FLARAK_TEST_SECOND_ROCKET_DELAY_MS 120
-#constant FLARAK_TEST_JET_INTERVAL_MS 20
 #constant FLARAK_TEST_JET_BACK_SPACING 3
 #constant FLARAK_TEST_JET_SCALE 0.37
 #constant FLARAK_TEST_JET_TAIL_DISTANCE 8
@@ -78,7 +77,7 @@ type TFlarakTestRocket
     Angle as float
     SpriteAngle as float
     TipDistance as float
-    NextJetMs as integer
+    JetEmitter as TJetfireEmitter
     Attached as integer
     LauncherX as float
     LauncherY as float
@@ -343,7 +342,7 @@ function FlarakRocketLaunch(Rocket ref as TFlarakTestRocket,X as float,Y as floa
     Rocket.PosX = Rocket.StartX
     Rocket.PosY = Rocket.StartY
     Rocket.LastMs = NowMs
-    Rocket.NextJetMs = NowMs
+    JetfireEmitterReset(Rocket.JetEmitter)
     Rocket.LaunchMs = NowMs
     Rocket.Attached = TRUE
     Rocket.LauncherX = X
@@ -421,21 +420,40 @@ endfunction
 // Resolve after Sonec's mechanical path is complete, before player weapon
 // interception. A destroyed rocket emits no extra trail at its endpoint.
 function FlarakRocketResolve(Rocket ref as TFlarakTestRocket,Game ref as TGame,JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,NowMs as integer)
-    local ImpactPosition as TPosition
+    local Position as TPosition
+    local Sample as TPosition
     local JetPosition as TPosition
     local JetOutlet as integer
     local JetBackDistance as float
-    if Rocket.Active = FALSE then exitfunction
-    if Rocket.OutsideWorld = TRUE then exitfunction
-    if NowMs >= Rocket.NextJetMs and ProtoJetfire.AnimJetfire.Sprite.ID > 0
+    local SampleAngle as float
+    local AngleSin as float
+    local AngleCos as float
+    local Count as integer
+    local EventIndex as integer
+    local Birth as integer
+    local Fraction as float
+    if Rocket.Active = FALSE or Rocket.OutsideWorld = TRUE or ProtoJetfire.AnimJetfire.Sprite.ID <= 0
+        JetfireEmitterReset(Rocket.JetEmitter)
+        exitfunction
+    endif
+    Position.x = Rocket.PosX
+    Position.y = Rocket.PosY
+    Count = JetfireEmitterStep(Rocket.JetEmitter,Position,NowMs,JETFIRE_ENEMY_RATE)
+    for EventIndex = 1 to Count
+        Birth = JetfireClockBirth(Rocket.JetEmitter.Clock,NowMs,JETFIRE_ENEMY_RATE,EventIndex,Count)
+        Fraction = JetfireEmitterFraction(Rocket.JetEmitter,Birth,NowMs)
+        JetfireEmitterPosition(Rocket.JetEmitter,Position,Fraction,Sample)
+        SampleAngle = JetfireEmitterAngle(Rocket.JetEmitter,Rocket.Angle,Fraction)
+        AngleSin = Sin(SampleAngle)
+        AngleCos = Cos(SampleAngle)
         for JetOutlet = 0 to 3
             JetBackDistance = FLARAK_TEST_JET_TAIL_DISTANCE+JetOutlet*FLARAK_TEST_JET_BACK_SPACING
-            JetPosition.x = Rocket.PosX-Sin(Rocket.Angle)*JetBackDistance
-            JetPosition.y = Rocket.PosY+Cos(Rocket.Angle)*JetBackDistance
-            JetfireInsertParticleProfile(JetfireList,ProtoJetfire,World,JetPosition,NowMs,Rocket.Angle,FLARAK_TEST_JET_SCALE)
+            JetPosition.x = Sample.x-AngleSin*JetBackDistance
+            JetPosition.y = Sample.y+AngleCos*JetBackDistance
+            JetfireInsertScheduled(JetfireList,ProtoJetfire,World,JetPosition,Birth,NowMs,SampleAngle,FLARAK_TEST_JET_SCALE)
         next JetOutlet
-        Rocket.NextJetMs = NowMs+FLARAK_TEST_JET_INTERVAL_MS
-    endif
+    next EventIndex
+    JetfireEmitterSave(Rocket.JetEmitter,Position,Rocket.Angle,NowMs)
 endfunction
 
 // Use Sonec's shared two-circle geometry, in screen coordinates.
