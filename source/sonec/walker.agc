@@ -179,7 +179,7 @@ endfunction
 // Place a body part by either its local pivot (Offset) or its local connector
 // (Anchor). Both points are unrotated image coordinates. No extra angle
 // correction is applied here; use the same rotation as the rendered sprite.
-function WalkerBodyPartAttach(Proto ref as TProtoData,ObjectData ref as TObjectData,SpriteData ref as TSpriteData,JointPosition as TPosition,AttachAtAnchor as integer,World ref as TWorld)
+function WalkerBodyPartAttach(Proto ref as TProtoData,ObjectData ref as TObjectData,SpriteData ref as TSpriteData,JointPosition ref as TPosition,AttachAtAnchor as integer,World ref as TWorld)
 	local dx as float
 	local dy as float
 	local rx as float
@@ -718,7 +718,7 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function WalkerDestroy(WalkerList ref as TWalkerList,Index as integer,ExplosionList ref as TExplosionList,ProtoExplosion ref as TProtoExplosion,Game ref as TGame,Position ref as TPosition,Now as integer)
+function WalkerDestroy(WalkerList ref as TWalkerList,Index as integer,ExplosionList ref as TExplosionList,ProtoExplosion ref as TProtoExplosion,Game ref as TGame,Position ref ref as TPosition,Now as integer)
 
 	ExplosionAddProfile(Game,0,Position,Now,WalkerList.Walker[Index].Health.PendingDamageOrigin,ExplosionConfig.Destruction)
 	WalkerDelete(WalkerList,Index)
@@ -1133,7 +1133,7 @@ endfunction
 // Bullets and flashes still originate at the first barrel Anchor.
 // Test-only trajectory spread; the barrel, body and target AI are not rotated.
 // In FireState 0 this is the first (upward) shot, in FireState 1 the second (downward).
-function WalkerMuzzlePositionCalculate(Walker ref as TWalker,ProtoWalker ref as TProtoWalker,Position ref as TPosition)
+function WalkerMuzzlePositionCalculate(Walker ref as TWalker,ProtoWalker ref as TProtoWalker,Position ref ref as TPosition)
 	local Angle as float
 	local BarrelIndex as integer
 	BarrelIndex = 1
