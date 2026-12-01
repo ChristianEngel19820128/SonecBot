@@ -1212,7 +1212,7 @@ function SonecValidateLinkedPlate(Sonec ref as TSonec,PlateList ref as TPlateLis
 endfunction
 
 // Phase B: shared contact-time comparison; earlier wins, ties stay stable.
-function SonecContactChooseEarlier(Best as TSonecContactCandidate,ContactTime as float,ListType as integer,Index as integer,Kind as integer)
+function SonecContactChooseEarlier(Best ref as TSonecContactCandidate,ContactTime as float,ListType as integer,Index as integer,Kind as integer)
 	if ContactTime >= 0 and ContactTime <= 1
 		if Best.Valid = FALSE or ContactTime < Best.ContactTime
 			Best.Valid = TRUE
@@ -1222,7 +1222,7 @@ function SonecContactChooseEarlier(Best as TSonecContactCandidate,ContactTime as
 			Best.Kind = Kind
 		endif
 	endif
-endfunction Best
+endfunction
 
 function SonecPlateTopContactTime(Sonec ref as TSonec,PlateList ref as TPlateList,PlateIndex as integer)
 	local StartFeetY as float
@@ -1792,7 +1792,7 @@ function SonecFindContact(Sonec ref as TSonec,PlateList ref as TPlateList,ChestL
                     endif
                 endif
 			endif
-            if Eligible = TRUE then Best = SonecContactChooseEarlier(Best,ContactTime,TYPECHEST,i,1)
+            if Eligible = TRUE then SonecContactChooseEarlier(Best,ContactTime,TYPECHEST,i,1)
 			if SonecEdgeCsvEnabled = TRUE and SONEC_INTEGRATION_TRACE = 1 and ChestList.Chest[i].Enabled = TRUE
 				SonecTraceTopContact(Sonec,PlateList,ChestList,TYPECHEST,i,Eligible,ContactTime)
 			endif
@@ -1807,7 +1807,7 @@ function SonecFindContact(Sonec ref as TSonec,PlateList ref as TPlateList,ChestL
                 else
                     Eligible = SonecLowerLandingAllowed(Sonec,PlateList,i,ContactTime)
                 endif
-                if Eligible = TRUE then Best = SonecContactChooseEarlier(Best,ContactTime,TYPEPLATE,i,1)
+                if Eligible = TRUE then SonecContactChooseEarlier(Best,ContactTime,TYPEPLATE,i,1)
 			endif
 			if SonecEdgeCsvEnabled = TRUE and SONEC_INTEGRATION_TRACE = 1 and PlateList.Plate[i].Enabled = TRUE
 				SonecTraceTopContact(Sonec,PlateList,ChestList,TYPEPLATE,i,Eligible,ContactTime)
@@ -1826,19 +1826,19 @@ function SonecFindContact(Sonec ref as TSonec,PlateList ref as TPlateList,ChestL
 		for i = 0 to ChestList.Chest.Length
 			if SonecChestRelevant(Sonec,PlateList,ChestList,i,FALSE) = TRUE
 				ContactTime = SonecSockelStepTime(Sonec,ChestList,i)
-				Best = SonecContactChooseEarlier(Best,ContactTime,TYPECHEST,i,SONEC_CONTACT_STEP_UP)
+				SonecContactChooseEarlier(Best,ContactTime,TYPECHEST,i,SONEC_CONTACT_STEP_UP)
 			endif
 		next i
 	endif
 	ContactTime = SonecSupportExitTime(Sonec,PlateList,ChestList)
-	Best = SonecContactChooseEarlier(Best,ContactTime,Sonec.CollisionData.ListType,Sonec.CollisionData.Index,4)
+	SonecContactChooseEarlier(Best,ContactTime,Sonec.CollisionData.ListType,Sonec.CollisionData.Index,4)
 	ContactTime = SonecDepthLinkExitTime(Sonec,PlateList)
-	Best = SonecContactChooseEarlier(Best,ContactTime,TYPEPLATE,Sonec.LinkedPlateIndex,6)
+	SonecContactChooseEarlier(Best,ContactTime,TYPEPLATE,Sonec.LinkedPlateIndex,6)
 	if Sonec.GroundContactActive = FALSE
 		for i = 0 to PlateList.Plate.Length
 			if PlateList.Plate[i].Enabled = TRUE and i <> Sonec.LinkedPlateIndex and PlateList.Plate[i].SonecDepthState <> SONEC_DEPTH_CLEARED
 				ContactTime = SonecDepthClearTime(Sonec,PlateList,ChestList,i)
-				Best = SonecContactChooseEarlier(Best,ContactTime,TYPEPLATE,i,5)
+				SonecContactChooseEarlier(Best,ContactTime,TYPEPLATE,i,5)
 			endif
 		next i
 	endif
@@ -2401,7 +2401,7 @@ function SonecFindChestContact(Sonec ref as TSonec,PlateList ref as TPlateList,C
 								LineHit = TRUE
 								LineHitTime = HitTime
 								if Best.Valid = FALSE or HitTime < Best.ContactTime
-									Best = SonecContactChooseEarlier(Best,HitTime,TYPECHEST,i,2)
+									SonecContactChooseEarlier(Best,HitTime,TYPECHEST,i,2)
 									Best.HitSide = Direction
 									Best.HitOffsetX = SideOffset
 									Best.HitPositionX = ChestList.Chest[i].ObjectData.Position.x + EdgeX + SideOffset
@@ -2427,7 +2427,7 @@ function SonecFindChestContact(Sonec ref as TSonec,PlateList ref as TPlateList,C
 							// Preserve the own-plane underside rule only. Foreign
 							// passages are managed as whole platform groups.
 							if ChestList.Chest[i].CollisionData.Index = Sonec.LinkedPlateIndex and NormalY > 0 and abs(NormalY) > abs(NormalX) and PlayerStepY < 0 and RelativeStepY < 0
-								Bottom = SonecContactChooseEarlier(Bottom,HitTime,TYPECHEST,i,3)
+								SonecContactChooseEarlier(Bottom,HitTime,TYPECHEST,i,3)
 							endif
 							SideValid = FALSE
 							// A falling circle can first touch an upper corner with
@@ -2447,7 +2447,7 @@ function SonecFindChestContact(Sonec ref as TSonec,PlateList ref as TPlateList,C
 							endif
 							if SideValid = TRUE
 								if Best.Valid = FALSE or HitTime < Best.ContactTime
-									Best = SonecContactChooseEarlier(Best,HitTime,TYPECHEST,i,2)
+									SonecContactChooseEarlier(Best,HitTime,TYPECHEST,i,2)
 									Best.HitSide = Direction
 									Best.HitOffsetX = ContactX - EdgeX
 									Best.HitPositionX = ChestList.Chest[i].ObjectData.Position.x + ContactX

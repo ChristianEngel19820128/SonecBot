@@ -57,4 +57,4 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 - [x] REF2e: developer acceptance 11/11 on 52d66d6; PHP 21 value parameters, 0 parser hints; all listed regression checks PASS.
 - [x] REF2f: developer acceptance 8/8 on a20e401; PHP 2 by-value / 0 parser hints, Windows/HTML5 startup and resource/sound/restart/regression checks PASS.
 - [x] PHP structure audit: developer browser test successful; depth 7, 102 nested types, 2 two-dimensional arrays, 0 parser hints.
-- [ ] REF2g: review Bomber Impact and SonecContactChooseEarlier.Best; agree on smallest semantically safe change before implementation.
+- [ ] REF2g: direct REF update of SonecContactChooseEarlier implemented (9 calls); Bomber Impact intentionally remains by value. Developer compile/PHP/contact regression pending, then REF3 performance comparison and REF4 final audit.
