@@ -718,7 +718,7 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function WalkerDestroy(WalkerList ref as TWalkerList,Index as integer,ExplosionList ref as TExplosionList,ProtoExplosion ref as TProtoExplosion,Game ref as TGame,Position ref ref as TPosition,Now as integer)
+function WalkerDestroy(WalkerList ref as TWalkerList,Index as integer,ExplosionList ref as TExplosionList,ProtoExplosion ref as TProtoExplosion,Game ref as TGame,Position ref as TPosition,Now as integer)
 
 	ExplosionAddProfile(Game,0,Position,Now,WalkerList.Walker[Index].Health.PendingDamageOrigin,ExplosionConfig.Destruction)
 	WalkerDelete(WalkerList,Index)
@@ -1133,7 +1133,7 @@ endfunction
 // Bullets and flashes still originate at the first barrel Anchor.
 // Test-only trajectory spread; the barrel, body and target AI are not rotated.
 // In FireState 0 this is the first (upward) shot, in FireState 1 the second (downward).
-function WalkerMuzzlePositionCalculate(Walker ref as TWalker,ProtoWalker ref as TProtoWalker,Position ref ref as TPosition)
+function WalkerMuzzlePositionCalculate(Walker ref as TWalker,ProtoWalker ref as TProtoWalker,Position ref as TPosition)
 	local Angle as float
 	local BarrelIndex as integer
 	BarrelIndex = 1
