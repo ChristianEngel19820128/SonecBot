@@ -3,7 +3,7 @@
 // 
 //----------------------------------------------------------------------
 
-function ProtoEnergieLoad(ProtoEnergie ref as TProtoEnergie,File as TFilePath)
+function ProtoEnergieLoad(ProtoEnergie ref as TProtoEnergie,File ref as TFilePath)
 	
 	local i as integer
 	
