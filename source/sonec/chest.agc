@@ -190,7 +190,7 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function ChestExists(ChestList ref as TChestList,World ref as TWorld,Position as TPosition,Size as TSize,PlateIndex as integer)
+function ChestExists(ChestList ref as TChestList,World ref as TWorld,Position ref as TPosition,Size ref as TSize,PlateIndex as integer)
 	
 	local Value as integer
 	local i as integer
