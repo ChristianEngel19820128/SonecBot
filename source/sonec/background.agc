@@ -3,7 +3,7 @@
 // 
 //----------------------------------------------------------------------
 
-function ProtoBackgroundLoad(ProtoBackground ref as TProtoBackground,File as TFilePath)
+function ProtoBackgroundLoad(ProtoBackground ref as TProtoBackground,File ref as TFilePath)
 	
 	if FilePathSetAndCheck(File) = TRUE
 		
