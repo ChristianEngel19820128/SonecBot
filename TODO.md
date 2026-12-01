@@ -63,3 +63,18 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 - [x] Community PHP analyzer PHP1–PHP8: SonecBot developer acceptance 10/10 on d9ec480. Further real-project validation pending community feedback; pause analyzer work.
 - [x] Jetfire J2a: developer acceptance 9/9 on 566f499, 175/175 self tests and B03/B03e PASS.
 - [ ] Jetfire J7.2: J7.1 accepted 9/9 on a10759b (402/402, B03/B03e 100/100). Run unchanged HTML5 Jetfire J7.1 timing series against J5 J4 reference, same workload/browser and visible particles. Then J7.3 scale-aware spacing, per-outlet remainder and high-speed Sonec gap. Debug consolidation and separate vertical render culling audit later.
+
+## AGK Static Code Analyzer – Community feedback (PHP9–PHP16)
+
+Collected 2026-12-02. Proposed backlog only; analyzer implementation remains paused pending more feedback. First external report represents a small procedural project, unlike SonecBot.
+
+- [ ] PHP9 (high): Verify AGK comment syntax, including backtick and REMSTART/REMEND; avoid commented-code findings, preserve line numbers, add regression fixtures.
+- [ ] PHP10 (high): Explain each metric, its relevance, whether action is warranted, practical next steps and limitations, with AGK examples. Users reported uncertainty about incomplete globals and how to use results.
+- [ ] PHP11 (high): Project-specific summary; distinguish information, optional optimization and potential correctness issues. Support procedural and modular projects; no arbitrary quality scores or unmeasured speed claims.
+- [ ] PHP12 (high): Rename incomplete globals to incomplete memory estimates; show variable, file, line, known bytes and reason (e.g. strings, unresolved bounds/types, arithmetic limits). Separate unrecognized declarations; nominal payload is not actual RAM.
+- [ ] PHP13 (medium): Investigate implicit variables and declaration coverage; distinguish inferred symbols from recognized declarations; avoid double counting or unsupported RAM claims.
+- [ ] PHP14 (medium): Differentiate main game loop from inner loops, startup vs repeated work where identifiable; review duplicate timer/math queries and invariants without assuming measured bottlenecks.
+- [ ] PHP15 (medium): Review forward array removal, index adjustments and inclusive Length vs Length-1; flag candidates, not proven bugs, unless context warrants. No auto-edits.
+- [ ] PHP16 (low): Optional print-friendly summary/detail layout, contrast, widths and page breaks. Existing compact browser print is usable; external print settings also matter.
+
+Future validation: retain PHP1–PHP8 accepted behavior; test new rules with synthetic fixtures, SonecBot and an independent procedural project if source/permission available. Keep local read-only analysis and explicit heuristic limitations. Further feedback may change scope/priorities. No implementation authorized by this backlog.
