@@ -3,7 +3,7 @@
 // 
 //----------------------------------------------------------------------
 
-function ProtoOrbLoad(ProtoOrb ref as TProtoOrb,File as TFilePath)
+function ProtoOrbLoad(ProtoOrb ref as TProtoOrb,File ref as TFilePath)
 	
 	if FilePathSetAndCheck(File) = TRUE
 		
