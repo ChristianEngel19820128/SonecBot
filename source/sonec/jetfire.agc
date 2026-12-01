@@ -3,7 +3,7 @@
 // 
 //----------------------------------------------------------------------
 
-function ProtoJetfireLoad(ProtoJetfire ref as TProtoJetfire,File as TFilePath)
+function ProtoJetfireLoad(ProtoJetfire ref as TProtoJetfire,File ref as TFilePath)
 	
 	local i as integer
 	
