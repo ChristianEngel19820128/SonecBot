@@ -125,7 +125,7 @@ function BomberJetfireDo(Bomber ref as TBomber,ProtoBomber ref as TProtoBomber,J
     endif
 endfunction
 
-function BomberDo(Bomber ref as TBomber,ProtoBomber ref as TProtoBomber,Warning ref as TWarning,JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Screen as TSize,Now as integer)
+function BomberDo(Bomber ref as TBomber,ProtoBomber ref as TProtoBomber,Warning ref as TWarning,JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Screen ref as TSize,Now as integer)
     local MinY as float
     local MaxY as float
     local HalfHeight as float
@@ -204,7 +204,7 @@ endfunction
 
 // B2b: five independent bombs, spaced by time along the overflight.
 // First release 250 ms after spawn; subsequent releases every 250 ms.
-function BomberBombDo(Bomber ref as TBomber,ProtoBomber ref as TProtoBomber,World ref as TWorld,Screen as TSize,Now as integer)
+function BomberBombDo(Bomber ref as TBomber,ProtoBomber ref as TProtoBomber,World ref as TWorld,Screen ref as TSize,Now as integer)
     local DeltaMs as integer
     local DragFactor as float
     local HorizontalSpeed as float
