@@ -139,7 +139,7 @@ function DroneProtoLoad(ProtoDrone ref as TProtoDrone)
     endif
 endfunction
 
-function DroneInit(Drone ref as TDrone,Screen as TSize,World ref as TWorld,Now as integer)
+function DroneInit(Drone ref as TDrone,Screen ref as TSize,World ref as TWorld,Now as integer)
     Drone.Enabled = FALSE
     Drone.Health.StateMax = DRONE_HEALTH_MAX
     Drone.Health.State = DRONE_HEALTH_MAX
@@ -217,7 +217,7 @@ endfunction
 // D4a: caller requests one spawn; no wave timing or automatic retries here.
 // Side: 0 = choose, MOVELEFT = enter from right, MOVERIGHT = enter from left.
 // Return FALSE when the current world view offers no safe entry position.
-function DroneSpawn(Drone ref as TDrone,Screen as TSize,World ref as TWorld,Sonec ref as TSonec,Now as integer,Side as integer)
+function DroneSpawn(Drone ref as TDrone,Screen ref as TSize,World ref as TWorld,Sonec ref as TSonec,Now as integer,Side as integer)
     local SpawnY as float
     local SpawnX as float
     local ChosenSide as integer
@@ -261,7 +261,7 @@ endfunction Success
 
 // D4b: temporary pause-aware scheduler. Chat B will remove this caller,
 // not the position-checked DroneSpawn API.
-function DroneAutoSpawnDo(Drone ref as TDrone,Screen as TSize,World ref as TWorld,Sonec ref as TSonec,Now as integer)
+function DroneAutoSpawnDo(Drone ref as TDrone,Screen ref as TSize,World ref as TWorld,Sonec ref as TSonec,Now as integer)
     if Now >= DroneNextAutoSpawnMs
         if Drone.Enabled = FALSE
             DroneSpawn(Drone,Screen,World,Sonec,Now,0)
@@ -270,7 +270,7 @@ function DroneAutoSpawnDo(Drone ref as TDrone,Screen as TSize,World ref as TWorl
     endif
 endfunction
 
-function DroneMove(Drone ref as TDrone,Screen as TSize,Sonec ref as TSonec,Shield ref as TShield,Inenergie ref as TInenergie,Now as integer)
+function DroneMove(Drone ref as TDrone,Screen ref as TSize,Sonec ref as TSonec,Shield ref as TShield,Inenergie ref as TInenergie,Now as integer)
     local DeltaMs as integer
     local TurnChance as integer
     local TargetDx as float
@@ -453,7 +453,7 @@ endfunction
 
 // D3c: swept horizontal segment against Sonec's two-circle body approximation.
 // Apply damage once per projectile, using the existing shield rules.
-function DroneLaserResolve(Sonec ref as TSonec,Shield ref as TShield,Screen as TSize,Now as integer)
+function DroneLaserResolve(Sonec ref as TSonec,Shield ref as TShield,Screen ref as TSize,Now as integer)
     local EndPos as TPosition
     local CircleIndex as integer
     local Entry as float
@@ -484,7 +484,7 @@ function DroneLaserResolve(Sonec ref as TSonec,Shield ref as TShield,Screen as T
 endfunction
 
 // Draw the charge frames at native size, with a centered 30x30 pivot.
-function DroneChargeDraw(SpriteID as integer,Frame as integer,Position as TPosition)
+function DroneChargeDraw(SpriteID as integer,Frame as integer,Position ref as TPosition)
     if SpriteID > 0
         SetSpriteFrame(SpriteID,Frame)
         SetSpriteScaleByOffset(SpriteID,1.0,1.0)
