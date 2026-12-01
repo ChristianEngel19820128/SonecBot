@@ -3,9 +3,82 @@
 // 
 //----------------------------------------------------------------------
 
+#constant JETFIRE_STAGE_COUNT 11
+#constant JETFIRE_PROFILE_COUNT 3
+global JetfireAlphaTable as integer[10]
+global JetfireAlphaReady as integer
+
+function JetfireAlphaInit()
+    local i as integer
+    JetfireAlphaTable[0] = 255
+    for i = 1 to 10
+        JetfireAlphaTable[i] = Floor(JetfireAlphaTable[i-1]*0.75)
+    next i
+    JetfireAlphaReady = TRUE
+endfunction
+
+function JetfireProfileScale(Profile as integer)
+    local Scale as float
+    Scale = 1.0
+    if Profile = 1 then Scale = 0.6
+    if Profile = 2 then Scale = 0.37
+endfunction Scale
+
+function JetfireProfileIndex(Scale as float)
+    if Scale = 1.0 then exitfunction 0
+    if Scale = 0.6 then exitfunction 1
+    if Scale = 0.37 then exitfunction 2
+endfunction -1
+
+function JetfireStageSpriteClear(ProtoJetfire ref as TProtoJetfire)
+    local i as integer
+    for i = 0 to ProtoJetfire.StageSprites.Length
+        if ProtoJetfire.StageSprites[i] > 0 then DeleteSprite(ProtoJetfire.StageSprites[i])
+    next i
+    ProtoJetfire.StageSprites.Length = -1
+    ProtoJetfire.StageFallbacks = 0
+endfunction
+
+// Owned sprite states share the loaded image. No image copies or angle quantization.
+function JetfireStageSpriteBuild(ProtoJetfire ref as TProtoJetfire)
+    local Profile as integer
+    local Stage as integer
+    local SpriteID as integer
+    local Scale as float
+    JetfireStageSpriteClear(ProtoJetfire)
+    if JetfireAlphaReady = FALSE then JetfireAlphaInit()
+    if ProtoJetfire.AnimJetfire.Image.ID <= 0 then exitfunction FALSE
+    for Profile = 0 to JETFIRE_PROFILE_COUNT-1
+        Scale = JetfireProfileScale(Profile)
+        for Stage = 0 to JETFIRE_STAGE_COUNT-1
+            SpriteID = CreateSprite(ProtoJetfire.AnimJetfire.Image.ID)
+            if SpriteID <= 0
+                JetfireStageSpriteClear(ProtoJetfire)
+                exitfunction FALSE
+            endif
+            ProtoJetfire.StageSprites.Insert(SpriteID)
+            SetSpriteVisible(SpriteID,0)
+            SetSpriteScaleByOffset(SpriteID,Scale,Scale)
+            SetSpriteOffset(SpriteID,GetSpriteWidth(SpriteID)*0.5,GetSpriteHeight(SpriteID)*0.5)
+            SetSpriteColor(SpriteID,255,255,255,JetfireAlphaTable[Stage])
+        next Stage
+    next Profile
+endfunction TRUE
+
+function JetfireStageSpriteID(ProtoJetfire ref as TProtoJetfire,Scale as float,Stage as integer)
+    local Profile as integer
+    local Index as integer
+    if Stage < 0 or Stage >= JETFIRE_STAGE_COUNT then exitfunction 0
+    Profile = JetfireProfileIndex(Scale)
+    if Profile < 0 then exitfunction 0
+    Index = Profile*JETFIRE_STAGE_COUNT+Stage
+    if Index > ProtoJetfire.StageSprites.Length then exitfunction 0
+endfunction ProtoJetfire.StageSprites[Index]
+
 function ProtoJetfireLoad(ProtoJetfire ref as TProtoJetfire,File ref as TFilePath)
 	
-	local i as integer
+	JetfireStageSpriteClear(ProtoJetfire)
+	if JetfireAlphaReady = FALSE then JetfireAlphaInit()
 	
 	if FilePathSetAndCheck(File) = TRUE
 		
@@ -13,6 +86,7 @@ function ProtoJetfireLoad(ProtoJetfire ref as TProtoJetfire,File ref as TFilePat
 		
 		if ImageLoad(ProtoJetfire.AnimJetfire.Image) = TRUE
 			SpriteLoad(ProtoJetfire.AnimJetfire)
+            if ProtoJetfire.AnimJetfire.Sprite.ID > 0 then JetfireStageSpriteBuild(ProtoJetfire)
 		endif
 		
 	endif
@@ -122,6 +196,7 @@ function JetfireEmitterSave(Emitter ref as TJetfireEmitter,Position ref as TPosi
 endfunction
 
 function JetfireInit(JetfireList ref as TJetfireList)
+    if JetfireAlphaReady = FALSE then JetfireAlphaInit()
     JetfireList.Jetfire.Length = -1
 endfunction
 
@@ -189,10 +264,11 @@ function JetfireApplyAge(Jetfire ref as TJetfire,Now as integer)
     local Stage as integer
     Stage = JetfireAgeStage(Now-Jetfire.BirthMs)
     if Stage < 0 then exitfunction FALSE
-    while Jetfire.Stage < Stage
-        Jetfire.Alpha = Floor(Jetfire.Alpha*0.75)
-        Jetfire.Stage = Jetfire.Stage+1
-    endwhile
+    if Stage > Jetfire.Stage
+        if JetfireAlphaReady = FALSE then JetfireAlphaInit()
+        Jetfire.Stage = Stage
+        Jetfire.Alpha = JetfireAlphaTable[Stage]
+    endif
 endfunction TRUE
 
 // Stable in-place compaction: each surviving record is visited once.
@@ -213,7 +289,7 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-// Keep the existing renderer and camera transform until J4.
+// Exact J3 fallback for missing pool or a nonstandard scale.
 function JetfireDrawData(Jetfire ref as TJetfire,World ref as TWorld,Data ref as TSpriteData)
     SpritePositionCalc(Data.Position,Jetfire.Position,World.Position)
     Data.Angle = Jetfire.Angle
@@ -231,11 +307,20 @@ endfunction
 
 function JetfireDrawAll(JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld)
     local i as integer
+    local SpriteID as integer
     local Data as TSpriteData
     if ProtoJetfire.AnimJetfire.Sprite.ID <= 0 then exitfunction
     for i = 0 to JetfireList.Jetfire.Length
-        JetfireDrawData(JetfireList.Jetfire[i],World,Data)
-        SpriteDraw(ProtoJetfire.AnimJetfire.Sprite,Data)
+        SpriteID = JetfireStageSpriteID(ProtoJetfire,JetfireList.Jetfire[i].Scale,JetfireList.Jetfire[i].Stage)
+        if SpriteID > 0
+            SetSpriteAngle(SpriteID,JetfireList.Jetfire[i].Angle)
+            SetSpritePositionByOffset(SpriteID,JetfireList.Jetfire[i].Position.x,JetfireList.Jetfire[i].Position.y-World.Position.y)
+            DrawSprite(SpriteID)
+        else
+            ProtoJetfire.StageFallbacks = ProtoJetfire.StageFallbacks+1
+            JetfireDrawData(JetfireList.Jetfire[i],World,Data)
+            SpriteDraw(ProtoJetfire.AnimJetfire.Sprite,Data)
+        endif
     next i
 endfunction
 

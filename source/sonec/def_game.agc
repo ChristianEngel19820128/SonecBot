@@ -200,7 +200,9 @@ type TAnimationData
 endtype
 
 type TProtoJetfire
-	AnimJetfire as TProtoData
+    AnimJetfire as TProtoData
+    StageSprites as integer[-1]
+    StageFallbacks as integer
 endtype
 
 // J3: visual-only particle; no object/sprite/effect timers or flags.

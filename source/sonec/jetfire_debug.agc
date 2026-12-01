@@ -72,6 +72,7 @@ function JetBenchPrepare(Game ref as TGame)
 endfunction
 
 function JetBenchLeave()
+    JetfireStageSpriteClear(JetBenchProto)
     if JetBenchProto.AnimJetfire.Sprite.ID > 0 then DeleteSprite(JetBenchProto.AnimJetfire.Sprite.ID)
     JetBenchProto.AnimJetfire.Sprite.ID = 0
     JetBenchList.Jetfire.Length = -1
@@ -107,6 +108,10 @@ function JetBenchToggle(Game ref as TGame)
         exitfunction
     endif
     SetSpriteVisible(JetBenchProto.AnimJetfire.Sprite.ID,0)
+    if JetfireStageSpriteBuild(JetBenchProto) = FALSE
+        JetBenchError = "Jetfire stage sprite build failed"
+        exitfunction
+    endif
     JetBenchSelfTests(Game)
     if JetBenchFailures > 0
         JetBenchError = "Jetfire self-test failed; series stopped"
@@ -218,6 +223,7 @@ function JetBenchStep(Game ref as TGame,Row ref as TJetBenchRow)
     StartMs = GetMilliseconds()
     JetfireDrawAll(JetBenchList,JetBenchProto,JetBenchWorld)
     DrawMs = GetMilliseconds()-StartMs
+    if JetBenchProto.StageFallbacks > 0 then Errors = Errors+1
     Row.Errors = Row.Errors+Errors
     if JetBenchFrame >= 5*Row.Rate
         Row.Samples = Row.Samples+1
@@ -271,20 +277,20 @@ function JetBenchDraw(Game ref as TGame)
     endif
     if JetBenchState = 1
         JetBenchStep(Game,JetBenchRows[JetBenchCase])
-        S = "Jetfire J3 | case "+Str(JetBenchCase+1)+"/6 | virtual "+Str(JetBenchFrame*1.0/JetBenchRows[JetBenchCase].Rate,1)+"/65s | INSERT: stop"
+        S = "Jetfire J4 | case "+Str(JetBenchCase+1)+"/6 | virtual "+Str(JetBenchFrame*1.0/JetBenchRows[JetBenchCase].Rate,1)+"/65s | INSERT: stop"
         DiagnosticTimerSeriesCell(120,S,12,10,16,1,0)
         DiagnosticTimerSeriesCell(121,"Fixed input frames | 5s warmup + 60s sample | display rate unchanged",12,34,12,0,0)
         S = "Events "+Str(JetBenchRows[JetBenchCase].Events)+" | errors "+Str(JetBenchRows[JetBenchCase].Errors)
         DiagnosticTimerSeriesCell(122,S,12,52,12,0,0)
     else
-        DiagnosticTimerSeriesCell(120,"JETFIRE J3 | checks "+Str(JetBenchChecks-JetBenchFailures)+"/"+Str(JetBenchChecks)+" | INSERT / BACK: debug menu",12,8,16,1,0)
+        DiagnosticTimerSeriesCell(120,"JETFIRE J4 | checks "+Str(JetBenchChecks-JetBenchFailures)+"/"+Str(JetBenchChecks)+" | INSERT / BACK: debug menu",12,8,16,1,0)
         if JetBenchError <> ""
             DiagnosticTimerSeriesCell(121,JetBenchError,12,32,14,2,0)
             exitfunction
         endif
         if JetBenchState = 3
-            DiagnosticTimerSeriesCell(121,"Self tests only | compact dense list, lifetime, emission and fuel",12,32,14,0,0)
-            DiagnosticTimerSeriesCell(122,"Stable compaction | 60/30 events/s | 20-144Hz | no timed series",12,56,12,0,0)
+            DiagnosticTimerSeriesCell(121,"Self tests only | alpha LUT / shared sprite states / dense list",12,32,14,0,0)
+            DiagnosticTimerSeriesCell(122,"Sprites "+Str(JetBenchProto.StageSprites.Length+1)+" | fallback "+Str(JetBenchProto.StageFallbacks)+" | no timed series",12,56,12,0,0)
             exitfunction
         endif
         DiagnosticTimerSeriesCell(121,"Virtual Hz | events / births S/D/B/R | gross fuel | active mean/max/slots | errors",12,30,11,0,0)
@@ -300,7 +306,8 @@ function JetBenchDraw(Game ref as TGame)
             S = "  n "+Str(JetBenchRows[i].Samples)+" | emit "+Str(JetBenchRows[i].EmitMs/N,3)+"/"+Str(JetBenchRows[i].EmitMax)+" life "+Str(JetBenchRows[i].LifeMs/N,3)+"/"+Str(JetBenchRows[i].LifeMax)+" draw "+Str(JetBenchRows[i].DrawMs/N,3)+"/"+Str(JetBenchRows[i].DrawMax)+" frame "+Str(JetBenchRows[i].FrameMs/N,2)+"/"+Str(JetBenchRows[i].FrameMax)+" ms avg/max"
             DiagnosticTimerSeriesCell(101+i*2,S,12,Y+16,11,0,0)
         next i
-        DiagnosticTimerSeriesCell(122,"CPU emit includes counter scans; draw is submission, not GPU. Frame interval includes swap.",12,276,11,0,0)
+        DiagnosticTimerSeriesCell(122,"CPU draw is submission, not GPU. Frame interval includes swap.",12,276,11,0,0)
+        DiagnosticTimerSeriesCell(123,"Shared sprites "+Str(JetBenchProto.StageSprites.Length+1)+" | fallback "+Str(JetBenchProto.StageFallbacks),12,294,11,0,0)
     endif
 endfunction
 
@@ -414,6 +421,58 @@ function JetBenchSelfTests(Game ref as TGame)
     JetfireLifeCycle(List,1500)
     JetBenchCheck(JetfireCountAll(List) = 0)
     JetBenchClockTests(Game)
+    JetBenchSpriteTests()
+endfunction
+
+// Check actual pool ownership, scale mapping, exact alpha, and rebuild.
+function JetBenchSpriteTests()
+    local Profile as integer
+    local Stage as integer
+    local i as integer
+    local SpriteID as integer
+    local ExpectedAlpha as integer
+    local Scale as float
+    local List as TJetfireList
+    local Pos as TPosition
+    local World as TWorld
+    local EmptyProto as TProtoJetfire
+    ExpectedAlpha = 255
+    for Stage = 0 to 10
+        JetBenchCheck(JetfireAlphaTable[Stage] = ExpectedAlpha)
+        ExpectedAlpha = Floor(ExpectedAlpha*0.75)
+    next Stage
+    JetBenchCheck(JetBenchProto.StageSprites.Length = 32)
+    for Profile = 0 to 2
+        Scale = JetfireProfileScale(Profile)
+        JetBenchCheck(JetfireProfileIndex(Scale) = Profile)
+        for Stage = 0 to 10
+            SpriteID = JetfireStageSpriteID(JetBenchProto,Scale,Stage)
+            JetBenchCheck(SpriteID > 0 and SpriteID = JetBenchProto.StageSprites[Profile*11+Stage])
+            if SpriteID > 0
+                JetBenchCheck(GetSpriteExists(SpriteID) = 1)
+            else
+                JetBenchCheck(FALSE)
+            endif
+        next Stage
+    next Profile
+    JetBenchCheck(JetfireStageSpriteID(JetBenchProto,0.5,0) = 0)
+    JetBenchCheck(JetfireStageSpriteID(JetBenchProto,1,-1) = 0)
+    JetBenchCheck(JetfireStageSpriteID(JetBenchProto,1,11) = 0)
+    JetBenchCheck(JetfireStageSpriteID(EmptyProto,1,0) = 0)
+    JetfireStageSpriteClear(JetBenchProto)
+    JetBenchCheck(JetBenchProto.StageSprites.Length = -1 and JetBenchProto.StageFallbacks = 0)
+    JetBenchCheck(JetfireStageSpriteID(JetBenchProto,1,0) = 0)
+    JetBenchCheck(JetfireStageSpriteBuild(JetBenchProto) = TRUE)
+    JetBenchCheck(JetBenchProto.StageSprites.Length = 32)
+    JetfireInit(List)
+    JetfireInsertParticleProfile(List,JetBenchProto,World,Pos,1000,37,0.5)
+    JetfireDrawAll(List,JetBenchProto,World)
+    JetBenchCheck(JetBenchProto.StageFallbacks = 1)
+    JetfireInit(List)
+    JetfireInsertParticleProfile(List,JetBenchProto,World,Pos,1000,37,0.37)
+    JetfireDrawAll(List,JetBenchProto,World)
+    JetBenchCheck(JetBenchProto.StageFallbacks = 1)
+    JetBenchProto.StageFallbacks = 0
 endfunction
 
 // Fast actual AGK emission checks: all four profiles, inclusive 1s endpoints,

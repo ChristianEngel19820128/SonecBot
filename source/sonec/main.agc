@@ -435,6 +435,8 @@ repeat
 
 until GetESCPressed() = 1 or (Device$ <> "html5" and Intro.IsQuit = TRUE)
 
+if JetBenchState > 0 then JetBenchLeave()
+JetfireStageSpriteClear(Game.ProtoJetfire)
 SetRawMouseVisible(1)
 IntroMusicStop(Intro)
 if Intro.MusicSoundID > 0 then DeleteSound(Intro.MusicSoundID)
