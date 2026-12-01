@@ -520,7 +520,7 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function PlateAndChestDrawAll(PlateList ref as TPlateList,ProtoPlate ref as TProtoPlate,ChestList ref as TChestList,ProtoChest ref as TProtoChest,World ref as TWorld,PlayerPosition as TPosition)
+function PlateAndChestDrawAll(PlateList ref as TPlateList,ProtoPlate ref as TProtoPlate,ChestList ref as TChestList,ProtoChest ref as TProtoChest,World ref as TWorld,PlayerPosition ref as TPosition)
 	
 	local i as integer
 	local k as integer
