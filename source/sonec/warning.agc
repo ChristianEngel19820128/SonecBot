@@ -13,7 +13,7 @@
 #constant NOTICE_REPEAT_MS 250
 #constant NOTICE_BAR_ALPHA 89
 
-function WarningCreate(Warning ref as TWarning,Screen as TSize)
+function WarningCreate(Warning ref as TWarning,Screen ref as TSize)
     local i as integer
     Warning.CenterX = Screen.Width*0.5
     Warning.Icon.Image.File.Path = "/media/gfx/effects"
