@@ -42,7 +42,7 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 
 - [x] F7 implemented: independent TFlameEmitter clocks and explicit origin/policy; M+G 1/4/8 emitters at 20/s, 3/3, 1193 optimization tests, 81 timing, M+L 1156, normal fire and B03/B03e. Unsupported factions visual-only, no new enemy damage. Developer acceptance 12/12 on e974709, see HANDOFF.
 
-- [ ] Jetfire J0–J7: verified plan in HANDOFF/TECHNICAL; start J0/J1 in next chat. Centralize insertion, separate fuel from visual timing, fixed-time life/emission, dense compact profile particles, LUT/sprites, A/B and developer production acceptance, optional density tuning. J0/J1 developer acceptance 10/10, 134/134, six benchmark rows zero errors, B03 28/28 and B03e 72/72. Screenshot recorded in HANDOFF/TECHNICAL. Separate pre-J1 performance comparison not supplied. New square black/white jet sprite developer-reported; verify asset on develop before removing sprite angle, retain nozzle geometry. J2 next: calibrate lifetime and fuel against measured 60Hz baseline. J2 not started.
+- [ ] Jetfire J0–J7: J0/J1/J2a/J2b accepted, J3 current; J4 LUT/shared sprites, J5 measured comparison, J6 integration acceptance, J7 mathematical density/visual review last. See TECHNICAL.md.
 
 - [x] DBG0: debug.agc active; developer compile and diagnostic spot checks successful; inactive explosion_debug.agc removed. Full diagnostic suite regression not separately reported.
 - [x] REF0–REF4 complete: 165/166 converted; one intentional Bomber Impact copy, 60/60 package checks and REF3 comparison. See TECHNICAL.md.
@@ -62,4 +62,4 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 - [x] REF4: independent 53-file signature scan matches developer PHP: 892 functions, 137 types, 1469 REF, 1 intentional value, 0 parser hints.
 - [x] Community PHP analyzer PHP1–PHP8: SonecBot developer acceptance 10/10 on d9ec480. Further real-project validation pending community feedback; pause analyzer work.
 - [x] Jetfire J2a: developer acceptance 9/9 on 566f499, 175/175 self tests and B03/B03e PASS.
-- [ ] Jetfire J2b: fixed 60/30Hz emission clocks and independent nominal 120 energy/s implemented; developer compile, 232/232 short tests, fuel/visual/gameplay/pause and B03/B03e regression pending. Then J3 compact dense.
+- [ ] Jetfire J3: compact dense record implemented; J2b developer 12/12, 232/232 on a72021f. J3 compile, 240/240 short checks, visual/pause/restart and B03/B03e pending. Then J4, J5, J6 and J7 mathematical density review (especially bomber).

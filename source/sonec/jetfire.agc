@@ -122,43 +122,20 @@ function JetfireEmitterSave(Emitter ref as TJetfireEmitter,Position ref as TPosi
 endfunction
 
 function JetfireInit(JetfireList ref as TJetfireList)
-	
-	TimeSet(JetfireList.CreateTimer,10,1)
-	JetfireList.Jetfire.Length = -1
-	JetfireList.FirstFree = 0
-	
+    JetfireList.Jetfire.Length = -1
 endfunction
 
 //----------------------------------------------------------------------
 // 
 //----------------------------------------------------------------------
 
-function JetfireNew(Jetfire ref as TJetfire,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Position ref as TPosition,Now)
-	
-	Jetfire.Enabled = TRUE
-	TimeSet(Jetfire.ObjectData.MoveTimer,10,10)
-	TimeReset(Jetfire.ObjectData.MoveTimer,Now)
-	
-	Jetfire.ObjectData.Position.x = Position.x
-	Jetfire.ObjectData.Position.y = Position.y
-	
-	Jetfire.ObjectData.Size.Width = GetSpriteWidth(ProtoJetfire.AnimJetfire.Sprite.ID)
-	Jetfire.ObjectData.Size.Height = GetSpriteHeight(ProtoJetfire.AnimJetfire.Sprite.ID)
-	
-	TimeSet(Jetfire.EffectData.LifeCycleTimer,10,1)
-	TimeReset(Jetfire.EffectData.LifeCycleTimer,Now)
-	
-	Jetfire.EffectData.LifeCycle = 0
-	Jetfire.EffectData.LifeCycleMax = 10
-	
-	Jetfire.SpriteData.Angle = 0
-	Jetfire.SpriteData.Center = TRUE
-	Jetfire.SpriteData.Scale = 1
-	
-	ColorSet(Jetfire.SpriteData.Color,255,255,255,255)
-	
-	SpritePositionCalc(Jetfire.SpriteData.Position,Jetfire.ObjectData.Position,World.Position)
-	
+function JetfireNew(Jetfire ref as TJetfire,Position ref as TPosition,Birth as integer,Angle as float,Scale as float)
+    Jetfire.Position = Position
+    Jetfire.Angle = Angle
+    Jetfire.Scale = Scale
+    Jetfire.BirthMs = Birth
+    Jetfire.Stage = 0
+    Jetfire.Alpha = 255
 endfunction
 
 //----------------------------------------------------------------------
@@ -168,33 +145,11 @@ endfunction
 // Insert one visual particle. Scheduled births receive the correct alpha
 // immediately, even when inserted after this frame's lifecycle pass.
 function JetfireInsertScheduled(JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Position ref as TPosition,Birth as integer,Now as integer,Angle as float,Scale as float)
-	local Found as integer
-	local i as integer
-	local Jetfire as TJetfire
-	JetfireNew(Jetfire,ProtoJetfire,World,Position,Birth)
-	Jetfire.SpriteData.Angle = Angle
-	Jetfire.SpriteData.Scale = Scale
-	JetfireApplyAge(Jetfire,Now)
-	if Jetfire.Enabled = FALSE then exitfunction
-	
-	Found = FALSE
-	i = JetfireList.FirstFree
-	while Found = FALSE and i <= JetfireList.Jetfire.Length
-		if JetfireList.Jetfire[i].Enabled = FALSE
-			Found = TRUE
-		else
-			i = i+1
-		endif
-	endwhile
-	
-	if Found = FALSE
-		JetfireList.Jetfire.Insert(Jetfire)
-		JetfireList.FirstFree = JetfireList.Jetfire.Length
-	else
-		JetfireList.Jetfire[i] = Jetfire
-		JetfireList.FirstFree = i+1
-	endif
-	
+    local Jetfire as TJetfire
+    JetfireNew(Jetfire,Position,Birth,Angle,Scale)
+    if JetfireApplyAge(Jetfire,Now) = TRUE
+        JetfireList.Jetfire.Insert(Jetfire)
+    endif
 endfunction
 
 function JetfireInsertParticleProfile(JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Position ref as TPosition,Now as integer,Angle as float,Scale as float)
@@ -205,43 +160,20 @@ function JetfireInsertParticle(JetfireList ref as TJetfireList,ProtoJetfire ref 
 	JetfireInsertParticleProfile(JetfireList,ProtoJetfire,World,Position,Now,0,1)
 endfunction
 
-function JetfireAdd(JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld,Position ref as TPosition,Now as integer)
-	
-	local Value as integer
-	
-	Value = FALSE
-	
-	if TimeGetDelta(JetfireList.CreateTimer,Now) > 0
-		
-		JetfireInsertParticle(JetfireList,ProtoJetfire,World,Position,Now)
 
-		Value = TRUE
-		
-		TimeReset(JetfireList.CreateTimer,Now)
-	
-	endif
-	
-endfunction Value
 
 //----------------------------------------------------------------------
 // 
 //----------------------------------------------------------------------
 
-function JetfireDelete(JetfireList ref as TJetfireList,Index as integer)
-	
-	JetfireList.Jetfire[Index].Enabled = FALSE
-	if JetfireList.FirstFree > Index
-		JetfireList.FirstFree = Index
-	endif
-	
-endfunction
+
 
 //----------------------------------------------------------------------
 // 
 //----------------------------------------------------------------------
 
 // J2a: 11 legacy visual stages at nominal 60 Hz, fixed age in game time.
-// The original LifeCycleTimer.Stamp is the immutable birth timestamp until J3.
+// BirthMs is immutable; the compact record retains the exact legacy alpha recurrence.
 #constant JETFIRE_LIFETIME_MS 183
 
 function JetfireAgeStage(Age as integer)
@@ -255,44 +187,42 @@ endfunction Stage
 
 function JetfireApplyAge(Jetfire ref as TJetfire,Now as integer)
     local Stage as integer
-    local Alpha as integer
-    Stage = JetfireAgeStage(Now-Jetfire.EffectData.LifeCycleTimer.Stamp)
-    if Stage < 0
-        Jetfire.Enabled = FALSE
-        exitfunction
-    endif
-    if Stage > Jetfire.EffectData.LifeCycle
-        Alpha = Jetfire.SpriteData.Color.Alpha
-        while Jetfire.EffectData.LifeCycle < Stage
-            Alpha = Floor(Alpha*0.75)
-            Jetfire.EffectData.LifeCycle = Jetfire.EffectData.LifeCycle+1
-        endwhile
-        ColorSet(Jetfire.SpriteData.Color,255,255,255,Alpha)
-    endif
-endfunction
+    Stage = JetfireAgeStage(Now-Jetfire.BirthMs)
+    if Stage < 0 then exitfunction FALSE
+    while Jetfire.Stage < Stage
+        Jetfire.Alpha = Floor(Jetfire.Alpha*0.75)
+        Jetfire.Stage = Jetfire.Stage+1
+    endwhile
+endfunction TRUE
 
+// Stable in-place compaction: each surviving record is visited once.
 function JetfireLifeCycle(JetfireList ref as TJetfireList,Now as integer)
     local i as integer
+    local WriteIndex as integer
+    WriteIndex = 0
     for i = 0 to JetfireList.Jetfire.Length
-        if JetfireList.Jetfire[i].Enabled = TRUE
-            JetfireApplyAge(JetfireList.Jetfire[i],Now)
-            if JetfireList.Jetfire[i].Enabled = FALSE then JetfireDelete(JetfireList,i)
+        if JetfireApplyAge(JetfireList.Jetfire[i],Now) = TRUE
+            if WriteIndex <> i then JetfireList.Jetfire[WriteIndex] = JetfireList.Jetfire[i]
+            WriteIndex = WriteIndex+1
         endif
     next i
+    if WriteIndex <> JetfireList.Jetfire.Length+1 then JetfireList.Jetfire.Length = WriteIndex-1
 endfunction
 
 //----------------------------------------------------------------------
 // 
 //----------------------------------------------------------------------
 
-function JetfireDraw(Jetfire ref as TJetfire,ProtoJetfire ref as TProtoJetfire,World ref as TWorld)
-	
-	if Jetfire.Enabled = TRUE
-		// Recalculate from world coordinates each frame as the camera moves.
-		SpritePositionCalc(Jetfire.SpriteData.Position,Jetfire.ObjectData.Position,World.Position)
-		SpriteDraw(ProtoJetfire.AnimJetfire.Sprite,Jetfire.SpriteData)
-	endif
-	
+// Keep the existing renderer and camera transform until J4.
+function JetfireDrawData(Jetfire ref as TJetfire,World ref as TWorld,Data ref as TSpriteData)
+    SpritePositionCalc(Data.Position,Jetfire.Position,World.Position)
+    Data.Angle = Jetfire.Angle
+    Data.Scale = Jetfire.Scale
+    Data.Center = TRUE
+    Data.OffsetOn = FALSE
+    Data.Offset.x = 0
+    Data.Offset.y = 0
+    ColorSet(Data.Color,255,255,255,Jetfire.Alpha)
 endfunction
 
 //----------------------------------------------------------------------
@@ -300,13 +230,13 @@ endfunction
 //----------------------------------------------------------------------
 
 function JetfireDrawAll(JetfireList ref as TJetfireList,ProtoJetfire ref as TProtoJetfire,World ref as TWorld)
-	
-	local i as integer
-	
-	for i = 0 to JetfireList.Jetfire.Length
-		JetfireDraw(JetfireList.Jetfire[i],ProtoJetfire,World)
-	next i
-	
+    local i as integer
+    local Data as TSpriteData
+    if ProtoJetfire.AnimJetfire.Sprite.ID <= 0 then exitfunction
+    for i = 0 to JetfireList.Jetfire.Length
+        JetfireDrawData(JetfireList.Jetfire[i],World,Data)
+        SpriteDraw(ProtoJetfire.AnimJetfire.Sprite,Data)
+    next i
 endfunction
 
 //----------------------------------------------------------------------
@@ -314,19 +244,7 @@ endfunction
 //----------------------------------------------------------------------
 
 function JetfireCountAll(JetfireList ref as TJetfireList)
-	
-	local i as integer
-	local Count as integer
-	
-	Count = 0
-	
-	for i = 0 to JetfireList.Jetfire.Length
-		if JetfireList.Jetfire[i].Enabled = TRUE
-			Count = Count +1
-		endif
-	next i
-	
-endfunction Count
+endfunction JetfireList.Jetfire.Length+1
 
 //----------------------------------------------------------------------
 // 

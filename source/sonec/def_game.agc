@@ -203,11 +203,14 @@ type TProtoJetfire
 	AnimJetfire as TProtoData
 endtype
 
+// J3: visual-only particle; no object/sprite/effect timers or flags.
 type TJetfire
-	Enabled as integer
-	ObjectData as TObjectData
-	SpriteData as TSpriteData
-	EffectData as TEffectData
+    Position as TPosition
+    Angle as float
+    Scale as float
+    BirthMs as integer
+    Stage as integer
+    Alpha as integer
 endtype
 
 // J2b: fixed-point emission credit (1000 units per event).
@@ -227,9 +230,7 @@ type TJetfireEmitter
 endtype
 
 type TJetfireList
-	FirstFree as integer
-	Jetfire as TJetfire[-1]
-	CreateTimer as TTime
+    Jetfire as TJetfire[-1]
 endtype
 
 type TProtoEnergie

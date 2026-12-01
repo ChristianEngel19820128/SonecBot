@@ -271,20 +271,20 @@ function JetBenchDraw(Game ref as TGame)
     endif
     if JetBenchState = 1
         JetBenchStep(Game,JetBenchRows[JetBenchCase])
-        S = "Jetfire J2b | case "+Str(JetBenchCase+1)+"/6 | virtual "+Str(JetBenchFrame*1.0/JetBenchRows[JetBenchCase].Rate,1)+"/65s | INSERT: stop"
+        S = "Jetfire J3 | case "+Str(JetBenchCase+1)+"/6 | virtual "+Str(JetBenchFrame*1.0/JetBenchRows[JetBenchCase].Rate,1)+"/65s | INSERT: stop"
         DiagnosticTimerSeriesCell(120,S,12,10,16,1,0)
         DiagnosticTimerSeriesCell(121,"Fixed input frames | 5s warmup + 60s sample | display rate unchanged",12,34,12,0,0)
         S = "Events "+Str(JetBenchRows[JetBenchCase].Events)+" | errors "+Str(JetBenchRows[JetBenchCase].Errors)
         DiagnosticTimerSeriesCell(122,S,12,52,12,0,0)
     else
-        DiagnosticTimerSeriesCell(120,"JETFIRE J2b | checks "+Str(JetBenchChecks-JetBenchFailures)+"/"+Str(JetBenchChecks)+" | INSERT / BACK: debug menu",12,8,16,1,0)
+        DiagnosticTimerSeriesCell(120,"JETFIRE J3 | checks "+Str(JetBenchChecks-JetBenchFailures)+"/"+Str(JetBenchChecks)+" | INSERT / BACK: debug menu",12,8,16,1,0)
         if JetBenchError <> ""
             DiagnosticTimerSeriesCell(121,JetBenchError,12,32,14,2,0)
             exitfunction
         endif
         if JetBenchState = 3
-            DiagnosticTimerSeriesCell(121,"Self tests only | fixed lifetime, emission and fuel | no timed series",12,32,14,0,0)
-            DiagnosticTimerSeriesCell(122,"60/30 events/s | 20-144Hz | duplicate, empty, stall, pose and restart",12,56,12,0,0)
+            DiagnosticTimerSeriesCell(121,"Self tests only | compact dense list, lifetime, emission and fuel",12,32,14,0,0)
+            DiagnosticTimerSeriesCell(122,"Stable compaction | 60/30 events/s | 20-144Hz | no timed series",12,56,12,0,0)
             exitfunction
         endif
         DiagnosticTimerSeriesCell(121,"Virtual Hz | events / births S/D/B/R | gross fuel | active mean/max/slots | errors",12,30,11,0,0)
@@ -311,14 +311,12 @@ endfunction
 
 function JetBenchSelfTests(Game ref as TGame)
     local List as TJetfireList
-    local RefParticle as TJetfire
+    local Data as TSpriteData
     local Pos as TPosition
     local World as TWorld
     local Angle as float
     local Scale as float
     local i as integer
-    local Slot as integer
-    local ExpectedFirst as integer
     local Age as integer
     local ExpectedAlpha as integer
     JetBenchChecks = 0
@@ -338,32 +336,51 @@ function JetBenchSelfTests(Game ref as TGame)
             Angle = 37
             Scale = 0.37
         endif
-        Slot = i
-        if i >= 8
-            Slot = (i-8)*2
-            JetfireDelete(List,Slot)
-        endif
-        JetfireNew(RefParticle,JetBenchProto,World,Pos,1000+i)
-        RefParticle.SpriteData.Angle = Angle
-        RefParticle.SpriteData.Scale = Scale
         JetfireInsertParticleProfile(List,JetBenchProto,World,Pos,1000+i,Angle,Scale)
-        JetBenchCheck(List.Jetfire[Slot].Enabled = TRUE)
-        JetBenchCheck(List.Jetfire[Slot].ObjectData.Position.x = RefParticle.ObjectData.Position.x and List.Jetfire[Slot].ObjectData.Position.y = RefParticle.ObjectData.Position.y)
-        JetBenchCheck(List.Jetfire[Slot].SpriteData.Position.x = RefParticle.SpriteData.Position.x and List.Jetfire[Slot].SpriteData.Position.y = RefParticle.SpriteData.Position.y)
-        JetBenchCheck(List.Jetfire[Slot].ObjectData.Size.Width = RefParticle.ObjectData.Size.Width and List.Jetfire[Slot].ObjectData.Size.Height = RefParticle.ObjectData.Size.Height)
-        JetBenchCheck(List.Jetfire[Slot].SpriteData.Scale = Scale and List.Jetfire[Slot].SpriteData.Angle = Angle)
-        JetBenchCheck(List.Jetfire[Slot].SpriteData.Color.Alpha = 255 and List.Jetfire[Slot].SpriteData.Center = TRUE)
-        JetBenchCheck(List.Jetfire[Slot].EffectData.LifeCycle = 0 and List.Jetfire[Slot].EffectData.LifeCycleMax = 10)
-        JetBenchCheck(List.Jetfire[Slot].EffectData.LifeCycleTimer.Stamp = 1000+i and List.Jetfire[Slot].EffectData.LifeCycleTimer.Span = 10)
-        JetBenchCheck(List.Jetfire[Slot].ObjectData.MoveTimer.Stamp = 1000+i and List.Jetfire[Slot].ObjectData.MoveTimer.Span = 10)
-        ExpectedFirst = Slot
-        if i >= 8 then ExpectedFirst = Slot+1
-        JetBenchCheck(List.FirstFree = ExpectedFirst)
-        JetBenchCheck(List.CreateTimer.Stamp = 0)
+        JetBenchCheck(List.Jetfire.Length = i)
+        JetBenchCheck(List.Jetfire[i].Position.x = Pos.x and List.Jetfire[i].Position.y = Pos.y)
+        JetBenchCheck(List.Jetfire[i].Scale = Scale and List.Jetfire[i].Angle = Angle)
+        JetBenchCheck(List.Jetfire[i].BirthMs = 1000+i)
+        JetBenchCheck(List.Jetfire[i].Stage = 0 and List.Jetfire[i].Alpha = 255)
+        JetBenchCheck(JetfireCountAll(List) = i+1)
+        JetfireDrawData(List.Jetfire[i],World,Data)
+        JetBenchCheck(Data.Position.x = Pos.x and Data.Position.y = Pos.y-42)
+        JetBenchCheck(Data.Scale = Scale and Data.Angle = Angle)
+        JetBenchCheck(Data.Center = TRUE and Data.OffsetOn = FALSE)
+        JetBenchCheck(Data.Color.Red = 255 and Data.Color.Green = 255 and Data.Color.Blue = 255 and Data.Color.Alpha = 255 and Data.Color.Value = MakeColor(255,255,255,255))
+        World.Position.y = 84
+        JetfireDrawData(List.Jetfire[i],World,Data)
+        JetBenchCheck(Data.Position.y = Pos.y-84 and List.Jetfire[i].Position.y = Pos.y)
+        World.Position.y = 42
     next i
-    JetBenchCheck(List.Jetfire.Length = 7)
-    i = JetfireCountAll(List)
-    JetBenchCheck(i = 8)
+    JetBenchCheck(List.Jetfire.Length = 11)
+    JetBenchCheck(JetfireCountAll(List) = 12)
+
+    // J3: expiry can occur in the middle because scheduled births interleave.
+    JetfireInit(List)
+    JetBenchCheck(JetfireCountAll(List) = 0)
+    Pos.x = 10
+    JetfireInsertParticle(List,JetBenchProto,World,Pos,1000)
+    Pos.x = 20
+    JetfireInsertParticle(List,JetBenchProto,World,Pos,900)
+    Pos.x = 30
+    JetfireInsertParticle(List,JetBenchProto,World,Pos,1100)
+    Pos.x = 40
+    JetfireInsertParticle(List,JetBenchProto,World,Pos,950)
+    Pos.x = 50
+    JetfireInsertParticle(List,JetBenchProto,World,Pos,910)
+    JetBenchCheck(JetfireCountAll(List) = 5)
+    JetfireLifeCycle(List,1100)
+    JetBenchCheck(List.Jetfire.Length = 2 and JetfireCountAll(List) = 3)
+    JetBenchCheck(List.Jetfire[0].Position.x = 10 and List.Jetfire[1].Position.x = 30 and List.Jetfire[2].Position.x = 40)
+    JetBenchCheck(List.Jetfire[0].Stage = 6 and List.Jetfire[0].Alpha = 45 and List.Jetfire[1].Alpha = 255 and List.Jetfire[2].Stage = 9 and List.Jetfire[2].Alpha = 18)
+    Pos.x = 60
+    JetfireInsertParticle(List,JetBenchProto,World,Pos,1100)
+    JetBenchCheck(JetfireCountAll(List) = 4 and List.Jetfire[3].Position.x = 60)
+    JetfireLifeCycle(List,1100)
+    JetBenchCheck(JetfireCountAll(List) = 4 and List.Jetfire[2].Position.x = 40 and List.Jetfire[3].BirthMs = 1100)
+    JetfireLifeCycle(List,1283)
+    JetBenchCheck(List.Jetfire.Length = -1 and JetfireCountAll(List) = 0)
 
     // J2a: compare against nominal 60Hz boundaries and legacy alpha recurrence.
     JetfireInit(List)
@@ -377,25 +394,25 @@ function JetBenchSelfTests(Game ref as TGame)
             ExpectedAlpha = Floor(ExpectedAlpha*0.75)
         endif
         JetfireLifeCycle(List,1000+Age)
-        JetBenchCheck(List.Jetfire[0].Enabled = TRUE and List.Jetfire[0].EffectData.LifeCycle = i and List.Jetfire[0].SpriteData.Color.Alpha = ExpectedAlpha and List.Jetfire[0].EffectData.LifeCycleTimer.Stamp = 1000)
+        JetBenchCheck(List.Jetfire[0].Stage = i and List.Jetfire[0].Alpha = ExpectedAlpha and List.Jetfire[0].BirthMs = 1000)
     next i
     JetBenchCheck(JetfireAgeStage(-1) = 0)
     JetBenchCheck(JetfireAgeStage(183) = -1)
     JetBenchCheck(JetfireAgeStage(1000) = -1)
     JetfireLifeCycle(List,1182)
-    JetBenchCheck(List.Jetfire[0].Enabled = TRUE and List.Jetfire[0].SpriteData.Color.Alpha = 13)
+    JetBenchCheck(List.Jetfire[0].Alpha = 13)
     JetfireLifeCycle(List,1183)
-    JetBenchCheck(List.Jetfire[0].Enabled = FALSE)
+    JetBenchCheck(JetfireCountAll(List) = 0)
     JetfireInit(List)
     JetfireInsertParticle(List,JetBenchProto,World,Pos,1000)
     JetfireLifeCycle(List,1100)
-    JetBenchCheck(List.Jetfire[0].EffectData.LifeCycle = 6 and List.Jetfire[0].SpriteData.Color.Alpha = 45)
+    JetBenchCheck(List.Jetfire[0].Stage = 6 and List.Jetfire[0].Alpha = 45)
     JetfireLifeCycle(List,1100)
-    JetBenchCheck(List.Jetfire[0].EffectData.LifeCycle = 6 and List.Jetfire[0].SpriteData.Color.Alpha = 45)
+    JetBenchCheck(List.Jetfire[0].Stage = 6 and List.Jetfire[0].Alpha = 45)
     JetfireLifeCycle(List,1166)
-    JetBenchCheck(List.Jetfire[0].EffectData.LifeCycle = 10 and List.Jetfire[0].SpriteData.Color.Alpha = 13)
+    JetBenchCheck(List.Jetfire[0].Stage = 10 and List.Jetfire[0].Alpha = 13)
     JetfireLifeCycle(List,1500)
-    JetBenchCheck(List.Jetfire[0].Enabled = FALSE)
+    JetBenchCheck(JetfireCountAll(List) = 0)
     JetBenchClockTests(Game)
 endfunction
 
@@ -563,7 +580,7 @@ function JetBenchClockTests(Game ref as TGame)
     JetBenchCheck(abs(JetfireEmitterAngle(Emitter,10,0.5)-360.0) < 0.001)
     JetfireInit(List)
     JetfireInsertScheduled(List,JetBenchProto,World,Sample,1017,1050,0,1)
-    JetBenchCheck(List.Jetfire[0].EffectData.LifeCycle = 2 and List.Jetfire[0].SpriteData.Color.Alpha = 143)
+    JetBenchCheck(List.Jetfire[0].Stage = 2 and List.Jetfire[0].Alpha = 143)
     JetfireEmitterSave(Emitter,Pos,10,1050)
     Due = JetfireEmitterStep(Emitter,Pos,1050,60)
     JetBenchCheck(Due = 0)
@@ -590,7 +607,7 @@ function JetBenchClockTests(Game ref as TGame)
     Player.ObjectData.Position.x = 24
     SonecJetfireAdd(Player,List,JetBenchProto,World,Pos,10017)
     JetBenchCheck(Player.Energy.State = 96 and JetfireCountAll(List) = 4)
-    JetBenchCheck(abs(List.Jetfire[1].ObjectData.Position.x-12.0) < 0.001 and abs(List.Jetfire[2].ObjectData.Position.x-4.0) < 0.001 and abs(List.Jetfire[3].ObjectData.Position.x-8.0) < 0.001)
+    JetBenchCheck(abs(List.Jetfire[1].Position.x-12.0) < 0.001 and abs(List.Jetfire[2].Position.x-4.0) < 0.001 and abs(List.Jetfire[3].Position.x-8.0) < 0.001)
 
     for CaseIndex = 0 to 1
         Rate = 60
