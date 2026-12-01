@@ -3,7 +3,7 @@
 // 
 //----------------------------------------------------------------------
 
-function ProtoTowerLoad(ProtoTower ref as TProtoTower,File as TFilePath)
+function ProtoTowerLoad(ProtoTower ref as TProtoTower,File ref as TFilePath)
 	
 	local i as integer
 	
