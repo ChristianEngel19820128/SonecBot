@@ -3,7 +3,7 @@
 // 
 //----------------------------------------------------------------------
 
-function ProtoPlasmaBlitzLoad(ProtoPlasmaBlitz ref as TProtoPlasmaBlitz,File as TFilePath)
+function ProtoPlasmaBlitzLoad(ProtoPlasmaBlitz ref as TProtoPlasmaBlitz,File ref as TFilePath)
 	
 	local i as integer
 	
