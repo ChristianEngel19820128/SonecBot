@@ -106,7 +106,7 @@ function JetBenchToggle(Game ref as TGame)
         JetBenchError = "Benchmark sprite creation failed"
         exitfunction
     endif
-    SetSpriteVisible(JetBenchProto.AnimJetfire.Sprite.ID,0)
+    SetSpriteVisible(JetBenchProto.AnimJetfire.Sprite.ID,1)
     JetBenchSelfTests(Game)
     if JetBenchFailures > 0
         JetBenchError = "Jetfire self-test failed; series stopped"
