@@ -3,7 +3,7 @@
 // 
 //----------------------------------------------------------------------
 
-function ProtoFlashLoad(ProtoFlash ref as TProtoFlash,File as TFilePath)
+function ProtoFlashLoad(ProtoFlash ref as TProtoFlash,File ref as TFilePath)
 	
 	local i as integer
 	
