@@ -14,7 +14,7 @@ endtype
 //
 //----------------------------------------------------------------------
 
-function FilePathSetAndCheck(Source as TFilePath)
+function FilePathSetAndCheck(Source ref as TFilePath)
 
 	local Value as integer
 
@@ -34,7 +34,7 @@ endfunction Value
 //
 //----------------------------------------------------------------------
 
-function ReadFileString(Source as TFilePath)
+function ReadFileString(Source ref as TFilePath)
 
 	local FileID as integer
 	local FileString as string
