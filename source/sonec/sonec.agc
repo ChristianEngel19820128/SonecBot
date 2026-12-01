@@ -253,7 +253,7 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
-function ProtoSonecLoad(ProtoSonec ref as TProtoSonec,File as TFilePath)
+function ProtoSonecLoad(ProtoSonec ref as TProtoSonec,File ref as TFilePath)
 	
 	if FilePathSetAndCheck(File) = TRUE
 		
