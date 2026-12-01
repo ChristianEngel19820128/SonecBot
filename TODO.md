@@ -53,4 +53,5 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 - [x] REF2a: developer acceptance 6/6 on 8db403e; PHP 162 value parameters, 0 parser hints, B03 28/28, B03e 72/72.
 - [x] REF2b: developer acceptance 8/8 on 084bdcd; PHP 119 by-value / 0 parser hints; B03/B03e and Flame damage/order regressions PASS.
 - [x] REF2c: developer acceptance 9/9 on 7d865c6; PHP 86 value parameters, 0 parser hints; all collision and Flame regressions PASS.
-- [ ] REF2d: 27 inputs (25 TPosition, 2 TSpeed) across 24 functions in ten particle/weapon/pickup modules converted to ref; 59 call sites checked in 53 files; expected 59 remaining value parameters. Developer compile/PHP/regression pending; REF2e remaining position/size/speed next.
+- [x] REF2d: developer acceptance 10/10 on 1b0166c; PHP 59 value parameters, 0 parser hints; Jetfire 134/134, Flame and B03/B03e PASS.
+- [ ] REF2e: 38 read-only position/size/speed inputs converted across 12 files, intentional Bomber Impact value retained. Final exact signature-only comparison passed. Expected 21 remaining candidates; developer compile/PHP/regression pending. REF2f file paths next.
