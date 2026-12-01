@@ -3,7 +3,7 @@
 // 
 //----------------------------------------------------------------------
 
-function ProtoShieldLoad(ProtoShield ref as TProtoShield,File as TFilePath)
+function ProtoShieldLoad(ProtoShield ref as TProtoShield,File ref as TFilePath)
 	
 	local i as integer
 	
