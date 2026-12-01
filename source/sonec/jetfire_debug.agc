@@ -1,4 +1,4 @@
-// J0: isolated deterministic input, production emitters, legacy lifecycle.
+// J0/J2: isolated deterministic input, production emitters and lifecycle.
 // Fixed virtual 30/60/120 Hz, one step per displayed frame (no VSync change).
 type TJetBenchRow
     Rate as integer
@@ -113,6 +113,10 @@ function JetBenchToggle(Game ref as TGame)
     endif
     SetSpriteVisible(JetBenchProto.AnimJetfire.Sprite.ID,0)
     JetBenchSelfTests()
+    if JetBenchFailures > 0
+        JetBenchError = "Jetfire self-test failed; series stopped"
+        exitfunction
+    endif
     JetBenchPrepare(Game)
     JetBenchState = 1
 endfunction
@@ -277,15 +281,20 @@ function JetBenchDraw(Game ref as TGame)
     endif
     if JetBenchState = 1
         JetBenchStep(Game,JetBenchRows[JetBenchCase])
-        S = "Jetfire J0 | case "+Str(JetBenchCase+1)+"/6 | virtual "+Str(JetBenchFrame*1.0/JetBenchRows[JetBenchCase].Rate,1)+"/65s | INSERT: stop"
+        S = "Jetfire J2a | case "+Str(JetBenchCase+1)+"/6 | virtual "+Str(JetBenchFrame*1.0/JetBenchRows[JetBenchCase].Rate,1)+"/65s | INSERT: stop"
         DiagnosticTimerSeriesCell(120,S,12,10,16,1,0)
         DiagnosticTimerSeriesCell(121,"Fixed input frames | 5s warmup + 60s sample | display rate unchanged",12,34,12,0,0)
         S = "Events "+Str(JetBenchRows[JetBenchCase].Events)+" | errors "+Str(JetBenchRows[JetBenchCase].Errors)
         DiagnosticTimerSeriesCell(122,S,12,52,12,0,0)
     else
-        DiagnosticTimerSeriesCell(120,"JETFIRE J0/J1 | checks "+Str(JetBenchChecks-JetBenchFailures)+"/"+Str(JetBenchChecks)+" | INSERT / BACK: debug menu",12,8,16,1,0)
+        DiagnosticTimerSeriesCell(120,"JETFIRE J2a | checks "+Str(JetBenchChecks-JetBenchFailures)+"/"+Str(JetBenchChecks)+" | INSERT / BACK: debug menu",12,8,16,1,0)
         if JetBenchError <> ""
             DiagnosticTimerSeriesCell(121,JetBenchError,12,32,14,2,0)
+            exitfunction
+        endif
+        if JetBenchState = 3
+            DiagnosticTimerSeriesCell(121,"Self tests only | fixed 183ms visual lifetime | no timed series",12,32,14,0,0)
+            DiagnosticTimerSeriesCell(122,"Constructor, reuse, exact stages, alpha, skipped frames and expiry",12,56,12,0,0)
             exitfunction
         endif
         DiagnosticTimerSeriesCell(121,"Virtual Hz | events / births S/D/B/R | gross fuel | active mean/max/slots | errors",12,30,11,0,0)
@@ -320,6 +329,8 @@ function JetBenchSelfTests()
     local i as integer
     local Slot as integer
     local ExpectedFirst as integer
+    local Age as integer
+    local ExpectedAlpha as integer
     JetBenchChecks = 0
     JetBenchFailures = 0
     JetfireInit(List)
@@ -363,4 +374,36 @@ function JetBenchSelfTests()
     JetBenchCheck(List.Jetfire.Length = 7)
     i = JetfireCountAll(List)
     JetBenchCheck(i = 8)
+
+    // J2a: compare against nominal 60Hz boundaries and legacy alpha recurrence.
+    JetfireInit(List)
+    JetfireInsertParticle(List,JetBenchProto,World,Pos,1000)
+    ExpectedAlpha = 255
+    for i = 0 to 10
+        Age = Floor(i*1000.0/60.0)
+        JetBenchCheck(JetfireAgeStage(Age) = i)
+        if i > 0
+            JetBenchCheck(JetfireAgeStage(Age-1) = i-1)
+            ExpectedAlpha = Floor(ExpectedAlpha*0.75)
+        endif
+        JetfireLifeCycle(List,1000+Age)
+        JetBenchCheck(List.Jetfire[0].Enabled = TRUE and List.Jetfire[0].EffectData.LifeCycle = i and List.Jetfire[0].SpriteData.Color.Alpha = ExpectedAlpha and List.Jetfire[0].EffectData.LifeCycleTimer.Stamp = 1000)
+    next i
+    JetBenchCheck(JetfireAgeStage(-1) = 0)
+    JetBenchCheck(JetfireAgeStage(183) = -1)
+    JetBenchCheck(JetfireAgeStage(1000) = -1)
+    JetfireLifeCycle(List,1182)
+    JetBenchCheck(List.Jetfire[0].Enabled = TRUE and List.Jetfire[0].SpriteData.Color.Alpha = 13)
+    JetfireLifeCycle(List,1183)
+    JetBenchCheck(List.Jetfire[0].Enabled = FALSE)
+    JetfireInit(List)
+    JetfireInsertParticle(List,JetBenchProto,World,Pos,1000)
+    JetfireLifeCycle(List,1100)
+    JetBenchCheck(List.Jetfire[0].EffectData.LifeCycle = 6 and List.Jetfire[0].SpriteData.Color.Alpha = 45)
+    JetfireLifeCycle(List,1100)
+    JetBenchCheck(List.Jetfire[0].EffectData.LifeCycle = 6 and List.Jetfire[0].SpriteData.Color.Alpha = 45)
+    JetfireLifeCycle(List,1166)
+    JetBenchCheck(List.Jetfire[0].EffectData.LifeCycle = 10 and List.Jetfire[0].SpriteData.Color.Alpha = 13)
+    JetfireLifeCycle(List,1500)
+    JetBenchCheck(List.Jetfire[0].Enabled = FALSE)
 endfunction

@@ -136,27 +136,40 @@ endfunction
 // 
 //----------------------------------------------------------------------
 
+// J2a: 11 legacy visual stages at nominal 60 Hz, fixed age in game time.
+// The original LifeCycleTimer.Stamp is the immutable birth timestamp until J3.
+#constant JETFIRE_LIFETIME_MS 183
+
+function JetfireAgeStage(Age as integer)
+    local Stage as integer
+    if Age >= JETFIRE_LIFETIME_MS then exitfunction -1
+    if Age < 0 then Age = 0
+    // Integer millisecond boundaries match floor(n*1000/60).
+    Stage = Floor(((Age+1)*60-1)/1000.0)
+    if Stage > 10 then Stage = 10
+endfunction Stage
+
 function JetfireLifeCycle(JetfireList ref as TJetfireList,Now as integer)
-	
-	local i as integer
-	
-	for i = 0 to JetfireList.Jetfire.Length
-		
-		if JetfireList.Jetfire[i].Enabled = TRUE
-			if JetfireList.Jetfire[i].EffectData.LifeCycle < JetfireList.Jetfire[i].EffectData.LifeCycleMax
-				if TimeGetDelta(JetfireList.Jetfire[i].EffectData.LifeCycleTimer,Now) > 0
-					JetfireList.Jetfire[i].EffectData.LifeCycle = JetfireList.Jetfire[i].EffectData.LifeCycle +1
-					ColorSet(JetfireList.Jetfire[i].SpriteData.Color,255,255,255,Floor(JetfireList.Jetfire[i].SpriteData.Color.Alpha * 0.75))
-					TimeReset(JetfireList.Jetfire[i].EffectData.LifeCycleTimer,Now)
-				endif
-			else
-				JetfireDelete(JetfireList,i)
-			endif
-			
-		endif
-		
-	next i
-	
+    local i as integer
+    local Stage as integer
+    local Alpha as integer
+    for i = 0 to JetfireList.Jetfire.Length
+        if JetfireList.Jetfire[i].Enabled = TRUE
+            Stage = JetfireAgeStage(Now-JetfireList.Jetfire[i].EffectData.LifeCycleTimer.Stamp)
+            if Stage < 0
+                JetfireDelete(JetfireList,i)
+            else
+                if Stage > JetfireList.Jetfire[i].EffectData.LifeCycle
+                    Alpha = JetfireList.Jetfire[i].SpriteData.Color.Alpha
+                    while JetfireList.Jetfire[i].EffectData.LifeCycle < Stage
+                        Alpha = Floor(Alpha*0.75)
+                        JetfireList.Jetfire[i].EffectData.LifeCycle = JetfireList.Jetfire[i].EffectData.LifeCycle+1
+                    endwhile
+                    ColorSet(JetfireList.Jetfire[i].SpriteData.Color,255,255,255,Alpha)
+                endif
+            endif
+        endif
+    next i
 endfunction
 
 //----------------------------------------------------------------------
