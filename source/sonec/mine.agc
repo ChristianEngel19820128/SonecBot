@@ -3,7 +3,7 @@
 // 
 //----------------------------------------------------------------------
 
-function ProtoMineLoad(ProtoMine ref as TProtoMine,File as TFilePath)
+function ProtoMineLoad(ProtoMine ref as TProtoMine,File ref as TFilePath)
 	
 	local i as integer
 	
