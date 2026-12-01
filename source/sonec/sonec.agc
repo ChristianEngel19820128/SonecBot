@@ -535,7 +535,7 @@ endfunction
 //----------------------------------------------------------------------
 
 // Common muzzle pose for the continuous plasma and attached visual effects.
-function SonecRefreshWeaponPose(Sonec ref as TSonec,Position ref ref as TPosition)
+function SonecRefreshWeaponPose(Sonec ref as TSonec,Position ref as TPosition)
     local Angle as float
     Position = Sonec.ObjectData.Position
     if Sonec.State.Duck = TRUE
