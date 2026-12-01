@@ -60,4 +60,4 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 - [x] REF2g: developer acceptance 8/8 on a2c717b; PHP 1469 REF / 1 intentional by-value / 0 parser hints; all contact checks PASS.
 - [x] REF3: all four HTML5 series complete; Jetfire matched workload and Flame comparable fixture, additional Flame reference run shows near-identical performance to develop; no causal speedup established.
 - [x] REF4: independent 53-file signature scan matches developer PHP: 892 functions, 137 types, 1469 REF, 1 intentional value, 0 parser hints.
-- [ ] Community PHP analyzer: agree first increment (generic local entry path, portable output, static metrics and recommendations); no publication yet. Then Jetfire J2–J7.
+- [ ] Community PHP analyzer preview implemented: full developer SonecBot scan, path/title/layout, REF/structure baseline, memory/arrays, return/call statistics, recommendations and JSON checks. Then other real project validation and separate distribution decision; Jetfire J2–J7 follows.

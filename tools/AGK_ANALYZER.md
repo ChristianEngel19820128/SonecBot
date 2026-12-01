@@ -1,0 +1,46 @@
+# AGK Static Code Analyzer
+
+A local, read-only static source inventory for AppGameKit Tier 1. This is a preview intended for developer validation, not a compiler or runtime profiler.
+
+## Quick start (XAMPP)
+
+Requires PHP 7.4 or newer. Copy the single file `ref_audit.php` next to your source folder:
+
+```text
+htdocs/
+  ref_audit.php
+  source/
+    main.agc
+    player.agc
+    ...
+```
+
+Open `http://localhost/ref_audit.php`. The default is `source/main.agc`. If `source` has exactly one immediate project subfolder containing `main.agc`, it is selected automatically. For multiple projects, enter the precise relative directory, such as `source/MyGame`, and select **Scan project**. A leading slash in the input is interpreted as relative to the local base, not an absolute OS path. In this repository the checked-in tools/ location also works with source/sonec/main.agc. The heading shows the selected relative folder. The optional detected literal window title and AGK project filenames are displayed separately.
+
+Alternatively, from the directory containing the PHP file:
+
+```sh
+php ref_audit.php
+php ref_audit.php --source=source/MyGame --json
+php -S 127.0.0.1:8088
+```
+
+With the built-in server, open `http://127.0.0.1:8088/ref_audit.php`. HTTP is restricted to loopback addresses. The analyzer follows AGC includes/inserts under the selected source directory, never modifies files and has no external dependencies. Do not expose a project checkout through a public web server.
+
+## What the report means
+
+- REF/value counts cover recognized UDT and array input parameters; scalar value parameters are not included. Intentional local copies are valid.
+- Type depth counts the outer UDT as level 1 and follows nested member types, including array elements.
+- The array inventory counts declaration sites (including DIM), not accesses or actual allocated elements. Initial AGK array bounds are inclusive: [40,32] means 41 x 33 elements. Empty brackets and -1 denote an initially empty dimension. Unsupported expressions are unknown. Safe integer arithmetic supports +, -, *, parentheses and named constants only; no source evaluation.
+- Memory is nominal numeric payload, assuming 4 bytes per integer or float. Known initial global payload is a subtotal of recognized top-level or explicitly global declarations, not process memory. Unknown fields/bounds and unsupported declarations are identified. Local declarations are not summed as simultaneously live RAM. String contents, padding, array metadata/capacity, engine allocations, images, sounds, GPU, WASM and browser memory are excluded. The calculator multiplies the known payload of a selected type by a scenario element count.
+- Function calls are lexical occurrences, not runtime call frequency. Return inference is limited to directly typed variables, simple member paths and known direct function returns; unresolved return expressions remain visible. A function without a recognized direct call is not necessarily unused.
+- The HTML5 review flags syntactic candidates for inspection, not confirmed bugs. Measure hot paths, object counts and frame-time tails before changing behavior. Broadphase, cache invariants, compact records, time-based lifecycle, stable array ordering, shared sprites and gated diagnostics are suggestions, not universal speed guarantees.
+- Includes are followed once for the inventory; the graph retains recognized edges. The parser is line-oriented and not a complete AGK grammar. Missing/out-of-root includes, unsupported function/member syntax or cyclic types are reported. Preprocessor alternatives, indirect calls and complex expressions are not semantically resolved.
+
+Official AGK array reference: https://appgamekit.com/documentation/guides/arrays_005.htm
+
+## Validation status
+
+PHP 8.4 syntax and 34 assertions across two synthetic projects passed, plus three path-rejection checks. PHP HTTP JSON response and seven browser HTML/JS checks passed; the generated HTML was inspected in Chromium. Full SonecBot and other real AGK projects still need developer validation before community distribution. PHP 7.4 compatibility is intended, not separately executed. No measured RAM or performance improvements are claimed by the analyzer.
+
+This preview does not authorize a public release or license change.
