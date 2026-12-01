@@ -33,6 +33,83 @@ function refVisit(string $path, string $root, array &$files, array &$visited): v
     }
 }
 
+function refArrayDimensions(string $tail): int {
+    $i=0; $rank=0; $length=strlen($tail);
+    while ($i<$length) {
+        while ($i<$length && ctype_space($tail[$i])) $i++;
+        if ($i===$length || $tail[$i]!=='[') break;
+        $i++; $brackets=1; $parens=0; $dimensions=1;
+        for (; $i<$length && $brackets>0; $i++) {
+            $c=$tail[$i];
+            if ($c==='[') $brackets++;
+            elseif ($c===']') $brackets--;
+            elseif ($c==='(') $parens++;
+            elseif ($c===')') $parens--;
+            elseif ($c===',' && $brackets===1 && $parens===0) $dimensions++;
+        }
+        if ($brackets!==0) return 0;
+        $rank+=$dimensions;
+    }
+    return $rank;
+}
+
+function refTypeDepth(string $type, array $edges, array &$memo, array &$active): int {
+    if (isset($memo[$type])) return $memo[$type];
+    if (isset($active[$type])) throw new RuntimeException('Cyclic type nesting: '.$type);
+    $active[$type]=true; $depth=1;
+    foreach ($edges[$type] as $child) $depth=max($depth,1+refTypeDepth($child,$edges,$memo,$active));
+    unset($active[$type]);
+    return $memo[$type]=$depth;
+}
+
+function refStructure(array $files, array $types): array {
+    $edges=array_fill_keys(array_keys($types),[]); $names=[]; $arrays=[]; $issues=[]; $hist=[];
+    foreach ($files as $file=>$source) {
+        $owner=null;
+        foreach (preg_split('~\r?\n~', $source) as $index=>$raw) {
+            // Strings cannot introduce declarations or dimension separators.
+            $line=preg_replace('~"(?:[^"\r\n]|"")*"~', '""', $raw);
+            $loc=['file'=>$file,'line'=>$index+1];
+            if (preg_match('~^\s*type[ \t]+([a-z_]\w*)\b~i',$line,$m)) {
+                $owner=strtolower($m[1]); $names[$owner]=$m[1]; continue;
+            }
+            if (preg_match('~^\s*endtype\b~i',$line)) {$owner=null; continue;}
+            if (preg_match('~^\s*(?:(?:global|local|dim)[ \t]+)*([a-z_]\w*[$#]?)[ \t]+as[ \t]+([a-z_]\w*)\b(.*)$~i',$line,$m)) {
+                $name=$m[1]; $memberType=strtolower($m[2]); $tail=$m[3];
+                if ($owner!==null) {
+                    if (isset($types[$memberType])) $edges[$owner][$memberType]=$memberType;
+                    elseif (!in_array($memberType,['integer','float','string'],true)) $issues[]=$loc+['reason'=>'Unknown member type','text'=>$raw];
+                }
+            } elseif ($owner===null && preg_match('~^\s*(?:(?:global|local|dim)[ \t]+)+([a-z_]\w*[$#]?)[ \t]*(\[.*)$~i',$line,$m)) {
+                $name=$m[1]; $tail=$m[2];
+            } else {
+                if ($owner!==null && trim($line)!=='') $issues[]=$loc+['reason'=>'Unparsed type member','text'=>$raw];
+                continue;
+            }
+            $rank=refArrayDimensions($tail);
+            if ($rank<2) continue;
+            $hist[$rank]=($hist[$rank]??0)+1;
+            $arrays[]=$loc+['owner'=>$owner!==null?$names[$owner]:null,'name'=>$name,'dimensions'=>$rank];
+        }
+    }
+    ksort($hist,SORT_NUMERIC);
+    $memo=[]; $active=[]; $depths=[]; $max=0; $deepest=[];
+    try {
+        foreach ($edges as $type=>$children) {
+            $depth=refTypeDepth($type,$edges,$memo,$active);
+            $name=$names[$type]??$type; $depths[$name]=$depth;
+            if ($depth>$max) {$max=$depth; $deepest=[];}
+            if ($depth===$max) $deepest[]=$name;
+        }
+        arsort($depths,SORT_NUMERIC);
+    } catch (RuntimeException $e) {
+        $issues[]=['reason'=>$e->getMessage()]; $max=null; $deepest=[]; $depths=[];
+    }
+    return ['maxTypeDepth'=>$max,'nestedTypes'=>count(array_filter($edges)),
+        'deepestTypes'=>$deepest,'typeDepths'=>$depths,'multidimensionalArrays'=>count($arrays),
+        'arrayDimensionCounts'=>$hist,'multidimensionalArrayRows'=>$arrays,'structureIssues'=>$issues];
+}
+
 function refScan(array $files): array {
     $types = [];
     foreach ($files as $source) {
@@ -79,7 +156,7 @@ function refScan(array $files): array {
             }
         }
     }
-    return $report;
+    return $report + refStructure($files,$types);
 }
 
 function h(string $s): string {return htmlspecialchars($s, ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8');}
@@ -106,6 +183,10 @@ try {
     unset($row);
     foreach ($report['issues'] as &$issue) $issue['file']='source/sonec/'.$issue['file'];
     unset($issue);
+    foreach ($report['multidimensionalArrayRows'] as &$row) $row['file']='source/sonec/'.$row['file'];
+    unset($row);
+    foreach ($report['structureIssues'] as &$issue) if (isset($issue['file'])) $issue['file']='source/sonec/'.$issue['file'];
+    unset($issue);
 } catch (Throwable $e) {
     if ($cli) {fwrite(STDERR,$e->getMessage().PHP_EOL); exit(2);}
     http_response_code(500); header('Content-Type: text/plain; charset=UTF-8'); exit($e->getMessage());
@@ -114,15 +195,20 @@ $json=$cli?in_array('--json',$argv,true):($_GET['format']??'')==='json';
 if ($json) {
     if (!$cli) header('Content-Type: application/json; charset=UTF-8');
     echo json_encode($report,JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE).PHP_EOL;
-    if ($cli && $report['issues']) exit(2);
+    if ($cli && ($report['issues'] || $report['structureIssues'])) exit(2);
     exit;
 }
 if ($cli) {
     echo 'AGK REF inventory: '.$report['files'].' files, '.$report['functions'].' functions, '.$report['types'].' declared types'.PHP_EOL;
     echo 'REF: '.$report['referenceParameters'].' | by value: '.$report['valueParameters'].' | arrays: '.$report['arrayParameters'].PHP_EOL;
+    echo 'Max type depth: '.($report['maxTypeDepth']??'unknown').' | nested types: '.$report['nestedTypes'].' | multidimensional arrays: '.$report['multidimensionalArrays'].PHP_EOL;
+    echo 'Deepest types: '.implode(', ',$report['deepestTypes']).PHP_EOL;
+    foreach ($report['arrayDimensionCounts'] as $rank=>$count) echo $rank.'D arrays: '.$count.PHP_EOL;
+    foreach ($report['multidimensionalArrayRows'] as $r) echo $r['file'].':'.$r['line'].' '.($r['owner']!==null?$r['owner'].'.':'').$r['name'].' ('.$r['dimensions'].'D)'.PHP_EOL;
+    foreach ($report['structureIssues'] as $i) fwrite(STDERR,($i['file']??'').':'.($i['line']??'').' '.$i['reason'].' '.($i['text']??'').PHP_EOL);
     foreach ($report['rows'] as $r) if (!$r['ref']) echo $r['file'].':'.$r['line'].' '.$r['function'].'('.$r['parameter'].' as '.$r['type'].($r['array']?'[]':'').')'.PHP_EOL;
     foreach ($report['issues'] as $i) fwrite(STDERR,$i['file'].':'.$i['line'].' '.$i['reason'].': '.$i['text'].PHP_EOL);
-    exit($report['issues']?2:0);
+    exit(($report['issues'] || $report['structureIssues'])?2:0);
 }
 header('Content-Type: text/html; charset=UTF-8');
 $values=array_values(array_filter($report['rows'],static function($r){return !$r['ref'];}));
@@ -143,6 +229,29 @@ body{font:15px system-ui,sans-serif;background:#101820;color:#e5edf5;margin:0 au
 <div class="stat"><?=h($label)?><b><?=is_array($report[$key])?count($report[$key]):$report[$key]?></b></div>
 <?php endforeach; ?>
 </div>
+<div class="stats" style="margin-top:10px">
+<?php
+$dimensions=$report['arrayDimensionCounts']; $higher=0;
+foreach ($dimensions as $rank=>$count) if ($rank>=4) $higher+=$count;
+$structureStats=['Max. Type-Tiefe'=>$report['maxTypeDepth']??'?', 'Verschachtelte Types'=>$report['nestedTypes'],
+    'Mehrdimensionale Arrays'=>$report['multidimensionalArrays'], '2D-Arrays'=>$dimensions[2]??0,
+    '3D-Arrays'=>$dimensions[3]??0, '4D und hoeher'=>$higher];
+foreach ($structureStats as $label=>$value): ?>
+<div class="stat"><?=h($label)?><b><?=h((string)$value)?></b></div>
+<?php endforeach; ?>
+</div>
+<p class="muted">Type-Tiefe: einfacher Type = 1, enthaltene Types (auch Arrayelemente) erhoehen die Tiefe. Arrays: Deklarationen von Variablen und Type-Feldern, keine Zugriffe oder Funktionsparameter.</p>
+<details><summary>Strukturdetails</summary>
+<p>Tiefste Types: <?php foreach ($report['deepestTypes'] as $name): ?><code><?=h($name)?></code> &nbsp; <?php endforeach; ?></p>
+<table><thead><tr><th>Type</th><th>Tiefe</th></tr></thead><tbody>
+<?php foreach ($report['typeDepths'] as $name=>$depth): ?><tr><td><?=h($name)?></td><td><?=$depth?></td></tr><?php endforeach; ?>
+</tbody></table>
+<h3>Mehrdimensionale Array-Deklarationen</h3>
+<table><thead><tr><th>Datei</th><th>Zeile</th><th>Array</th><th>Dimensionen</th></tr></thead><tbody>
+<?php foreach ($report['multidimensionalArrayRows'] as $r): ?><tr><td><?=h($r['file'])?></td><td><?=$r['line']?></td><td><?=h(($r['owner']!==null?$r['owner'].'.':'').$r['name'])?></td><td><?=$r['dimensions']?></td></tr><?php endforeach; ?>
+</tbody></table>
+</details>
+<?php if ($report['structureIssues']): ?><h2 class="warn">Strukturhinweise</h2><ul><?php foreach ($report['structureIssues'] as $i): ?><li><?=h(($i['file']??'').':'.($i['line']??'').' '.$i['reason'].' '.($i['text']??''))?></li><?php endforeach; ?></ul><?php endif; ?>
 <p><a href="?format=json">Vollstaendiger JSON-Bericht</a> | <a href="ref_audit.php">Neu scannen</a></p>
 <p>Wertuebergaben sind Pruefkandidaten, keine automatisch bestaetigten Fehler. Lokale Kopien koennen beabsichtigt sein.</p>
 <?php if ($report['issues']): ?><h2 class="warn">Parserhinweise</h2><ul><?php foreach ($report['issues'] as $i): ?><li><?=h($i['file'].':'.$i['line'].' '.$i['reason'].': '.$i['text'])?></li><?php endforeach;?></ul><?php endif;?>

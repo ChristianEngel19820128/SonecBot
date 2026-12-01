@@ -55,4 +55,5 @@ Abnahmeevidenz und Grenzen: [TECHNICAL.md](TECHNICAL.md). Offene Fehler: [KNOWNB
 - [x] REF2c: developer acceptance 9/9 on 7d865c6; PHP 86 value parameters, 0 parser hints; all collision and Flame regressions PASS.
 - [x] REF2d: developer acceptance 10/10 on 1b0166c; PHP 59 value parameters, 0 parser hints; Jetfire 134/134, Flame and B03/B03e PASS.
 - [x] REF2e: developer acceptance 11/11 on 52d66d6; PHP 21 value parameters, 0 parser hints; all listed regression checks PASS.
-- [ ] REF2f: 19 TFilePath inputs converted across 18 files; 77 call occurrences scanned; exact signature-only comparison passed. Expected 2 intentional value parameters; developer compile/PHP/startup checks pending. REF2g exception review next.
+- [x] REF2f: developer acceptance 8/8 on a20e401; PHP 2 by-value / 0 parser hints, Windows/HTML5 startup and resource/sound/restart/regression checks PASS.
+- [ ] PHP structure audit: developer reload/confirm second summary row, recursive type depths and multidimensional array declarations; then REF2g review of Bomber Impact and SonecContactChooseEarlier.Best.
