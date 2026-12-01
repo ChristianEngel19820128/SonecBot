@@ -55,7 +55,7 @@ endfunction
 // Shared opacity for the in-game HUD bars; adjust after visual tests.
 #constant HUD_BAR_ALPHA 100
 
-function GuiEnergyDraw(Gui ref as TGui,Sonec ref as TSonec,Screen as TSize,Now as integer)
+function GuiEnergyDraw(Gui ref as TGui,Sonec ref as TSonec,Screen ref as TSize,Now as integer)
 	
 	local Data as TSpriteData
 	local i as integer
